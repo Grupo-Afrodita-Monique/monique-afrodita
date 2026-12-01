@@ -31,7 +31,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-01-v165-pedido-291126-fotos';
+  var SITE_VERSION = 'sv-2026-12-01-v166-sin-alma-homenaje';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -3663,6 +3663,30 @@ window.addEventListener('error', function(e){
     mqDeferredPrompt.prompt();
     mqDeferredPrompt.userChoice.then(function() { mqDeferredPrompt = null; try { document.getElementById('mq-install-btn').style.display = 'none'; } catch(e) {} });
   }
+  // === v166: quita Ext. Alma (2940) y Homenaje N05 (425) del pedido 291126 en venta inmediata ===
+  (function quitarAlmaYHomenaje291126() {
+    var KEY = 'monique_pedido_291126_sin_alma_homenaje';
+    try {
+      if (localStorage.getItem(KEY) === '1') return;
+      var fuera = ['2940', '425'];
+      var avail = {};
+      try { avail = JSON.parse(localStorage.getItem('monique_cuotas_available') || '{}'); } catch(e) { avail = {}; }
+      fuera.forEach(function(cod) { avail[cod] = 0; });
+      localStorage.setItem('monique_cuotas_available', JSON.stringify(avail));
+      localStorage.setItem(KEY, '1');
+      fuera.forEach(function(cod) {
+        try {
+          fetch(STOCK_API_URL, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ code: cod, stock: 0 }) });
+        } catch(e) {}
+      });
+      try {
+        Object.values(frames || {}).forEach(function(f) {
+          if (f && f.contentWindow) f.contentWindow.postMessage({ action: 'stock-updated' }, '*');
+        });
+      } catch(e) {}
+    } catch(e) {}
+  })();
+
   // === v165: asegura que los 9 productos del pedido 291126 estén en la lista de venta inmediata ===
   (function asegurarProductos291126() {
     var KEY = 'monique_pedido_291126_fotos_v2';
