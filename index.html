@@ -31,7 +31,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-01-v166-sin-alma-homenaje';
+  var SITE_VERSION = 'sv-2026-12-04-v167-fotos-automaticas-por-nombre';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -826,6 +826,37 @@ window.addEventListener('error', function(e){
     } catch(e) {
       console.log('fetchCatalogoFromBackend error:', e);
     }
+    // v167: heredar fotos de campañas anteriores AUTOMÁTICAMENTE (una vez por versión de catálogo)
+    try { autoHeredarFotos(); } catch(e) {}
+  }
+
+  // v167: hereda sola las fotos ya cargadas (por nombre de producto) cuando cambia el código entre campañas.
+  // Así la dueña solo tiene que subir fotos de productos REALMENTE NUEVOS.
+  var _autoHeredando = false;
+  function autoHeredarFotos() {
+    if (_autoHeredando) return;
+    var prods = (lastProductsUpdate && lastProductsUpdate.products) || null;
+    if (!prods || !prods.length) return;
+    var ver = (lastProductsUpdate && lastProductsUpdate.campaignTitle) ? JSON.stringify(lastProductsUpdate.campaignTitle) : 'x';
+    ver = ver + '|' + prods.length;
+    try { if (localStorage.getItem('monique_auto_heredar_v167') === ver) return; } catch(e) {}
+    _autoHeredando = true;
+    heredarFotosBackend(prods, (lastProductsUpdate && lastProductsUpdate.campaignTitle) || null)
+      .then(function(r) {
+        _autoHeredando = false;
+        try { localStorage.setItem('monique_auto_heredar_v167', ver); } catch(e) {}
+        if (r && r.recuperadas > 0) {
+          console.log('v167 fotos heredadas automáticamente:', r.recuperadas, '| siguen sin foto (nuevas):', r.pendientes);
+          ['catalogo', 'cuotas', 'buscador'].forEach(function(name) {
+            try {
+              if (loaded[name] && frames[name] && frames[name].contentWindow) {
+                frames[name].contentWindow.postMessage({ action: 'photos-updated' }, '*');
+              }
+            } catch(e) {}
+          });
+        }
+      })
+      .catch(function() { _autoHeredando = false; });
   }
 
   // Save catalog to backend (when admin updates products/photos)
