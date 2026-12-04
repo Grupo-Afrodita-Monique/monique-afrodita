@@ -31,7 +31,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-04-v168-fotos-por-parecido-y-codigo-fijo';
+  var SITE_VERSION = 'sv-2026-12-04-v169-combos-heredan-foto-de-componente';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -4056,7 +4056,32 @@ window.addEventListener('error', function(e){
       var s = _simFotos(nombre, nom);
       if (s > mejorScore) { mejorScore = s; mejorCod = indice[nom]; }
     });
-    return (mejorScore >= 0.62) ? mejorCod : null;
+    if (mejorScore >= 0.62) return mejorCod;
+    return null;
+  }
+  // v169: si el producto es un COMBO/SET de 2-3 productos que ya existen, devuelve los códigos de sus componentes
+  function _componentesFoto(nombre, indice) {
+    var T = _tokensFotos(nombre);
+    if (T.length < 2) return [];
+    var setT = {}; T.forEach(function(w) { setT[w] = 1; });
+    var cands = [];
+    Object.keys(indice).forEach(function(nom) {
+      var U = _tokensFotos(nom);
+      if (!U.length || U.length > T.length) return;
+      var todos = U.every(function(w) { return setT[w]; });
+      if (!todos) return;
+      // evita que el "componente" sea practicamente el mismo nombre completo
+      if (U.length === T.length) return;
+      cands.push({ cod: String(indice[nom]), peso: U.length, nom: nom });
+    });
+    // ordena por cantidad de palabras coincidentes (el componente más específico primero)
+    cands.sort(function(a, b) { return b.peso - a.peso; });
+    var usados = {}, out = [];
+    cands.forEach(function(cd) {
+      if (usados[cd.cod]) return;
+      usados[cd.cod] = 1; out.push(cd.cod);
+    });
+    return out.slice(0, 3);
   }
   function leerIndiceFotosCache() {
     try { return JSON.parse(localStorage.getItem('monique_idx_fotos_cache') || 'null'); } catch(e) { return null; }
@@ -4075,6 +4100,11 @@ window.addEventListener('error', function(e){
         if (imgs[String(p.cod)]) return;
         var srcCod = _matchFoto(p.descripcion, map);
         var foto = srcCod ? imgs[String(srcCod)] : null;
+        if (!foto) {
+          // v169: combo/set nuevo armado con productos que ya tienen foto -> usa la foto del componente
+          var comps = _componentesFoto(p.descripcion, map).filter(function(cd) { return !!imgs[String(cd)]; });
+          if (comps.length) { srcCod = comps[0]; foto = imgs[String(comps[0])]; }
+        }
         if (!foto) { pendientes++; return; }
         cola = cola.then(function() {
           return _imgApi({ action: 'save', cod: String(p.cod), dataUrl: foto });
