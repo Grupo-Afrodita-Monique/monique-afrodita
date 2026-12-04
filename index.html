@@ -31,7 +31,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-04-v167-fotos-automaticas-por-nombre';
+  var SITE_VERSION = 'sv-2026-12-04-v168-fotos-por-parecido-y-codigo-fijo';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -4010,7 +4010,12 @@ window.addEventListener('error', function(e){
     }).catch(function() { return {}; });
   }
   function guardarIndiceFotos(products, ct) {
+    // v168: índice ACUMULATIVO - conserva los nombres de campañas anteriores para poder heredar sus fotos
     var map = {};
+    try {
+      var prev = leerIndiceFotosCache();
+      if (prev && prev.map) map = prev.map;
+    } catch(e) {}
     (products || []).forEach(function(p) {
       if (String(p.tipo || 'v').toLowerCase() === 'm') return;
       var k = _normTxt(p.descripcion);
@@ -4020,17 +4025,55 @@ window.addEventListener('error', function(e){
     return _imgApi({ action: 'save', cod: IDX_COD, dataUrl: JSON.stringify(idx) })
       .then(function() { return Object.keys(map).length; });
   }
+  // v168: emparejado tolerante de nombres para heredar fotos.
+  // Resuelve ofertas/sets que cambian de nombre entre campañas (ej "CAPRI + IBIZA" vs "CAPRI PERF. MASC.+ IBIZA PERF. MASC. 50ml c/u")
+  var _STOP_FOTOS = /\b(perf|perfume|perfumes|set|duo|trio|oferta|combo|pack|c\/u|cu|ml|mls|g|gr|cc|un|u|unidades?|x|y|con|de|la|el|los|las)\b/g;
+  function _tokensFotos(s) {
+    // ojo: la _normTxt del sitio pasa a MAYÚSCULAS, acá normalizamos aparte en minúsculas
+    var t = String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    t = t.replace(/\([^)]*\)/g, ' ');
+    t = t.replace(/\d+([.,]\d+)?\s*(ml|mls|g|gr|cc)\b/g, ' ');
+    t = t.replace(/\b(perf|perfume|perfumes|set|duo|trio|oferta|combo|pack|cu|ml|mls|gr|cc|un|u|unidades|x|y|con|de|la|el|los|las)\b/g, ' ');
+    t = t.replace(/[^a-z0-9ñ]+/g, ' ');
+    var vistos = {}, out = [];
+    t.split(/\s+/).forEach(function(w) { if (w.length > 1 && !vistos[w]) { vistos[w] = 1; out.push(w); } });
+    return out;
+  }
+  function _simFotos(a, b) {
+    var A = _tokensFotos(a), B = _tokensFotos(b);
+    if (!A.length || !B.length) return 0;
+    var setB = {}; B.forEach(function(w) { setB[w] = 1; });
+    var inter = 0;
+    A.forEach(function(w) { if (setB[w]) inter++; });
+    var union = A.length + B.length - inter;
+    return union ? inter / union : 0;
+  }
+  function _matchFoto(nombre, indice) {
+    var exacto = indice[_normTxt(nombre)];
+    if (exacto) return exacto;
+    var mejorCod = null, mejorScore = 0;
+    Object.keys(indice).forEach(function(nom) {
+      var s = _simFotos(nombre, nom);
+      if (s > mejorScore) { mejorScore = s; mejorCod = indice[nom]; }
+    });
+    return (mejorScore >= 0.62) ? mejorCod : null;
+  }
+  function leerIndiceFotosCache() {
+    try { return JSON.parse(localStorage.getItem('monique_idx_fotos_cache') || 'null'); } catch(e) { return null; }
+  }
+
   function heredarFotosBackend(products, ct) {
     var p1 = leerIndiceFotos();
     var p2 = _imgApi({ action: 'getAll' }).then(function(d) { return (d && d.images) ? d.images : {}; });
     return Promise.all([p1, p2]).then(function(res) {
       var idx = res[0], imgs = res[1];
       var map = (idx && idx.map) || {};
+      try { localStorage.setItem('monique_idx_fotos_cache', JSON.stringify(idx || {})); } catch(e) {}
       var recuperadas = 0, pendientes = 0, cola = Promise.resolve();
       (products || []).forEach(function(p) {
         if (String(p.tipo || 'v').toLowerCase() === 'm') return;
         if (imgs[String(p.cod)]) return;
-        var srcCod = map[_normTxt(p.descripcion)];
+        var srcCod = _matchFoto(p.descripcion, map);
         var foto = srcCod ? imgs[String(srcCod)] : null;
         if (!foto) { pendientes++; return; }
         cola = cola.then(function() {
