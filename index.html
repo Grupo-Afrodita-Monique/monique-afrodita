@@ -31,7 +31,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-08-v192-cuotas-fotos';
+  var SITE_VERSION = 'sv-2026-12-12-v193-camara-rapida';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -1149,7 +1149,37 @@ window.addEventListener('error', function(e){
     }
   }
 
+  // v193: cámara más rápida — precalentado y memoria del dispositivo
+  var _camId = null, _camCaliente = false;
+  try { _camId = localStorage.getItem('monique_cam') || null; } catch (e) {}
+  function calentarCamara() {
+    if (_camCaliente) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    _camCaliente = true;
+    navigator.mediaDevices.getUserMedia({ video: camaraVideo() })
+      .then(function (stream) {
+        try {
+          var t = stream.getVideoTracks()[0];
+          var st = t && t.getSettings ? t.getSettings() : {};
+          if (st && st.deviceId) { _camId = st.deviceId; try { localStorage.setItem('monique_cam', _camId); } catch (e) {} }
+        } catch (e) {}
+        stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      })
+      .catch(function () { _camCaliente = false; });
+  }
+  function camaraVideo() {
+    if (_camId) return { deviceId: { exact: _camId }, width: { ideal: 1280 }, height: { ideal: 720 } };
+    return { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } };
+  }
+  if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: 'camera' }).then(function (perm) {
+      if (perm.state === 'granted') calentarCamara();
+      perm.onchange = function () { if (perm.state === 'granted') calentarCamara(); };
+    }).catch(function () {});
+  }
+
   function initHtml5Scanner() {
+    calentarCamara();
     const container = document.getElementById('scanner-container');
     
     // Try native BarcodeDetector first (works on newer Chrome/Android)
@@ -1172,13 +1202,7 @@ window.addEventListener('error', function(e){
       const video = document.getElementById('scanner-video');
       let scanning = true;
       
-      navigator.mediaDevices.getUserMedia({ 
-        video: { 
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
-        } 
-      })
+      navigator.mediaDevices.getUserMedia({ video: camaraVideo() })
         .then(stream => {
           _scannerStream = stream;
           // Check torch capability and show button if available
@@ -1266,8 +1290,9 @@ window.addEventListener('error', function(e){
       html5QrCode = new Html5Qrcode("qr-reader");
       var _qrPaused = false;
       html5QrCode.start(
-        { facingMode: "environment" },
-        { fps: 15, qrbox: { width: 300, height: 150 }, aspectRatio: 1.33 },
+        (_camId ? { deviceId: { exact: _camId } } : { facingMode: "environment" }),
+        { fps: 15, qrbox: { width: 300, height: 150 }, aspectRatio: 1.33, disableFlip: true,
+          experimentalFeatures: { useBarCodeDetectorIfSupported: true } },
         (decodedText) => {
           // v104: la libreria dispara varias veces el mismo codigo; dedupe 5s
           var raw = String(decodedText).trim();
