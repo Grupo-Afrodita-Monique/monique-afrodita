@@ -31,7 +31,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-15-v195-bienvenida';
+  var SITE_VERSION = 'sv-2026-12-15-v196-bienvenida';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -180,11 +180,13 @@ window.addEventListener('error', function(e){
     display:flex; flex-direction:column; justify-content:flex-end; opacity:1;
     transition:opacity .55s ease, transform .55s ease; }
   #mq-intro.off { opacity:0; transform:scale(1.03); pointer-events:none; }
-  #mq-intro .mi-foto { position:absolute; inset:0; background:#1b1209 url('bienvenida.jpg') 50% 22% / cover no-repeat;
+  #mq-intro .mi-fondo { position:absolute; inset:-30px; background:#1b1209 url('bienvenida.jpg') center / cover no-repeat;
+    filter:blur(26px) brightness(.8) saturate(1.1); }
+  #mq-intro .mi-foto { position:absolute; left:0; right:0; top:0; bottom:150px; background:url('bienvenida.jpg') 50% 50% / contain no-repeat;
     animation:miZoom 6s ease-out both; }
   @keyframes miZoom { from { transform:scale(1.07); } to { transform:scale(1); } }
   #mq-intro .mi-velo { position:absolute; inset:0;
-    background:linear-gradient(180deg, rgba(20,12,4,0) 0%, rgba(20,12,4,0) 46%, rgba(20,12,4,.66) 74%, rgba(20,12,4,.9) 100%); }
+    background:linear-gradient(180deg, rgba(20,12,4,0) 0%, rgba(20,12,4,0) 62%, rgba(20,12,4,.55) 82%, rgba(20,12,4,.85) 100%); }
   #mq-intro .mi-txt { position:relative; text-align:center; padding:0 24px calc(34px + env(safe-area-inset-bottom)); }
   #mq-intro .mi-hola { margin:0; font-size:clamp(2.1rem,10.5vw,3.4rem); line-height:1.05; font-weight:800; color:#fff;
     letter-spacing:-.01em; text-shadow:0 4px 24px rgba(0,0,0,.65);
@@ -207,6 +209,7 @@ window.addEventListener('error', function(e){
 <body>
 
 <div id="mq-intro" role="dialog" aria-label="Bienvenid@ a Monique">
+  <div class="mi-fondo"></div>
   <div class="mi-foto"></div>
   <div class="mi-velo"></div>
   <div class="mi-txt">
