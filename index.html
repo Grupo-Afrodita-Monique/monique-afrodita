@@ -31,7 +31,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-15-v194-home-logo';
+  var SITE_VERSION = 'sv-2026-12-15-v195-bienvenida';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -174,8 +174,68 @@ window.addEventListener('error', function(e){
   setTimeout(setOuterVH, 800);
 })();
 </script>
+
+<style id="mq-intro-css">
+  #mq-intro { position:fixed; inset:0; z-index:2147483000; background:#1b1209; overflow:hidden;
+    display:flex; flex-direction:column; justify-content:flex-end; opacity:1;
+    transition:opacity .55s ease, transform .55s ease; }
+  #mq-intro.off { opacity:0; transform:scale(1.03); pointer-events:none; }
+  #mq-intro .mi-foto { position:absolute; inset:0; background:#1b1209 url('bienvenida.jpg') 50% 22% / cover no-repeat;
+    animation:miZoom 6s ease-out both; }
+  @keyframes miZoom { from { transform:scale(1.07); } to { transform:scale(1); } }
+  #mq-intro .mi-velo { position:absolute; inset:0;
+    background:linear-gradient(180deg, rgba(20,12,4,0) 0%, rgba(20,12,4,0) 46%, rgba(20,12,4,.66) 74%, rgba(20,12,4,.9) 100%); }
+  #mq-intro .mi-txt { position:relative; text-align:center; padding:0 24px calc(34px + env(safe-area-inset-bottom)); }
+  #mq-intro .mi-hola { margin:0; font-size:clamp(2.1rem,10.5vw,3.4rem); line-height:1.05; font-weight:800; color:#fff;
+    letter-spacing:-.01em; text-shadow:0 4px 24px rgba(0,0,0,.65);
+    font-family:Georgia,'Times New Roman',serif; font-style:italic;
+    animation:miSube .9s cubic-bezier(.2,.8,.3,1) both .15s; }
+  @keyframes miSube { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:none; } }
+  #mq-intro .mi-accion { height:76px; margin-top:18px; display:flex; align-items:center; justify-content:center; }
+  #mq-intro .mi-btn { min-width:190px; padding:15px 36px; border:none; border-radius:999px; cursor:pointer;
+    background:linear-gradient(160deg,#22c55e,#15803d); color:#fff; font-size:1.08rem; font-weight:800; letter-spacing:.02em;
+    box-shadow:0 12px 28px rgba(21,128,61,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    opacity:0; transform:translateY(14px) scale(.94); pointer-events:none;
+    transition:opacity .45s ease, transform .45s cubic-bezier(.2,.9,.3,1.2); }
+  #mq-intro.listo .mi-btn { opacity:1; transform:none; pointer-events:auto; animation:miLate 1.8s ease-in-out infinite .5s; }
+  @keyframes miLate { 0%,100% { box-shadow:0 12px 28px rgba(21,128,61,.45), 0 0 0 0 rgba(34,197,94,.5); }
+                      50% { box-shadow:0 12px 28px rgba(21,128,61,.45), 0 0 0 14px rgba(34,197,94,0); } }
+  #mq-intro .mi-btn:active { transform:scale(.96); }
+  @media (prefers-reduced-motion:reduce) { #mq-intro .mi-foto, #mq-intro .mi-hola, #mq-intro.listo .mi-btn { animation:none !important; } }
+</style>
 </head>
 <body>
+
+<div id="mq-intro" role="dialog" aria-label="Bienvenid@ a Monique">
+  <div class="mi-foto"></div>
+  <div class="mi-velo"></div>
+  <div class="mi-txt">
+    <h1 class="mi-hola">¡Bienvenid@!</h1>
+    <div class="mi-accion"><button type="button" class="mi-btn" id="mq-intro-btn">Ingresar</button></div>
+  </div>
+</div>
+<script>
+(function(){
+  var SEGUNDOS = 4;
+  var el = document.getElementById('mq-intro');
+  if (!el) return;
+  var cerrado = false;
+  // precarga de la imagen para que aparezca al instante
+  try { var pre = new Image(); pre.src = 'bienvenida.jpg'; } catch(e) {}
+  document.documentElement.style.overflow = 'hidden';
+  function entrar() {
+    if (cerrado) return; cerrado = true;
+    el.classList.add('off');
+    document.documentElement.style.overflow = '';
+    try { if (typeof showSection === 'function') showSection('home'); } catch(e) {}
+    setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 700);
+  }
+  window.mqIntroEntrar = entrar;
+  // a los 4 segundos se habilita el boton; no entra solo
+  setTimeout(function(){ el.classList.add('listo'); }, SEGUNDOS * 1000);
+  document.getElementById('mq-intro-btn').addEventListener('click', entrar);
+})();
+</script>
 <div id="mq-load-banner" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b60971;color:#fff;padding:8px 10px;font-size:13px;font-family:sans-serif;text-align:center;">⬇️ Bajando catálogo...</div>
 
 <div id="error-banner"></div>
