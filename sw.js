@@ -1,11 +1,11 @@
 // SW v85 - Red-segura: nunca causa bucles de recarga.
 // Estrategia: network-first para todo; cache solo como respaldo offline.
-var CACHE = 'monique-v115';
+var CACHE = 'monique-v116';
 self.addEventListener('install', function(e) {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function(c) {
     // Rutas RELATIVAS: GitHub Pages sirve el sitio bajo /monique-afrodita/
-    return c.addAll(['./', './manifest.json', './icon-192.png', './icon-512.png']).catch(function(){});
+    return c.addAll(['./', './manifest.json', './icon-192.png', './icon-512.png', './tailwind.js', './logo-home.jpg', './bienvenida.jpg']).catch(function(){});
   }));
 });
 self.addEventListener('activate', function(e) {
