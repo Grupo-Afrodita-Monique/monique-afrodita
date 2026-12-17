@@ -31,7 +31,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-16-v205-arranque-fluido-2';
+  var SITE_VERSION = 'sv-2026-12-17-v206-autorreparar-secciones';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -3595,20 +3595,72 @@ window.addEventListener('error', function(e){
     }
   });
 
+  // v206: autorreparacion de secciones. Cada iframe lleva un "latido" (mq-alive) que avisa al shell
+  // que sigue vivo. Si Android descarta el iframe/blob (carita triste gris), se recrea solo.
+  var MQ_ALIVE = {};            // name -> timestamp del ultimo latido
+  var MQ_RETRIES = {};          // name -> reintentos seguidos
+  window.addEventListener('message', function(ev) {
+    try {
+      if (ev.data && ev.data.action === 'mq-alive' && ev.data.name) { MQ_ALIVE[ev.data.name] = Date.now(); MQ_RETRIES[ev.data.name] = 0; }
+    } catch(e) {}
+  });
+  function mqBeacon(name) {
+    return '<script>try{var _n=' + JSON.stringify(name) + ';var _b=function(){try{parent.postMessage({action:"mq-alive",name:_n},"*");}catch(e){}};_b();setInterval(_b,2500);document.addEventListener("visibilitychange",_b);}catch(e){}<\/script>';
+  }
+  function mqReloadFrame(name, motivo) {
+    try {
+      MQ_RETRIES[name] = (MQ_RETRIES[name] || 0) + 1;
+      if (MQ_RETRIES[name] > 4) return;
+      console.log('[mq] recargando seccion', name, motivo || '');
+      loaded[name] = false;
+      MQ_ALIVE[name] = 0;
+      var fe = frames[name];
+      if (fe) { try { fe.removeAttribute('src'); } catch(e) {} }
+      loadFrame(name, function() {
+        try {
+          if (lastProductsUpdate && (name === 'catalogo' || name === 'buscador' || name === 'cuotas') && frames[name].contentWindow) {
+            frames[name].contentWindow.postMessage(Object.assign({ action: 'set-products' }, lastProductsUpdate), '*');
+          }
+        } catch(e) {}
+      });
+    } catch(e) {}
+  }
+  // Revisa la seccion visible: si hace mas de 7 s que no da latido, la recrea.
+  function mqRevisarSeccionVisible(forzar) {
+    try {
+      var name = currentFrame();
+      if (!name || !loaded[name]) return;
+      var ult = MQ_ALIVE[name] || 0;
+      var hace = Date.now() - ult;
+      if (forzar ? hace > 4000 : hace > 7000) mqReloadFrame(name, 'sin latido ' + hace + 'ms');
+    } catch(e) {}
+  }
+  document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState === 'visible') { setTimeout(function(){ mqRevisarSeccionVisible(true); }, 1200); }
+  });
+  window.addEventListener('pageshow', function() { setTimeout(function(){ mqRevisarSeccionVisible(true); }, 1200); });
+  setInterval(function(){ if (document.visibilityState === 'visible') mqRevisarSeccionVisible(false); }, 4000);
+
   function loadFrame(name, onReady) {
     if (loaded[name]) {
       if (onReady) onReady();
       return;
     }
     try {
-      const html = b64ToUtf8(B64[name]);
+      let html = b64ToUtf8(B64[name]);
+      // inyecta el latido justo antes de </body> (o al final si no existe)
+      try {
+        var _bc = mqBeacon(name);
+        var _ix = html.lastIndexOf('</body>');
+        html = (_ix >= 0) ? (html.slice(0, _ix) + _bc + html.slice(_ix)) : (html + _bc);
+      } catch(eB) {}
       const blob = new Blob([html], { type: 'text/html' });
       const url = URL.createObjectURL(blob);
       const frameEl = frames[name];
 
       let doneTimer = setTimeout(() => {
-        showError('La sección "' + name + '" está tardando en cargar. Si no aparece nada, revisá la consola del navegador (F12).');
-      }, 20000);
+        if (!loaded[name]) { mqReloadFrame(name, 'timeout de carga'); }
+      }, 12000);
 
       frameEl.addEventListener('load', function onLoad() {
         clearTimeout(doneTimer);
