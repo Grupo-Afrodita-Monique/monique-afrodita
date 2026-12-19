@@ -31,7 +31,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-17-v206-autorreparar-secciones';
+  var SITE_VERSION = 'sv-2026-12-18-v207-bienvenida-arnold';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -188,7 +188,7 @@ window.addEventListener('error', function(e){
   #mq-intro .mi-velo { position:absolute; inset:0;
     background:linear-gradient(180deg, rgba(20,12,4,0) 0%, rgba(20,12,4,0) 62%, rgba(20,12,4,.55) 82%, rgba(20,12,4,.85) 100%); }
   #mq-intro .mi-txt { position:relative; text-align:center; padding:0 24px calc(34px + env(safe-area-inset-bottom)); }
-  #mq-intro .mi-hola { margin:0; font-size:clamp(2.1rem,10.5vw,3.4rem); line-height:1.05; font-weight:800; color:#fff;
+  #mq-intro .mi-hola { margin:0; font-size:clamp(1.55rem,7vw,2.45rem); line-height:1.15; font-weight:800; color:#fff;
     letter-spacing:-.01em; text-shadow:0 4px 24px rgba(0,0,0,.65);
     font-family:Georgia,'Times New Roman',serif; font-style:italic;
     animation:miSube .9s cubic-bezier(.2,.8,.3,1) both .15s; }
@@ -210,12 +210,12 @@ window.addEventListener('error', function(e){
 </head>
 <body>
 
-<div id="mq-intro" role="dialog" aria-label="Bienvenid@ a Monique">
+<div id="mq-intro" role="dialog" aria-label="Bienvenid@s a Monique Arnold">
   <div class="mi-fondo"></div>
   <div class="mi-foto"></div>
   <div class="mi-velo"></div>
   <div class="mi-txt">
-    <h1 class="mi-hola">¡Bienvenid@!</h1>
+    <h1 class="mi-hola">Bienvenid@s a Monique Arnold</h1>
     <div class="mi-accion"><button type="button" class="mi-btn" id="mq-intro-btn">Ingresar</button></div>
   </div>
 </div>
