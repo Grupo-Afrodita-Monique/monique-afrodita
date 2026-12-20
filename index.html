@@ -4867,9 +4867,9 @@ window.addEventListener('error', function(e){
           fetch(VENTAS_API, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'updatePayment', id_venta: ventaRecord.id, metodoPago: ventaRecord.metodoPago, saldoPendiente: saldo, montoPagado: monto })
+            body: JSON.stringify({ action: 'updatePayment', id_venta: (data.sale && (data.sale.id_venta || data.sale.id)) || data.id_venta || ventaRecord.id, metodoPago: ventaRecord.metodoPago, saldoPendiente: saldo, montoPagado: monto })
           }).then(function(r2) { return r2.json(); }).then(function(d2) {
-            console.log('Saldo pendiente actualizado:', d2.ok ? 'OK' : 'ERROR');
+            console.log('Saldo pendiente actualizado:', d2.ok ? 'OK' : 'ERROR'); if (!d2.ok) alert('La venta se guardo, pero el servidor no acepto el saldo pendiente. Avisale a Ricardo.');
           }).catch(function(e2) { console.log('updatePayment error:', e2); });
         }
       }).catch(function(e) { console.log('saveSale error:', e); });
@@ -4949,7 +4949,7 @@ window.addEventListener('error', function(e){
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'updatePayment', id_venta: idVenta, metodoPago: venta.metodoPago, montoPagado: venta.montoPagado, saldoPendiente: 0, pagoCompleto: true, pagoCompleto: true })
       }).then(function(res) { return res.json(); }).then(function(data) {
-        console.log('Pago completado:', data.ok ? 'OK' : 'ERROR');
+        console.log('Pago completado:', data.ok ? 'OK' : 'ERROR'); if (!data.ok) alert('No se pudo guardar el pago en el servidor. Volve a intentar o avisale a Ricardo.');
       }).catch(function(e) { console.log('updatePayment error:', e); });
     } catch(e) {}
     renderVentasAdminHistorial();
@@ -5270,7 +5270,7 @@ window.addEventListener('error', function(e){
       fetch(VENTAS_API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'updatePayment', id_venta: idEnc, metodoPago: 'Encargado pagado - ' + newMethod, montoPagado: total, saldoPendiente: 0, pagoCompleto: true, estado: 'pagado' })
+        body: JSON.stringify({ action: 'updatePayment', id_venta: (v && (v.id_venta || v.id)) || idEnc, metodoPago: 'Encargado pagado - ' + newMethod, montoPagado: total, saldoPendiente: 0, pagoCompleto: true, estado: 'pagado' })
       }).catch(function(e) {});
     } catch(e) {}
     renderVentasAdminHistorial();
