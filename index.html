@@ -31,7 +31,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-23-v210-entrega-barra';
+  var SITE_VERSION = 'sv-2026-12-23-v211-sin-venta';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -265,7 +265,8 @@ window.addEventListener('error', function(e){
       <span>Entrega</span>
     </button>
   </div><div class="bar-btn-wrap">
-    <button class="bar-btn" id="bar-venta" style="background:#16a34a;border-radius:8px;">
+    <!-- v211: boton Venta oculto a pedido; el hueco queda vacio y la funcion la cumple el carrito -->
+    <button class="bar-btn" id="bar-venta" style="display:none;background:#16a34a;border-radius:8px;">
       <span class="icon" style="font-size:1.5rem;font-weight:800;">$</span>
       <span>Venta</span>
       <span class="badge" id="bar-venta-badge" style="display:none;background:#ef4444;color:#fff;">0</span>
