@@ -31,7 +31,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-23-v211-sin-venta';
+  var SITE_VERSION = 'sv-2026-12-23-v212-carrito-home';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -1039,6 +1039,21 @@ window.addEventListener('error', function(e){
   });
 
   barCart.addEventListener('click', () => {
+    // v212: en el Home el carrito abre el catalogo con el panel del carrito
+    if (currentFrame() === 'home') {
+      showSection('catalogo');
+      var _t = 0;
+      (function _abrirCarrito() {
+        _t++;
+        try {
+          if (frames.catalogo && frames.catalogo.contentWindow) {
+            frames.catalogo.contentWindow.postMessage({ action: 'open-cart' }, '*');
+          }
+        } catch (e) {}
+        if (_t < 10) setTimeout(_abrirCarrito, 400);
+      })();
+      return;
+    }
     const frameName = currentFrame();
     const frame = frames[frameName];
     if (frame && frame.contentWindow) {
@@ -1061,7 +1076,8 @@ window.addEventListener('error', function(e){
       barHome.setAttribute('disabled', '');
       // On Home: hide Home and Cart buttons, keep Escanear, Venta and Administracion
       barHome.style.display = 'none';
-      barCart.style.display = 'none';
+      // v212: el carrito cumple la funcion de Venta desde el Home
+      barCart.style.display = '';
     } else {
       barHome.removeAttribute('disabled');
       // On other views: show all buttons
