@@ -1114,62 +1114,8 @@ window.addEventListener('error', function(e){
   }
   
   function scannerBeep() {
-    // Also vibrate as backup (works even if audio is muted)
-    if (navigator.vibrate) { navigator.vibrate(150); }
-    
-    if (!_scannerAudioCtx) {
-      try { _scannerAudioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) { return; }
-    }
-    if (_scannerAudioCtx.state === 'suspended') { _scannerAudioCtx.resume(); }
-    
-    try {
-      // Double beep for better detection - two quick high-pitched beeps
-      const now = _scannerAudioCtx.currentTime;
-      
-      // First beep - high frequency (most phones output this loudly even in silent)
-      const osc1 = _scannerAudioCtx.createOscillator();
-      const gain1 = _scannerAudioCtx.createGain();
-      osc1.type = 'square'; // square wave = louder/harsher
-      osc1.frequency.value = 2000;
-      gain1.gain.value = 1.0; // MAXIMUM
-      osc1.connect(gain1);
-      gain1.connect(_scannerAudioCtx.destination);
-      osc1.start(now);
-      // Quick ramp down then up for a piercing beep
-      gain1.gain.setValueAtTime(1.0, now);
-      gain1.gain.setValueAtTime(1.0, now + 0.08);
-      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-      osc1.stop(now + 0.13);
-      
-      // Second beep - slightly different frequency
-      const osc2 = _scannerAudioCtx.createOscillator();
-      const gain2 = _scannerAudioCtx.createGain();
-      osc2.type = 'square';
-      osc2.frequency.value = 2500;
-      gain2.gain.value = 1.0;
-      osc2.connect(gain2);
-      gain2.connect(_scannerAudioCtx.destination);
-      osc2.start(now + 0.15);
-      gain2.gain.setValueAtTime(1.0, now + 0.15);
-      gain2.gain.setValueAtTime(1.0, now + 0.23);
-      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
-      osc2.stop(now + 0.28);
-      
-      // Third beep - even higher for maximum attention
-      const osc3 = _scannerAudioCtx.createOscillator();
-      const gain3 = _scannerAudioCtx.createGain();
-      osc3.type = 'sawtooth';
-      osc3.frequency.value = 3000;
-      gain3.gain.value = 1.0;
-      osc3.connect(gain3);
-      gain3.connect(_scannerAudioCtx.destination);
-      osc3.start(now + 0.30);
-      gain3.gain.setValueAtTime(1.0, now + 0.30);
-      gain3.gain.setValueAtTime(1.0, now + 0.38);
-      gain3.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-      osc3.stop(now + 0.43);
-      
-    } catch(e) { console.log('Beep failed:', e); }
+    // v214: lector silencioso, igual que el de precios del chino (sin beep, solo vibra)
+    try { if (navigator.vibrate) navigator.vibrate([70]); } catch (e) {}
   }
 
   // v208: boton Oferta -> abre el catalogo filtrado por ofertas
@@ -1286,6 +1232,9 @@ window.addEventListener('error', function(e){
 
   // v193: cámara más rápida — precalentado y memoria del dispositivo
   var _camId = null, _camCaliente = false;
+  // v214: tipo de escaner = el de precios del chino (Html5Qrcode + config propia)
+  var _scannerTipoChino = true;
+  var _chinoCfg = { fps: 15, qrbox: { width: 260, height: 160 }, disableFlip: true, experimentalFeatures: { useBarCodeDetectorIfSupported: true } };
   try { _camId = localStorage.getItem('monique_cam') || null; } catch (e) {}
   function calentarCamara() {
     if (_camCaliente) return;
@@ -1326,7 +1275,7 @@ window.addEventListener('error', function(e){
     const container = document.getElementById('scanner-container');
     
     // Try native BarcodeDetector first (works on newer Chrome/Android)
-    if ('BarcodeDetector' in window) {
+    if (!_scannerTipoChino && 'BarcodeDetector' in window) {
       // v105: visor estilo Mercado Libre: recuadro central donde se toma el
       // codigo, oscurecido suave alrededor, video a brillo normal
       container.innerHTML = '<div style="width:100%;max-width:400px;margin:0 auto;position:relative;">' +
@@ -1404,7 +1353,7 @@ window.addEventListener('error', function(e){
                   var raw = String(barcodes[0].rawValue).trim();
                   // v104: dedupe - el mismo codigo no se re-dispara por 5s
                   var now = Date.now();
-                  if (_lastScanCode === raw && (now - _lastScanTime) < 5000) {
+                  if (_lastScanCode === raw && (now - _lastScanTime) < 2500) {
                     setTimeout(detectLoop, 300);
                     return;
                   }
@@ -1452,13 +1401,12 @@ window.addEventListener('error', function(e){
       var _qrPaused = false;
       html5QrCode.start(
         (_camId ? { deviceId: { exact: _camId } } : { facingMode: "environment" }),
-        { fps: 15, qrbox: { width: 300, height: 150 }, aspectRatio: 1.33, disableFlip: true,
-          experimentalFeatures: { useBarCodeDetectorIfSupported: true } },
+        _chinoCfg,
         (decodedText) => {
           // v104: la libreria dispara varias veces el mismo codigo; dedupe 5s
           var raw = String(decodedText).trim();
           var now = Date.now();
-          if (_lastScanCode === raw && (now - _lastScanTime) < 5000) return;
+          if (_lastScanCode === raw && (now - _lastScanTime) < 2500) return;
           _lastScanCode = raw; _lastScanTime = now;
           scannerBeep();
           // v104: PAUSAR (no detener): la camara queda viva
@@ -1490,7 +1438,20 @@ window.addEventListener('error', function(e){
           try { html5QrCode.resume(); } catch(e2) {}
         };
         window._scannerStreamLive = true;
+        window._qrReintento = false;
       }).catch((e) => {
+        // v214: igual que el escaner del chino, si falla la camara guardada
+        // reintentamos con la camara por defecto antes de dar error
+        if (_camId && !window._qrReintento) {
+          window._qrReintento = true;
+          _camId = null;
+          try { localStorage.removeItem('monique_cam'); } catch (e3) {}
+          try { if (html5QrCode) html5QrCode.clear(); } catch (e4) {}
+          html5QrCode = null;
+          setTimeout(function () { try { startScanner(); } catch (e5) {} }, 300);
+          return;
+        }
+        window._qrReintento = false;
         container.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.85rem;text-align:center;padding:20px;gap:8px;">' +
           '<span>No se pudo acceder a la camara.</span>' +
           '<span style="font-size:0.75rem;opacity:0.8;">Usa el campo manual abajo</span>' +
