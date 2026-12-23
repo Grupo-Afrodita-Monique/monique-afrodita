@@ -31,7 +31,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-23-v212-carrito-home';
+  var SITE_VERSION = 'sv-2026-12-23-v213-escaner-instantaneo';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -1210,6 +1210,8 @@ window.addEventListener('error', function(e){
   // v104: precargar la libreria del escaner en segundo plano para que la
   // primera apertura no dependa de la red (unpkg suele ser lento)
   (function preloadScannerLib() {
+    // v213: si el celular tiene detector nativo NO bajamos la libreria (330 KB)
+    if ('BarcodeDetector' in window) return;
     function inject() {
       if (typeof Html5Qrcode !== 'undefined') return;
       var s = document.createElement('script');
@@ -1236,6 +1238,12 @@ window.addEventListener('error', function(e){
 
   function startScanner() {
     const container = document.getElementById('scanner-container');
+    // v213: arranque instantaneo. Si el telefono detecta codigos nativamente
+    // (Chrome/Android) o la libreria ya esta, abrimos sin esperar descargas.
+    if ('BarcodeDetector' in window || typeof Html5Qrcode !== 'undefined') {
+      initHtml5Scanner();
+      return;
+    }
     container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.9rem;">Iniciando camara...</div>';
 
     // Load html5-qrcode library if not loaded
@@ -1290,7 +1298,15 @@ window.addEventListener('error', function(e){
           var st = t && t.getSettings ? t.getSettings() : {};
           if (st && st.deviceId) { _camId = st.deviceId; try { localStorage.setItem('monique_cam', _camId); } catch (e) {} }
         } catch (e) {}
-        stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+        // v213: dejamos la camara viva para que el escaner abra al instante
+        _scannerStream = stream;
+        setTimeout(function () {
+          try {
+            var ov = document.getElementById('scanner-overlay');
+            var enUso = ov && ov.style.display && ov.style.display !== 'none';
+            if (!enUso) stream.getTracks().forEach(function (t) { t.stop(); });
+          } catch (e) {}
+        }, 120000);
       })
       .catch(function () { _camCaliente = false; });
   }
@@ -1329,13 +1345,27 @@ window.addEventListener('error', function(e){
       const video = document.getElementById('scanner-video');
       let scanning = true;
       
-      navigator.mediaDevices.getUserMedia({ video: camaraVideo() })
+      // v213: si la camara ya esta viva, la reusamos (apertura inmediata)
+      var _streamListo;
+      try {
+        var _viva = _scannerStream && _scannerStream.getVideoTracks().some(function (t) { return t.readyState === 'live'; });
+        _streamListo = _viva ? Promise.resolve(_scannerStream) : navigator.mediaDevices.getUserMedia({ video: camaraVideo() });
+      } catch (e) {
+        _streamListo = navigator.mediaDevices.getUserMedia({ video: camaraVideo() });
+      }
+      _streamListo
         .then(stream => {
           _scannerStream = stream;
           // Check torch capability and show button if available
           var track = stream.getVideoTracks()[0];
           if (track && track.getCapabilities) {
             var caps = track.getCapabilities();
+            // v213: enfoque continuo = codigo nitido y lectura inmediata
+            try {
+              if (caps.focusMode && caps.focusMode.indexOf('continuous') !== -1) {
+                track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+              }
+            } catch (e) {}
             if (caps && caps.torch) {
               var torchBtn = document.getElementById('scanner-torch-btn');
               if (torchBtn) torchBtn.style.display = 'inline-block';
@@ -1360,8 +1390,8 @@ window.addEventListener('error', function(e){
                 if (!vw || !vh) return detector.detect(video);
                 if (!window._vfCanvas) window._vfCanvas = document.createElement('canvas');
                 var cv = window._vfCanvas;
-                var sx = Math.floor(vw * 0.12), sw = Math.floor(vw * 0.76);
-                var sy = Math.floor(vh * 0.36), sh = Math.floor(vh * 0.24);
+                var sx = Math.floor(vw * 0.05), sw = Math.floor(vw * 0.90);
+                var sy = Math.floor(vh * 0.22), sh = Math.floor(vh * 0.56);
                 cv.width = sw; cv.height = sh;
                 cv.getContext('2d').drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh);
                 return detector.detect(cv);
@@ -1385,10 +1415,14 @@ window.addEventListener('error', function(e){
                   lookupCode(raw);
                   return;
                 }
-                // Small delay between detection attempts (250ms)
-                setTimeout(detectLoop, 150);
+                // v213: reintento en el siguiente cuadro (antes 150 ms de espera)
+                if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(function () { detectLoop(); });
+                else setTimeout(detectLoop, 16);
               })
-              .catch(() => setTimeout(detectLoop, 250));
+              .catch(() => {
+                if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(function () { detectLoop(); });
+                else setTimeout(detectLoop, 30);
+              });
           }
           window._resumeScanDetection = function() {
             scanning = true;
