@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<!-- v215: igual que precios-chino, la libreria del escaner se carga en el head -->
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>if (typeof Html5Qrcode === 'undefined') { document.write('<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"><\/script>'); }</script>
 <script>
 window.addEventListener('error', function(e){
   var b = document.getElementById('mq-load-banner');
@@ -31,7 +36,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-23-v214-escaner-chino';
+  var SITE_VERSION = 'sv-2026-12-23-v215-escaner-head';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -1156,8 +1161,7 @@ window.addEventListener('error', function(e){
   // v104: precargar la libreria del escaner en segundo plano para que la
   // primera apertura no dependa de la red (unpkg suele ser lento)
   (function preloadScannerLib() {
-    // v213: si el celular tiene detector nativo NO bajamos la libreria (330 KB)
-    if ('BarcodeDetector' in window) return;
+    // v215: el escaner es Html5Qrcode siempre, la libreria tiene que estar
     function inject() {
       if (typeof Html5Qrcode !== 'undefined') return;
       var s = document.createElement('script');
@@ -1193,7 +1197,7 @@ window.addEventListener('error', function(e){
     container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.9rem;">Iniciando camara...</div>';
     cargarLibreriaEscaner(function (ok) {
       if (ok) { initHtml5Scanner(); return; }
-      container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.85rem;text-align:center;padding:20px;">No se pudo cargar el escaner.<br>Usa el campo manual abajo.</div>';
+      container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.85rem;text-align:center;padding:20px;">No se pudo cargar el escaner.<br>Revisa la conexion o usa el campo manual abajo.<br><button onclick="startScanner()" style="margin-top:12px;padding:10px 18px;background:#22c55e;color:#fff;border:none;border-radius:8px;font-weight:700;">Reintentar</button></div>';
     });
   }
 
@@ -1204,19 +1208,32 @@ window.addEventListener('error', function(e){
     if (cb) _libEscanerCbs.push(cb);
     if (_libEscanerCargando) return;
     _libEscanerCargando = true;
-    var script = document.createElement('script');
-    script.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
-    script.onload = function () {
+    var fuentes = [
+      'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js',
+      'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js'
+    ];
+    function terminar(ok) {
       _libEscanerCargando = false;
       var cbs = _libEscanerCbs.slice(); _libEscanerCbs = [];
-      cbs.forEach(function (f) { try { f(typeof Html5Qrcode !== 'undefined'); } catch (e) {} });
-    };
-    script.onerror = function () {
-      _libEscanerCargando = false;
-      var cbs = _libEscanerCbs.slice(); _libEscanerCbs = [];
-      cbs.forEach(function (f) { try { f(false); } catch (e) {} });
-    };
-    document.head.appendChild(script);
+      cbs.forEach(function (f) { try { f(ok); } catch (e) {} });
+    }
+    function probar(i) {
+      if (typeof Html5Qrcode !== 'undefined') { terminar(true); return; }
+      if (i >= fuentes.length) { terminar(false); return; }
+      var script = document.createElement('script');
+      var listo = false;
+      var timer = setTimeout(function () { if (listo) return; listo = true; probar(i + 1); }, 6000);
+      script.onload = function () {
+        if (listo) return; listo = true; clearTimeout(timer);
+        if (typeof Html5Qrcode !== 'undefined') terminar(true); else probar(i + 1);
+      };
+      script.onerror = function () {
+        if (listo) return; listo = true; clearTimeout(timer); probar(i + 1);
+      };
+      script.src = fuentes[i];
+      document.head.appendChild(script);
+    }
+    probar(0);
   }
 
   var _scannerStream = null;
@@ -1290,7 +1307,7 @@ window.addEventListener('error', function(e){
       container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.9rem;">Iniciando camara...</div>';
       cargarLibreriaEscaner(function (ok) {
         if (ok) { initHtml5Scanner(); return; }
-        container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.85rem;text-align:center;padding:20px;">No se pudo cargar el escaner.<br>Usa el campo manual abajo.</div>';
+        container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.85rem;text-align:center;padding:20px;">No se pudo cargar el escaner.<br>Revisa la conexion o usa el campo manual abajo.<br><button onclick="startScanner()" style="margin-top:12px;padding:10px 18px;background:#22c55e;color:#fff;border:none;border-radius:8px;font-weight:700;">Reintentar</button></div>';
       });
       return;
     }
