@@ -31,7 +31,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-23-v213-escaner-instantaneo';
+  var SITE_VERSION = 'sv-2026-12-23-v214-escaner-chino';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -1184,26 +1184,39 @@ window.addEventListener('error', function(e){
 
   function startScanner() {
     const container = document.getElementById('scanner-container');
-    // v213: arranque instantaneo. Si el telefono detecta codigos nativamente
-    // (Chrome/Android) o la libreria ya esta, abrimos sin esperar descargas.
-    if ('BarcodeDetector' in window || typeof Html5Qrcode !== 'undefined') {
+    // v214: el tipo de escaner es Html5Qrcode (igual que precios-chino), asi que
+    // la libreria tiene que estar cargada ANTES de abrir la camara.
+    if (typeof Html5Qrcode !== 'undefined') {
       initHtml5Scanner();
       return;
     }
     container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.9rem;">Iniciando camara...</div>';
+    cargarLibreriaEscaner(function (ok) {
+      if (ok) { initHtml5Scanner(); return; }
+      container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.85rem;text-align:center;padding:20px;">No se pudo cargar el escaner.<br>Usa el campo manual abajo.</div>';
+    });
+  }
 
-    // Load html5-qrcode library if not loaded
-    if (typeof Html5Qrcode === 'undefined') {
-      const script = document.createElement('script');
-      script.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
-      script.onload = () => { initHtml5Scanner(); };
-      script.onerror = () => {
-        container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.85rem;text-align:center;padding:20px;">No se pudo cargar el escaner.\nUsa el campo manual abajo.</div>';
-      };
-      document.head.appendChild(script);
-    } else {
-      initHtml5Scanner();
-    }
+  // v214: carga unica y compartida de html5-qrcode (evita "Html5Qrcode is not defined")
+  var _libEscanerCargando = false, _libEscanerCbs = [];
+  function cargarLibreriaEscaner(cb) {
+    if (typeof Html5Qrcode !== 'undefined') { if (cb) cb(true); return; }
+    if (cb) _libEscanerCbs.push(cb);
+    if (_libEscanerCargando) return;
+    _libEscanerCargando = true;
+    var script = document.createElement('script');
+    script.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+    script.onload = function () {
+      _libEscanerCargando = false;
+      var cbs = _libEscanerCbs.slice(); _libEscanerCbs = [];
+      cbs.forEach(function (f) { try { f(typeof Html5Qrcode !== 'undefined'); } catch (e) {} });
+    };
+    script.onerror = function () {
+      _libEscanerCargando = false;
+      var cbs = _libEscanerCbs.slice(); _libEscanerCbs = [];
+      cbs.forEach(function (f) { try { f(false); } catch (e) {} });
+    };
+    document.head.appendChild(script);
   }
 
   var _scannerStream = null;
@@ -1273,6 +1286,14 @@ window.addEventListener('error', function(e){
   function initHtml5Scanner() {
     calentarCamara();
     const container = document.getElementById('scanner-container');
+    if (typeof Html5Qrcode === 'undefined') {
+      container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.9rem;">Iniciando camara...</div>';
+      cargarLibreriaEscaner(function (ok) {
+        if (ok) { initHtml5Scanner(); return; }
+        container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.85rem;text-align:center;padding:20px;">No se pudo cargar el escaner.<br>Usa el campo manual abajo.</div>';
+      });
+      return;
+    }
     
     // Try native BarcodeDetector first (works on newer Chrome/Android)
     if (!_scannerTipoChino && 'BarcodeDetector' in window) {
