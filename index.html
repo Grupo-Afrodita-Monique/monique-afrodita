@@ -36,7 +36,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-24-v217-escaner-instantaneo';
+  var SITE_VERSION = 'sv-2026-12-24-v218-escaner-visor';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -1183,6 +1183,8 @@ window.addEventListener('error', function(e){
 
   function startScanner() {
     const container = document.getElementById('scanner-container');
+    // v218: un arranque explicito siempre libera el flag viejo
+    if (!window._scannerStreamLive) { window._scannerArrancando = false; }
     // v214: el tipo de escaner es Html5Qrcode (igual que precios-chino), asi que
     // la libreria tiene que estar cargada ANTES de abrir la camara.
     if (typeof Html5Qrcode !== 'undefined') {
@@ -1305,8 +1307,10 @@ window.addEventListener('error', function(e){
   function initHtml5Scanner() {
     const container = document.getElementById('scanner-container');
     // v217: un solo arranque a la vez (doble tap / reapertura ya no se pisan)
-    if (window._scannerArrancando) return;
+    // v218: el flag caduca a los 6s; antes podia quedar trabado y dejar la pantalla negra
+    if (window._scannerArrancando && (Date.now() - (window._scannerArrancandoT || 0)) < 6000) return;
     window._scannerArrancando = true;
+    window._scannerArrancandoT = Date.now();
     // v217: liberar cualquier camara que haya quedado viva de una apertura anterior
     try {
       if (_scannerStream && _scannerStream.getVideoTracks) {
@@ -1315,6 +1319,10 @@ window.addEventListener('error', function(e){
     } catch(e) {}
     _scannerStream = null;
     window._scannerStreamLive = false;
+    // v218: siempre dejar un texto visible (nunca pantalla negra vacia)
+    if (container && !container.innerHTML.trim()) {
+      container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.9rem;">Iniciando camara...</div>';
+    }
     if (typeof Html5Qrcode === 'undefined') {
       container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.9rem;">Iniciando camara...</div>';
       cargarLibreriaEscaner(function (ok) {
@@ -1462,6 +1470,13 @@ window.addEventListener('error', function(e){
       window._scannerWatchdog = setTimeout(function(){
         if (window._scannerStreamLive) return;
         window._scannerArrancando = false;
+        // v218: reintento automatico unico antes de mostrar el cartel
+        if (!window._qrAutoReint) {
+          window._qrAutoReint = true;
+          try { if (html5QrCode) { html5QrCode.stop().catch(function(){}); html5QrCode = null; } } catch(eW) {}
+          setTimeout(function(){ try { startScanner(); } catch(eZ) {} window._qrAutoReint = false; }, 300);
+          return;
+        }
         var c = document.getElementById('scanner-container');
         if (c) c.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.85rem;text-align:center;padding:20px;gap:8px;">' +
           '<span>La camara no abrio.</span>' +
@@ -1510,6 +1525,7 @@ window.addEventListener('error', function(e){
         window._scannerStreamLive = true;
         window._qrReintento = false;
         window._scannerArrancando = false;
+        window._qrAutoReint = false;
         if (window._scannerWatchdog) { clearTimeout(window._scannerWatchdog); window._scannerWatchdog = null; }
       }).catch((e) => {
         window._scannerArrancando = false;
