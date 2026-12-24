@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-24-v223-modos';
+  var SITE_VERSION = 'sv-2026-12-24-v224-beep';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -247,7 +247,7 @@ window.addEventListener('error', function(e){
   document.getElementById('mq-intro-btn').addEventListener('click', entrar);
 })();
 </script>
-<div id="mq-load-banner" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b60971;color:#fff;padding:8px 10px;font-size:13px;font-family:sans-serif;text-align:center;">⬇️ Bajando catálogo... · v223</div>
+<div id="mq-load-banner" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b60971;color:#fff;padding:8px 10px;font-size:13px;font-family:sans-serif;text-align:center;">⬇️ Bajando catálogo... · v224</div>
 
 <div id="error-banner"></div>
 
@@ -1112,8 +1112,25 @@ window.addEventListener('error', function(e){
   }
   
   function scannerBeep() {
-    // v214: lector silencioso, igual que el de precios del chino (sin beep, solo vibra)
-    try { if (navigator.vibrate) navigator.vibrate([70]); } catch (e) {}
+    // v224: aviso de lectura audible + vibracion (el dueño lo pidio para Monique)
+    try { if (navigator.vibrate) navigator.vibrate([90]); } catch (e) {}
+    try {
+      if (!_scannerAudioCtx) _scannerAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (_scannerAudioCtx.state === 'suspended') { _scannerAudioCtx.resume(); }
+      var ctx = _scannerAudioCtx;
+      var t0 = ctx.currentTime;
+      [0, 0.13].forEach(function (off, i) {
+        var osc = ctx.createOscillator();
+        var g = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = i === 0 ? 1500 : 1900;
+        g.gain.setValueAtTime(0.0001, t0 + off);
+        g.gain.exponentialRampToValueAtTime(0.35, t0 + off + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.1);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(t0 + off); osc.stop(t0 + off + 0.12);
+      });
+    } catch (e) {}
   }
 
   // v208: boton Oferta -> abre el catalogo filtrado por ofertas
@@ -1173,6 +1190,7 @@ window.addEventListener('error', function(e){
   }
   function modoScanElegir(modo) {
     cerrarModoScan();
+    try { _unlockScannerAudio(); } catch (e) {}
     if (modo === 'venta') { try { openVentaScanner(); } catch (e) {} return; }
     if (modo === 'stock') { try { openStockScanner(); } catch (e) {} return; }
     // consulta: mirar producto y precio, sin tocar nada
@@ -1682,6 +1700,19 @@ window.addEventListener('error', function(e){
     if (!code) return;
     clearLookupFallback();
     lookupResultReceived = false;
+
+    // v224: aviso inmediato para que se vea que LEYO el codigo (antes quedaba mudo)
+    try {
+      var _res = document.getElementById('scanner-result');
+      var _info = document.getElementById('scanner-product-info');
+      if (_res) _res.style.display = 'flex';
+      if (_info) _info.innerHTML = '<div style="padding:18px;text-align:center;">' +
+        '<div style="font-size:1.6rem;">🔎</div>' +
+        '<div style="font-weight:800;color:#1f2937;font-size:1rem;margin-top:4px;">Leído: ' + code + '</div>' +
+        '<div style="font-size:0.8rem;color:#6b7280;margin-top:2px;">Buscando el producto...</div></div>';
+      var _btns = document.querySelector('#scanner-result > div:last-child');
+      if (_btns) _btns.style.display = 'none';
+    } catch (e) {}
 
     // Make sure cuotas iframe (holds full product catalog) is actually loaded first
     loadFrame('cuotas', () => {
@@ -10808,7 +10839,7 @@ window.mqExit = function(){
 (function(){
   var b = document.getElementById('mq-load-banner');
   if (!b) return;
-  b.textContent = '✔ Catálogo listo · v223';
+  b.textContent = '✔ Catálogo listo · v224';
   b.style.background = '#16a34a';
   setTimeout(function(){ if (b && b.parentNode) b.parentNode.removeChild(b); }, 2500);
 })();
