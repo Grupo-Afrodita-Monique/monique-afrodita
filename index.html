@@ -36,7 +36,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-24-v216-admin-logo';
+  var SITE_VERSION = 'sv-2026-12-24-v217-escaner-instantaneo';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -1186,6 +1186,10 @@ window.addEventListener('error', function(e){
     // v214: el tipo de escaner es Html5Qrcode (igual que precios-chino), asi que
     // la libreria tiene que estar cargada ANTES de abrir la camara.
     if (typeof Html5Qrcode !== 'undefined') {
+      // v217: feedback instantaneo mientras abre la camara
+      if (!window._scannerStreamLive && container && !container.querySelector('#qr-reader')) {
+        container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.9rem;">Iniciando camara...</div>';
+      }
       initHtml5Scanner();
       return;
     }
@@ -1262,6 +1266,9 @@ window.addEventListener('error', function(e){
   var _chinoCfg = { fps: 15, qrbox: { width: 260, height: 160 }, disableFlip: true, experimentalFeatures: { useBarCodeDetectorIfSupported: true } };
   try { _camId = localStorage.getItem('monique_cam') || null; } catch (e) {}
   function calentarCamara() {
+    // v217: con html5-qrcode la camara la abre el escaner; dejarla "caliente"
+    // hace que el segundo acceso a la camara se trabe en muchos telefonos
+    if (_scannerTipoChino) return;
     if (_camCaliente) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
     _camCaliente = true;
@@ -1296,12 +1303,23 @@ window.addEventListener('error', function(e){
   }
 
   function initHtml5Scanner() {
-    calentarCamara();
     const container = document.getElementById('scanner-container');
+    // v217: un solo arranque a la vez (doble tap / reapertura ya no se pisan)
+    if (window._scannerArrancando) return;
+    window._scannerArrancando = true;
+    // v217: liberar cualquier camara que haya quedado viva de una apertura anterior
+    try {
+      if (_scannerStream && _scannerStream.getVideoTracks) {
+        _scannerStream.getVideoTracks().forEach(function(t){ try { t.stop(); } catch(e){} });
+      }
+    } catch(e) {}
+    _scannerStream = null;
+    window._scannerStreamLive = false;
     if (typeof Html5Qrcode === 'undefined') {
       container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.9rem;">Iniciando camara...</div>';
       cargarLibreriaEscaner(function (ok) {
-        if (ok) { initHtml5Scanner(); return; }
+        if (ok) { window._scannerArrancando = false; initHtml5Scanner(); return; }
+        window._scannerArrancando = false;
         container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.85rem;text-align:center;padding:20px;">No se pudo cargar el escaner.<br>Revisa la conexion o usa el campo manual abajo.<br><button onclick="startScanner()" style="margin-top:12px;padding:10px 18px;background:#22c55e;color:#fff;border:none;border-radius:8px;font-weight:700;">Reintentar</button></div>';
       });
       return;
@@ -1428,10 +1446,29 @@ window.addEventListener('error', function(e){
     }
     
     // Fallback: html5-qrcode library
+    // v217: si habia un escaner corriendo, frenarlo antes de crear el nuevo
+    if (html5QrCode) {
+      var _viejoQr = html5QrCode;
+      html5QrCode = null;
+      try { _viejoQr.stop().catch(function(){}); } catch(e) {}
+      try { _viejoQr.clear(); } catch(e) {}
+    }
     container.innerHTML = '<div id="qr-reader" style="width:100%;max-width:400px;margin:0 auto;"></div>';
     try {
       html5QrCode = new Html5Qrcode("qr-reader");
       var _qrPaused = false;
+      // v217: si en 8s no abrio la camara, avisar y ofrecer reintentar (antes quedaba colgado)
+      if (window._scannerWatchdog) clearTimeout(window._scannerWatchdog);
+      window._scannerWatchdog = setTimeout(function(){
+        if (window._scannerStreamLive) return;
+        window._scannerArrancando = false;
+        var c = document.getElementById('scanner-container');
+        if (c) c.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.85rem;text-align:center;padding:20px;gap:8px;">' +
+          '<span>La camara no abrio.</span>' +
+          '<span style="font-size:0.75rem;opacity:0.8;">Usa el campo manual abajo o reintenta</span>' +
+          '<button onclick="startScanner()" style="margin-top:10px;padding:10px 18px;background:#22c55e;color:#fff;border:none;border-radius:8px;font-weight:700;">Reintentar</button>' +
+          '</div>';
+      }, 8000);
       html5QrCode.start(
         (_camId ? { deviceId: { exact: _camId } } : { facingMode: "environment" }),
         _chinoCfg,
@@ -1472,7 +1509,20 @@ window.addEventListener('error', function(e){
         };
         window._scannerStreamLive = true;
         window._qrReintento = false;
+        window._scannerArrancando = false;
+        if (window._scannerWatchdog) { clearTimeout(window._scannerWatchdog); window._scannerWatchdog = null; }
       }).catch((e) => {
+        window._scannerArrancando = false;
+        if (window._scannerWatchdog) { clearTimeout(window._scannerWatchdog); window._scannerWatchdog = null; }
+        // v217: error de transicion (instancia ya corriendo) -> reintento limpio
+        var _msgErr = String((e && (e.message || e)) || '');
+        if (/transition|already|under transition|running/i.test(_msgErr) && !window._qrReintento3) {
+          window._qrReintento3 = true;
+          try { if (html5QrCode) html5QrCode.stop().catch(function(){}); } catch(eX) {}
+          html5QrCode = null;
+          setTimeout(function(){ window._qrReintento3 = false; window._scannerArrancando = false; try { startScanner(); } catch(eY){} }, 400);
+          return;
+        }
         // v214: igual que el escaner del chino, si falla la camara guardada
         // reintentamos con la camara por defecto antes de dar error
         if (_camId && !window._qrReintento) {
@@ -1501,6 +1551,8 @@ window.addEventListener('error', function(e){
   function closeScanner() {
     cancelScannerAutoRestart();
     _torchOn = false;
+    window._scannerArrancando = false;
+    if (window._scannerWatchdog) { clearTimeout(window._scannerWatchdog); window._scannerWatchdog = null; }
     _scannerStream = null;
     window._scannerStreamLive = false;
     window._resumeScanDetection = null;
@@ -6203,8 +6255,15 @@ window.addEventListener('error', function(e){
     document.getElementById('scanner-overlay').style.display = 'flex';
     document.getElementById('scanner-result').style.display = 'none';
     document.getElementById('scanner-manual-input').value = '';
-    loadFrame('cuotas', () => {});
+    // v217: la camara arranca PRIMERO y la grilla de cuotas se carga despues,
+    // asi el escaner abre al instante (antes competian y se trababa)
+    var cont = document.getElementById('scanner-container');
+    if (cont && !window._scannerStreamLive) {
+      cont.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.9rem;">Iniciando camara...</div>';
+    }
     startScanner();
+    (window.requestIdleCallback ? requestIdleCallback(function(){ loadFrame('cuotas', function(){}); }, {timeout: 4000})
+                                 : setTimeout(function(){ loadFrame('cuotas', function(){}); }, 2500));
   }
 
   function stockAddManual(code) {
