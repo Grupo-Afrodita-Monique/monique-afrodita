@@ -4,7 +4,7 @@
 <!-- v215: igual que precios-chino, la libreria del escaner se carga en el head -->
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="./html5-qrcode.min.js"></script>
 <script>
 window.addEventListener('error', function(e){
   var b = document.getElementById('mq-load-banner');
@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-24-v221-escaner-fix';
+  var SITE_VERSION = 'sv-2026-12-24-v222-escaner-local';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -247,7 +247,7 @@ window.addEventListener('error', function(e){
   document.getElementById('mq-intro-btn').addEventListener('click', entrar);
 })();
 </script>
-<div id="mq-load-banner" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b60971;color:#fff;padding:8px 10px;font-size:13px;font-family:sans-serif;text-align:center;">⬇️ Bajando catálogo... · v221</div>
+<div id="mq-load-banner" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b60971;color:#fff;padding:8px 10px;font-size:13px;font-family:sans-serif;text-align:center;">⬇️ Bajando catálogo... · v222</div>
 
 <div id="error-banner"></div>
 
@@ -10792,7 +10792,7 @@ window.mqExit = function(){
 (function(){
   var b = document.getElementById('mq-load-banner');
   if (!b) return;
-  b.textContent = '✔ Catálogo listo · v221';
+  b.textContent = '✔ Catálogo listo · v222';
   b.style.background = '#16a34a';
   setTimeout(function(){ if (b && b.parentNode) b.parentNode.removeChild(b); }, 2500);
 })();
