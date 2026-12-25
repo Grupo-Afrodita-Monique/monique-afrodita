@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-25-v249-catalogo-carga';
+  var SITE_VERSION = 'sv-2026-12-25-v250-tipografia-original';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -145,7 +145,7 @@ window.addEventListener('error', function(e){
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
-  const BUILD_VERSION = '1798235867718';
+  const BUILD_VERSION = '1798235965184';
   (async function() {
     // v68: preserva ?sv= y recarga max 1 vez por sesion
     try { if (sessionStorage.getItem('monique_bust_build_' + BUILD_VERSION) === '1') return; } catch(e) { return; }
@@ -236,11 +236,9 @@ window.addEventListener('error', function(e){
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <style id="mq-tipografia">
 .mq-brand{font-family:'Montserrat',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
-.mq-brand .mq-logo{display:block;font-family:'Great Vibes',cursive;font-size:30px;line-height:.95;font-weight:400;
-  background:linear-gradient(180deg,#FFF3C4 0%,#F5D76E 38%,#D4AF37 68%,#B8860B 100%);
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#F5D76E;
-  filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));letter-spacing:.5px;}
-.mq-brand small{font-family:'Montserrat',sans-serif;font-weight:600;font-size:9px;letter-spacing:2.4px;opacity:.95;color:#fff;}
+.mq-brand .mq-logo{display:block;font-family:'Montserrat',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  font-size:23px;line-height:1;font-weight:800;letter-spacing:1.6px;color:#fff;text-transform:uppercase;}
+.mq-brand small{display:block;font-family:'Montserrat',sans-serif;font-weight:400;font-size:10.5px;letter-spacing:.6px;opacity:.95;color:#fff;text-transform:lowercase;margin-top:1px;}
 #mq-consejera{font-family:'Montserrat',sans-serif;}
 #mq-consejera.on{background:#fff;color:#C2185B;}
 .mq-modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:18px;font-family:'Montserrat',sans-serif;}
@@ -296,7 +294,7 @@ window.addEventListener('error', function(e){
 <!-- Fixed Fuchsia Bottom Bar -->
 <div id="bottom-bar">
   <div class="mq-row1">
-    <div class="mq-brand"><span class="mq-logo">Monique</span><small>GRUPO AFRODITA</small></div>
+    <div class="mq-brand"><span class="mq-logo">MONIQUE</span><small>cosméticos</small></div>
     <div class="mq-spacer"></div>
     <button id="mq-consejera" class="mq-pill" type="button">💙 Consejera</button>
     <button class="mq-icobtn" id="bar-cart" type="button" title="Carrito"><span>🛒</span><span class="mq-badge-cart" id="bar-cart-badge">0</span></button>
