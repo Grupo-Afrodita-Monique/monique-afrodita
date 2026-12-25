@@ -36,7 +36,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-25-v237-escaner-zxing';
+  var SITE_VERSION = 'sv-2026-12-25-v238-escaner-respaldo';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -1481,7 +1481,7 @@ window.addEventListener('error', function(e){
     _mqLeerCuadro().then(siguiente, siguiente);
   }
 
-  function initHtml5Scanner() {
+  function _mqMotorNuevo() {
     var container = document.getElementById('scanner-container');
     if (!container) return;
 
@@ -1585,6 +1585,268 @@ window.addEventListener('error', function(e){
         '<button onclick="startScanner()" style="margin-top:10px;padding:10px 18px;background:#22c55e;color:#fff;border:none;border-radius:8px;font-weight:700;">Reintentar</button>' +
         '</div>';
     });
+  }
+
+  function _mqViejoEscaner() {
+    const container = document.getElementById('scanner-container');
+    // v219: sin candados ni relojes; el arranque es uno solo y simple
+    // v217: liberar cualquier camara que haya quedado viva de una apertura anterior
+    try {
+      if (_scannerStream && _scannerStream.getVideoTracks) {
+        _scannerStream.getVideoTracks().forEach(function(t){ try { t.stop(); } catch(e){} });
+      }
+    } catch(e) {}
+    _scannerStream = null;
+    window._scannerStreamLive = false;
+    // v218: siempre dejar un texto visible (nunca pantalla negra vacia)
+    if (container && !container.innerHTML.trim()) {
+      container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.9rem;">Iniciando camara...</div>';
+    }
+    if (typeof Html5Qrcode === 'undefined') {
+      container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.9rem;">Iniciando camara...</div>';
+      cargarLibreriaEscaner(function (ok) {
+        if (ok) { window._scannerArrancando = false; initHtml5Scanner(); return; }
+        window._scannerArrancando = false;
+        container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.85rem;text-align:center;padding:20px;">No se pudo cargar el escaner.<br>Revisa la conexion o usa el campo manual abajo.<br><button onclick="startScanner()" style="margin-top:12px;padding:10px 18px;background:#22c55e;color:#fff;border:none;border-radius:8px;font-weight:700;">Reintentar</button></div>';
+      });
+      return;
+    }
+    
+    // Try native BarcodeDetector first (works on newer Chrome/Android)
+    if (!_scannerTipoChino && 'BarcodeDetector' in window) {
+      // v105: visor estilo Mercado Libre: recuadro central donde se toma el
+      // codigo, oscurecido suave alrededor, video a brillo normal
+      container.innerHTML = '<div style="width:100%;max-width:400px;margin:0 auto;position:relative;">' +
+        '<video id="scanner-video" style="width:100%;border-radius:8px;display:block;" autoplay playsinline></video>' +
+        '<div style="position:absolute;inset:0;pointer-events:none;">' +
+        '<div style="position:absolute;left:12%;right:12%;top:36%;bottom:40%;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,0.42);border:2px solid rgba(255,255,255,0.85);">' +
+        '<div style="position:absolute;top:-2px;left:-2px;width:26px;height:26px;border-top:4px solid #22c55e;border-left:4px solid #22c55e;border-top-left-radius:14px;"></div>' +
+        '<div style="position:absolute;top:-2px;right:-2px;width:26px;height:26px;border-top:4px solid #22c55e;border-right:4px solid #22c55e;border-top-right-radius:14px;"></div>' +
+        '<div style="position:absolute;bottom:-2px;left:-2px;width:26px;height:26px;border-bottom:4px solid #22c55e;border-left:4px solid #22c55e;border-bottom-left-radius:14px;"></div>' +
+        '<div style="position:absolute;bottom:-2px;right:-2px;width:26px;height:26px;border-bottom:4px solid #22c55e;border-right:4px solid #22c55e;border-bottom-right-radius:14px;"></div>' +
+        '</div>' +
+        '<div style="position:absolute;bottom:2px;left:8px;right:8px;text-align:center;color:#fff;font-size:0.78rem;background:rgba(0,0,0,0.45);padding:5px;border-radius:8px;">Aimá el codigo de barras dentro del recuadro</div>' +
+        '</div>' +
+        '</div>';
+      
+      const video = document.getElementById('scanner-video');
+      let scanning = true;
+      
+      // v213: si la camara ya esta viva, la reusamos (apertura inmediata)
+      var _streamListo;
+      try {
+        var _viva = _scannerStream && _scannerStream.getVideoTracks().some(function (t) { return t.readyState === 'live'; });
+        _streamListo = _viva ? Promise.resolve(_scannerStream) : navigator.mediaDevices.getUserMedia({ video: camaraVideo() });
+      } catch (e) {
+        _streamListo = navigator.mediaDevices.getUserMedia({ video: camaraVideo() });
+      }
+      _streamListo
+        .then(stream => {
+          _scannerStream = stream;
+          // Check torch capability and show button if available
+          var track = stream.getVideoTracks()[0];
+          if (track && track.getCapabilities) {
+            var caps = track.getCapabilities();
+            // v213: enfoque continuo = codigo nitido y lectura inmediata
+            try {
+              if (caps.focusMode && caps.focusMode.indexOf('continuous') !== -1) {
+                track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+              }
+            } catch (e) {}
+            if (caps && caps.torch) {
+              var torchBtn = document.getElementById('scanner-torch-btn');
+              if (torchBtn) torchBtn.style.display = 'inline-block';
+            }
+          }
+          video.srcObject = stream;
+          video.play();
+          
+          const detector = new BarcodeDetector({ formats: ['code_128', 'ean_13', 'ean_8', 'code_39', 'upc_a', 'upc_e', 'itf'] });
+          
+          function detectLoop() {
+            if (!scanning) return;
+            // Wait until video has enough data
+            if (video.readyState < 2) {
+              setTimeout(detectLoop, 100);
+              return;
+            }
+            // v105: detectar SOLO dentro del recuadro (estilo ML)
+            Promise.resolve().then(function() {
+              try {
+                var vw = video.videoWidth, vh = video.videoHeight;
+                if (!vw || !vh) return detector.detect(video);
+                if (!window._vfCanvas) window._vfCanvas = document.createElement('canvas');
+                var cv = window._vfCanvas;
+                var sx = Math.floor(vw * 0.05), sw = Math.floor(vw * 0.90);
+                var sy = Math.floor(vh * 0.22), sh = Math.floor(vh * 0.56);
+                cv.width = sw; cv.height = sh;
+                cv.getContext('2d').drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh);
+                return detector.detect(cv);
+              } catch(e) {
+                return detector.detect(video);
+              }
+            })
+              .then(barcodes => {
+                if (barcodes && barcodes.length > 0) {
+                  var raw = String(barcodes[0].rawValue).trim();
+                  // v104: dedupe - el mismo codigo no se re-dispara por 5s
+                  var now = Date.now();
+                  if (_lastScanCode === raw && (now - _lastScanTime) < 2500) {
+                    setTimeout(detectLoop, 300);
+                    return;
+                  }
+                  _lastScanCode = raw; _lastScanTime = now;
+                  scanning = false;
+                  scannerBeep();
+                  // v104: NO cerrar la camara: queda viva para el proximo escaneo
+                  lookupCode(raw);
+                  return;
+                }
+                // v213: reintento en el siguiente cuadro (antes 150 ms de espera)
+                if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(function () { detectLoop(); });
+                else setTimeout(detectLoop, 16);
+              })
+              .catch(() => {
+                if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(function () { detectLoop(); });
+                else setTimeout(detectLoop, 30);
+              });
+          }
+          window._resumeScanDetection = function() {
+            scanning = true;
+            _lastScanTime = Date.now(); // reinicia ventana de dedupe
+            try { video.play(); } catch(e) {} // v105: evita video negro al volver
+            setTimeout(detectLoop, 250);
+          };
+          window._scannerStreamLive = true;
+          video.addEventListener('loadedmetadata', () => {
+            video.play();
+            setTimeout(detectLoop, 200);
+          });
+        })
+        .catch(e => {
+          container.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.85rem;text-align:center;padding:20px;gap:8px;">' +
+            '<span>No se pudo acceder a la camara.</span>' +
+            '<span style="font-size:0.75rem;opacity:0.8;">Usa el campo manual abajo</span>' +
+            '</div>';
+        });
+      return;
+    }
+    
+    // v219: arranque simple, igual que el escaner de precios-chino
+    if (html5QrCode) {
+      var _viejoQr = html5QrCode;
+      html5QrCode = null;
+      try { _viejoQr.stop().catch(function(){}); } catch(e) {}
+      try { _viejoQr.clear(); } catch(e) {}
+    }
+    container.innerHTML = '<div id="qr-reader" style="width:100%;height:100%;"></div>';
+    var _qrPaused = false;
+    var _arrancarQr = function (fuente, esReintento) {
+      try {
+        html5QrCode = new Html5Qrcode("qr-reader");
+      } catch (eN) {
+        container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.85rem;text-align:center;padding:20px;">No se pudo abrir el escaner.<br>Usa el campo manual abajo.</div>';
+        return;
+      }
+      html5QrCode.start(
+        fuente,
+        _chinoCfg,
+        function (decodedText) {
+          var raw = String(decodedText).trim();
+          var now = Date.now();
+          if (_lastScanCode === raw && (now - _lastScanTime) < 2500) return;
+          _lastScanCode = raw; _lastScanTime = now;
+          scannerBeep();
+          if (_qrPaused) return;
+          _qrPaused = true;
+          try { html5QrCode.pause(true); } catch (e) {}
+          lookupCode(raw);
+        },
+        function () {}
+      ).then(function () {
+        try {
+          var videoEl = document.querySelector('#qr-reader video');
+          if (videoEl && videoEl.srcObject) {
+            _scannerStream = videoEl.srcObject;
+            var track = _scannerStream.getVideoTracks()[0];
+            if (track && track.getCapabilities) {
+              var caps = track.getCapabilities();
+              if (caps && caps.torch) {
+                var torchBtn = document.getElementById('scanner-torch-btn');
+                if (torchBtn) torchBtn.style.display = 'inline-block';
+              }
+            }
+          }
+        } catch (e) {}
+        window._resumeScanDetection = function () {
+          _qrPaused = false;
+          _lastScanTime = Date.now();
+          try { html5QrCode.resume(); } catch (e2) {}
+        };
+        window._scannerStreamLive = true;
+        window._scannerArrancando = false;
+        // v219: recien ahora, con la camara abierta, se precargan las secciones pesadas
+        try { _precargaPendiente(); } catch (e) {}
+      }).catch(function (e) {
+        window._scannerArrancando = false;
+        // un solo reintento: si fallo la camara guardada, usar la de por defecto
+        if (!esReintento && _camId) {
+          _camId = null;
+          try { localStorage.removeItem('monique_cam'); } catch (e3) {}
+          try { if (html5QrCode) html5QrCode.clear(); } catch (e4) {}
+          html5QrCode = null;
+          setTimeout(function () { _arrancarQr({ facingMode: "environment" }, true); }, 120);
+          return;
+        }
+        container.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#fff;font-size:0.85rem;text-align:center;padding:20px;gap:8px;">' +
+          '<span>No se pudo acceder a la camara.</span>' +
+          '<span style="font-size:0.72rem;opacity:0.85;">' + (e && (e.name || e.message) ? String(e.name || e.message) : 'error desconocido') + '</span>' +
+          '<span style="font-size:0.75rem;opacity:0.8;">Usa el campo manual abajo</span>' +
+          '<button onclick="startScanner()" style="margin-top:10px;padding:10px 18px;background:#22c55e;color:#fff;border:none;border-radius:8px;font-weight:700;">Reintentar</button>' +
+          '</div>';
+      });
+    };
+    // v221: arrancar cuando el visor ya tiene tamano en pantalla (si no, la camara no abre)
+    var _lanzar = function () { _arrancarQr({ facingMode: "environment" }, false); };
+    if (window.requestAnimationFrame) { requestAnimationFrame(function () { requestAnimationFrame(_lanzar); }); }
+    else { setTimeout(_lanzar, 50); }
+  }
+
+
+  // v238: si el motor nuevo falla en un telefono, se usa el anterior automaticamente
+  function _mqAviso(msg, detalle) {
+    try {
+      var c = document.getElementById('scanner-container');
+      if (!c) return;
+      c.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#fff;text-align:center;padding:24px;gap:10px;">'
+        + '<div style="font-size:1.6rem;">📷</div>'
+        + '<div style="font-size:0.95rem;font-weight:700;">' + msg + '</div>'
+        + (detalle ? '<div style="font-size:0.75rem;color:#fca5a5;word-break:break-word;">' + detalle + '</div>' : '')
+        + '<button onclick="closeScanner();setTimeout(function(){startScanner();},250)" style="margin-top:6px;padding:10px 18px;background:#22c55e;color:#fff;border:none;border-radius:8px;font-size:0.9rem;font-weight:700;">Reintentar</button>'
+        + '<div style="font-size:0.65rem;color:#9ca3af;margin-top:4px;">v238</div>'
+        + '</div>';
+    } catch (e) {}
+  }
+  window._mqAviso = _mqAviso;
+
+  function initHtml5Scanner() {
+    try {
+      _mqMotorNuevo();
+      // v238: si en 9 segundos la camara no arranco, avisar en pantalla (no dejar negro)
+      if (window._mqWatchdog) clearTimeout(window._mqWatchdog);
+      window._mqWatchdog = setTimeout(function () {
+        try {
+          if (window._scannerStreamLive) return;
+          var v = document.getElementById('mq-scan-video');
+          if (v && v.readyState >= 2) return;
+          _mqAviso('La camara no responde', 'Revisa el permiso de camara del navegador y toca Reintentar');
+        } catch (e) {}
+      }, 9000);
+    } catch (e) {
+      console.log('v238 motor nuevo fallo, paso al anterior:', e && e.message);
+      try { _mqViejoEscaner(); }
+      catch (e2) { _mqAviso('No se pudo abrir la camara', (e2 && e2.message) || ''); }
+    }
   }
 
   function closeScanner() {
