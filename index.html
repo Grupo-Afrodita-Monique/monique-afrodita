@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-24-v224-beep';
+  var SITE_VERSION = 'sv-2026-12-25-v225-stock';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -247,7 +247,7 @@ window.addEventListener('error', function(e){
   document.getElementById('mq-intro-btn').addEventListener('click', entrar);
 })();
 </script>
-<div id="mq-load-banner" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b60971;color:#fff;padding:8px 10px;font-size:13px;font-family:sans-serif;text-align:center;">⬇️ Bajando catálogo... · v224</div>
+<div id="mq-load-banner" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b60971;color:#fff;padding:8px 10px;font-size:13px;font-family:sans-serif;text-align:center;">⬇️ Bajando catálogo... · v225</div>
 
 <div id="error-banner"></div>
 
@@ -1165,6 +1165,18 @@ window.addEventListener('error', function(e){
   })();
 
   const barScan = document.getElementById('bar-scan');
+
+  // v225: cada cambio de stock se guarda en el servidor en el momento,
+  // asi lo cargado reemplaza la lista de entrega inmediata en todos los telefonos
+  function mqPushStock(code, stock) {
+    try {
+      fetch('https://solene-3c64045a.base44.app/functions/stockSync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: String(code), stock: parseInt(stock) || 0 })
+      }).catch(function () {});
+    } catch (e) {}
+  }
   let scannerInstance = null;
   let html5QrCode = null;
 
@@ -3806,7 +3818,7 @@ window.addEventListener('error', function(e){
   setInterval(function(){ if (document.visibilityState === 'visible') mqRevisarSeccionVisible(false); }, 4000);
 
   // v220: secciones que viven como archivo aparte (la app baja mucho menos al abrir)
-  var SECCIONES_EXTERNAS = { cuotas: './cuotas.html?v=220' };
+  var SECCIONES_EXTERNAS = { cuotas: './cuotas.html?v=225' };
   function loadFrame(name, onReady) {
     if (loaded[name]) {
       if (onReady) onReady();
@@ -5571,6 +5583,7 @@ window.addEventListener('error', function(e){
 
     // Broadcast stock updates to all iframes
     updates.forEach(function(upd) {
+      mqPushStock(upd.code, upd.stock);
       Object.values(frames).forEach(function(f) {
         if (f && f.contentWindow) f.contentWindow.postMessage({ action: 'stock-updated', code: upd.code, stock: upd.stock }, '*');
       });
@@ -6655,6 +6668,7 @@ window.addEventListener('error', function(e){
 
     // Broadcast to iframes
     allItems.forEach(function(item) {
+      mqPushStock(item.code, item.stock);
       Object.values(frames).forEach(function(f) {
         if (f && f.contentWindow) f.contentWindow.postMessage({ action: 'stock-updated', code: String(item.code), stock: parseInt(item.stock) }, '*');
       });
@@ -10839,7 +10853,7 @@ window.mqExit = function(){
 (function(){
   var b = document.getElementById('mq-load-banner');
   if (!b) return;
-  b.textContent = '✔ Catálogo listo · v224';
+  b.textContent = '✔ Catálogo listo · v225';
   b.style.background = '#16a34a';
   setTimeout(function(){ if (b && b.parentNode) b.parentNode.removeChild(b); }, 2500);
 })();
