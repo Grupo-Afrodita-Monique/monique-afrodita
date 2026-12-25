@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-25-v225-stock';
+  var SITE_VERSION = 'sv-2026-12-25-v226-stock-reemplaza';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -247,7 +247,7 @@ window.addEventListener('error', function(e){
   document.getElementById('mq-intro-btn').addEventListener('click', entrar);
 })();
 </script>
-<div id="mq-load-banner" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b60971;color:#fff;padding:8px 10px;font-size:13px;font-family:sans-serif;text-align:center;">⬇️ Bajando catálogo... · v225</div>
+<div id="mq-load-banner" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b60971;color:#fff;padding:8px 10px;font-size:13px;font-family:sans-serif;text-align:center;">⬇️ Bajando catálogo... · v226</div>
 
 <div id="error-banner"></div>
 
@@ -1778,27 +1778,11 @@ window.addEventListener('error', function(e){
 
 
   function startScannerAutoRestart(seconds) {
-    // Clear any existing timer
+    // v226: sin cuenta atras. Al confirmar la cantidad, el escaner vuelve a leer al instante.
     if (_scannerAutoRestartTimer) { clearTimeout(_scannerAutoRestartTimer); _scannerAutoRestartTimer = null; }
-    // Add a visual progress bar countdown
-    var resultDiv = document.getElementById('scanner-result');
-    if (resultDiv) {
-      var oldBar = document.getElementById('auto-restart-bar');
-      if (oldBar) oldBar.remove();
-      var bar = document.createElement('div');
-      bar.id = 'auto-restart-bar';
-      bar.style.cssText = 'width:100%;height:4px;background:#e5e7eb;border-radius:2px;overflow:hidden;margin-top:12px;';
-      var fill = document.createElement('div');
-      fill.style.cssText = 'height:100%;background:#22c55e;border-radius:2px;transition:width ' + seconds + 's linear;';
-      fill.style.width = '100%';
-      bar.appendChild(fill);
-      resultDiv.appendChild(bar);
-      // Trigger the animation
-      requestAnimationFrame(function() { fill.style.width = '0%'; });
-    }
-    _scannerAutoRestartTimer = setTimeout(function() {
-      restartScanner();
-    }, seconds * 1000);
+    var oldBar = document.getElementById('auto-restart-bar');
+    if (oldBar) oldBar.remove();
+    restartScanner();
   }
 
   function cancelScannerAutoRestart() {
@@ -3818,7 +3802,7 @@ window.addEventListener('error', function(e){
   setInterval(function(){ if (document.visibilityState === 'visible') mqRevisarSeccionVisible(false); }, 4000);
 
   // v220: secciones que viven como archivo aparte (la app baja mucho menos al abrir)
-  var SECCIONES_EXTERNAS = { cuotas: './cuotas.html?v=225' };
+  var SECCIONES_EXTERNAS = { cuotas: './cuotas.html?v=226' };
   function loadFrame(name, onReady) {
     if (loaded[name]) {
       if (onReady) onReady();
@@ -6627,32 +6611,24 @@ window.addEventListener('error', function(e){
     }
 
     // Sync scanned products to Solene
-    var allItems = stockCart.map(function(i) { return { code: i.code, stock: i.cantidad }; });
-    // Also set unscanned catalog products to 0
+    // v226: el stock escaneado REEMPLAZA la entrega inmediata.
+    // Se manda el mapa completo de una sola vez: solo lo escaneado queda con stock,
+    // todo lo demas desaparece de entrega inmediata (antes quedaba la lista vieja).
+    var stockMap = {};
+    var totalUnidadesMapa = 0;
+    stockCart.forEach(function(i) {
+      var q = parseInt(i.cantidad) || 0;
+      if (q > 0) { stockMap[String(i.code)] = q; totalUnidadesMapa += q; }
+    });
     noEscaneados.forEach(function(item) {
-      allItems.push({ code: item.code, stock: 0 });
+      delete stockMap[String(item.code)];
     });
-
-    var completed = 0;
-    var errors = 0;
-    allItems.forEach(function(item) {
-      try {
-        fetch(STOCK_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: String(item.code), stock: parseInt(item.stock) })
-        }).then(function(res) {
-          completed++;
-          if (completed + errors === allItems.length) onStockSyncComplete();
-        }).catch(function(e) {
-          errors++;
-          if (completed + errors === allItems.length) onStockSyncComplete();
-        });
-      } catch(e) {
-        errors++;
-        if (completed + errors === allItems.length) onStockSyncComplete();
-      }
-    });
+    fetch(STOCK_API_URL, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stockMap: stockMap })
+    }).then(function() { onStockSyncComplete(); })
+      .catch(function() { onStockSyncComplete(); });
 
     // Update local stock - scanned products get their count, unscanned get 0
     try {
@@ -10853,7 +10829,7 @@ window.mqExit = function(){
 (function(){
   var b = document.getElementById('mq-load-banner');
   if (!b) return;
-  b.textContent = '✔ Catálogo listo · v225';
+  b.textContent = '✔ Catálogo listo · v226';
   b.style.background = '#16a34a';
   setTimeout(function(){ if (b && b.parentNode) b.parentNode.removeChild(b); }, 2500);
 })();
