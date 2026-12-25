@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-25-v246-intro-al-catalogo';
+  var SITE_VERSION = 'sv-2026-12-25-v247-sin-intro';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -145,7 +145,7 @@ window.addEventListener('error', function(e){
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
-  const BUILD_VERSION = '1798220705972';
+  const BUILD_VERSION = '1798220803030';
   (async function() {
     // v68: preserva ?sv= y recarga max 1 vez por sesion
     try { if (sessionStorage.getItem('monique_bust_build_' + BUILD_VERSION) === '1') return; } catch(e) { return; }
@@ -11332,6 +11332,20 @@ window.mqExit = function(){
   if(document.readyState==='complete') setTimeout(arrancar,600);
   else window.addEventListener('load',function(){ setTimeout(arrancar,600); });
   setTimeout(function(){ var b=document.getElementById('mq-load-banner'); if(b) b.style.display='none'; },5000);
+})();
+</script>
+
+<script>
+(function(){
+  function fuera(){
+    var el=document.getElementById('mq-intro');
+    if(el){ el.style.display='none'; el.classList.add('off'); try{ el.parentNode.removeChild(el); }catch(e){} }
+    try{ document.documentElement.style.overflow=''; }catch(e){}
+    var b=document.getElementById('mq-load-banner'); if(b) b.style.display='none';
+    try{ if(typeof showSection==='function') showSection('catalogo'); }catch(e){}
+  }
+  setTimeout(fuera, 300);
+  setTimeout(fuera, 1200);
 })();
 </script>
 </body>
