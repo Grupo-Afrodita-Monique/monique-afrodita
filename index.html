@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-25-v227-stock-auto';
+  var SITE_VERSION = 'sv-2026-12-25-v228-dos-modos';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -3815,7 +3815,7 @@ window.addEventListener('error', function(e){
   setInterval(function(){ if (document.visibilityState === 'visible') mqRevisarSeccionVisible(false); }, 4000);
 
   // v220: secciones que viven como archivo aparte (la app baja mucho menos al abrir)
-  var SECCIONES_EXTERNAS = { cuotas: './cuotas.html?v=227' };
+  var SECCIONES_EXTERNAS = { cuotas: './cuotas.html?v=228' };
   function loadFrame(name, onReady) {
     if (loaded[name]) {
       if (onReady) onReady();
