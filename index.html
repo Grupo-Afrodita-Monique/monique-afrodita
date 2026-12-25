@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-25-v228-dos-modos';
+  var SITE_VERSION = 'sv-2026-12-25-v229-stock-real';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -247,7 +247,7 @@ window.addEventListener('error', function(e){
   document.getElementById('mq-intro-btn').addEventListener('click', entrar);
 })();
 </script>
-<div id="mq-load-banner" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b60971;color:#fff;padding:8px 10px;font-size:13px;font-family:sans-serif;text-align:center;">⬇️ Bajando catálogo... · v228</div>
+<div id="mq-load-banner" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b60971;color:#fff;padding:8px 10px;font-size:13px;font-family:sans-serif;text-align:center;">⬇️ Bajando catálogo... · v229</div>
 
 <div id="error-banner"></div>
 
@@ -1193,6 +1193,12 @@ window.addEventListener('error', function(e){
 
   // v223: selector de modo del escaner (igual que la app precios-chino)
   function pedirModoScan() {
+    // v229: el catalogo (Cuotas) se empieza a bajar mientras elegis el modo,
+    // asi la primera busqueda de producto no tarda una eternidad
+    try {
+      window._precargaCuotasPendiente = true;
+      if (typeof _precargaPendiente === 'function') _precargaPendiente();
+    } catch (e) {}
     var m = document.getElementById('modo-scan');
     if (m) m.style.display = 'flex';
   }
@@ -3815,7 +3821,7 @@ window.addEventListener('error', function(e){
   setInterval(function(){ if (document.visibilityState === 'visible') mqRevisarSeccionVisible(false); }, 4000);
 
   // v220: secciones que viven como archivo aparte (la app baja mucho menos al abrir)
-  var SECCIONES_EXTERNAS = { cuotas: './cuotas.html?v=228' };
+  var SECCIONES_EXTERNAS = { cuotas: './cuotas.html?v=229' };
   function loadFrame(name, onReady) {
     if (loaded[name]) {
       if (onReady) onReady();
@@ -6472,6 +6478,17 @@ window.addEventListener('error', function(e){
     } catch (e) { window._stockBaseMap = window._stockBaseMap || {}; if (cb) try { cb(); } catch (e) {} }
   }
 
+  function mqAplicarStockLocal(map) {
+    try {
+      var local = {};
+      Object.keys(map || {}).forEach(function (k) { var v = parseInt(map[k]) || 0; if (v > 0) local[String(k)] = v; });
+      localStorage.setItem('monique_cuotas_available', JSON.stringify(local));
+      Object.values(frames).forEach(function (f) {
+        if (f && f.contentWindow) f.contentWindow.postMessage({ action: 'stock-replace', stock: local }, '*');
+      });
+    } catch (e) {}
+  }
+
   function autoGuardarStock() {
     try {
       var map = {};
@@ -6495,12 +6512,20 @@ window.addEventListener('error', function(e){
           }).catch(function () {});
         });
       } else {
-        // DESDE CERO: solo lo escaneado reemplaza toda la entrega inmediata
-        fetch(STOCK_SYNC_URL, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ stockMap: map })
-        }).catch(function () {});
+        // DESDE CERO (v229): el servidor FUSIONA en vez de reemplazar, asi que hay que
+        // poner en 0 explicitamente todo lo que ya existe y dejar solo lo escaneado.
+        fetch(STOCK_SYNC_URL, { cache: 'no-store' }).then(function (r) { return r.json(); })
+          .then(function (d) {
+            var out = {};
+            var cur = (d && d.stock) ? d.stock : {};
+            Object.keys(cur).forEach(function (k) { out[String(k)] = 0; });
+            Object.keys(map).forEach(function (k) { out[k] = map[k]; });
+            return fetch(STOCK_SYNC_URL, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ stockMap: out })
+            }).then(function () { mqAplicarStockLocal(map); });
+          }).catch(function () {});
       }
     } catch (e) {}
   }
@@ -6735,12 +6760,32 @@ window.addEventListener('error', function(e){
         delete _mapaFinal[String(item.code)];
       });
     }
-    fetch(STOCK_API_URL, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ stockMap: _mapaFinal })
-    }).then(function() { onStockSyncComplete(); })
-      .catch(function() { onStockSyncComplete(); });
+    // v229: el servidor FUSIONA, no reemplaza. En modo DESDE CERO mandamos 0
+    // explicito para todo lo que ya existia, asi entrega inmediata queda solo
+    // con el stock real que se escaneo.
+    if (mqStockModo() === 'sumar') {
+      fetch(STOCK_API_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stockMap: _mapaFinal })
+      }).then(function() { onStockSyncComplete(); })
+        .catch(function() { onStockSyncComplete(); });
+    } else {
+      fetch(STOCK_API_URL, { cache: 'no-store' }).then(function(r) { return r.json(); })
+        .then(function(d) {
+          var out = {};
+          var cur = (d && d.stock) ? d.stock : {};
+          Object.keys(cur).forEach(function(k) { out[String(k)] = 0; });
+          Object.keys(_mapaFinal).forEach(function(k) { out[k] = _mapaFinal[k]; });
+          return fetch(STOCK_API_URL, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ stockMap: out })
+          });
+        })
+        .then(function() { mqAplicarStockLocal(_mapaFinal); onStockSyncComplete(); })
+        .catch(function() { onStockSyncComplete(); });
+    }
 
     // Update local stock - scanned products get their count, unscanned get 0
     try {
@@ -10941,7 +10986,7 @@ window.mqExit = function(){
 (function(){
   var b = document.getElementById('mq-load-banner');
   if (!b) return;
-  b.textContent = '✔ Catálogo listo · v228';
+  b.textContent = '✔ Catálogo listo · v229';
   b.style.background = '#16a34a';
   setTimeout(function(){ if (b && b.parentNode) b.parentNode.removeChild(b); }, 2500);
 })();
