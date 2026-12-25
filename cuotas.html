@@ -698,6 +698,21 @@ window.addEventListener('message', function(e) {
 
             // Receive global stock broadcast from parent
             window.addEventListener('message', function(e) {
+                if (e.data && e.data.action === 'stock-replace' && e.data.stock) {
+                    // v229: el stock real escaneado reemplaza toda la entrega inmediata
+                    try {
+                        var _nuevo = {};
+                        Object.keys(e.data.stock).forEach(function (k) {
+                            var v = parseInt(e.data.stock[k]) || 0;
+                            if (v > 0) _nuevo[String(k)] = v;
+                        });
+                        window.availableProducts = _nuevo;
+                        localStorage.setItem('monique_cuotas_available', JSON.stringify(_nuevo));
+                        if (typeof renderClientProducts === 'function') renderClientProducts();
+                        if (typeof renderAdminAvailable === 'function') renderAdminAvailable();
+                        if (typeof renderAdminProducts === 'function') renderAdminProducts();
+                    } catch (eR) {}
+                }
                 if (e.data && e.data.action === 'global-stock' && e.data.stock) {
                     let changed = false;
                     // Only fill in products not yet in local - never overwrite
