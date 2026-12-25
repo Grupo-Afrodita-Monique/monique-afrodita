@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-25-v226-stock-reemplaza';
+  var SITE_VERSION = 'sv-2026-12-25-v227-stock-auto';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -247,7 +247,7 @@ window.addEventListener('error', function(e){
   document.getElementById('mq-intro-btn').addEventListener('click', entrar);
 })();
 </script>
-<div id="mq-load-banner" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b60971;color:#fff;padding:8px 10px;font-size:13px;font-family:sans-serif;text-align:center;">⬇️ Bajando catálogo... · v226</div>
+<div id="mq-load-banner" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b60971;color:#fff;padding:8px 10px;font-size:13px;font-family:sans-serif;text-align:center;">⬇️ Bajando catálogo... · v227</div>
 
 <div id="error-banner"></div>
 
@@ -2115,6 +2115,8 @@ window.addEventListener('error', function(e){
           }
           renderStockCart();
           updateStockCount();
+          saveStockCartLocal();
+          autoGuardarStock();
           // Show confirmation
           document.getElementById('scanner-result').style.display = 'flex';
           var _diffMsg = '';
@@ -3802,7 +3804,7 @@ window.addEventListener('error', function(e){
   setInterval(function(){ if (document.visibilityState === 'visible') mqRevisarSeccionVisible(false); }, 4000);
 
   // v220: secciones que viven como archivo aparte (la app baja mucho menos al abrir)
-  var SECCIONES_EXTERNAS = { cuotas: './cuotas.html?v=226' };
+  var SECCIONES_EXTERNAS = { cuotas: './cuotas.html?v=227' };
   function loadFrame(name, onReady) {
     if (loaded[name]) {
       if (onReady) onReady();
@@ -6283,6 +6285,17 @@ window.addEventListener('error', function(e){
     stockMode = true;
     document.getElementById('stock-overlay').style.display = 'flex';
     renderStockCart();
+    // v227: si habia un listado a medio hacer (se cerro la app), se recupera
+    var _rec = restoreStockCartLocal();
+    if (_rec > 0) {
+      try {
+        var _n = document.createElement('div');
+        _n.style.cssText = 'background:#ecfdf5;border:1px solid #10b981;color:#065f46;padding:8px 12px;border-radius:8px;font-size:0.8rem;margin:8px 0;text-align:center;';
+        _n.textContent = 'Recuperé ' + _rec + ' producto(s) que habías escaneado sin guardar.';
+        var _ov = document.getElementById('stock-overlay');
+        if (_ov) _ov.insertBefore(_n, _ov.firstChild);
+      } catch (e) {}
+    }
   }
 
   function closeStockControl() {
@@ -6407,6 +6420,42 @@ window.addEventListener('error', function(e){
     startScanner();
   };
   
+  // v227: el carrito de stock se guarda en el telefono y en el servidor a medida que escaneas.
+  // Asi, si cerras la app sin terminar, no se pierde lo escaneado.
+  var STOCK_SYNC_URL = 'https://solene-3c64045a.base44.app/functions/stockSync';
+  function saveStockCartLocal() {
+    try { localStorage.setItem('monique_stock_cart', JSON.stringify(stockCart)); } catch (e) {}
+  }
+  function restoreStockCartLocal() {
+    try {
+      var raw = localStorage.getItem('monique_stock_cart');
+      if (!raw) return 0;
+      var arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return 0;
+      stockCart = arr;
+      renderStockCart();
+      updateStockCount();
+      return arr.length;
+    } catch (e) { return 0; }
+  }
+  function autoGuardarStock() {
+    // manda el mapa completo con lo escaneado: reemplaza entrega inmediata y queda guardado
+    try {
+      var map = {};
+      var n = 0;
+      stockCart.forEach(function (i) {
+        var q = parseInt(i.cantidad) || 0;
+        if (q > 0) { map[String(i.code)] = q; n++; }
+      });
+      if (!n) return;
+      fetch(STOCK_SYNC_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stockMap: map })
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
   function stockAddProduct(product) {
     var code = String(product.code);
     var existing = stockCart.find(x => String(x.code) === code);
@@ -6429,12 +6478,16 @@ window.addEventListener('error', function(e){
     }
     renderStockCart();
     updateStockCount();
+    saveStockCartLocal();
+    autoGuardarStock();
   }
 
   function stockRemoveItem(code) {
     stockCart = stockCart.filter(x => String(x.code) !== String(code));
     renderStockCart();
     updateStockCount();
+    saveStockCartLocal();
+    autoGuardarStock();
   }
 
   function stockChangeQty(code, delta) {
@@ -6518,6 +6571,7 @@ window.addEventListener('error', function(e){
     stockCart = [];
     renderStockCart();
     updateStockCount();
+    saveStockCartLocal();
   }
 
   async function finalizarStock() {
@@ -10829,7 +10883,7 @@ window.mqExit = function(){
 (function(){
   var b = document.getElementById('mq-load-banner');
   if (!b) return;
-  b.textContent = '✔ Catálogo listo · v226';
+  b.textContent = '✔ Catálogo listo · v227';
   b.style.background = '#16a34a';
   setTimeout(function(){ if (b && b.parentNode) b.parentNode.removeChild(b); }, 2500);
 })();
