@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-25-v247-sin-intro';
+  var SITE_VERSION = 'sv-2026-12-25-v248-tipografia-y-codigo-consejera';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -145,7 +145,7 @@ window.addEventListener('error', function(e){
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
-  const BUILD_VERSION = '1798220803030';
+  const BUILD_VERSION = '1798235784061';
   (async function() {
     // v68: preserva ?sv= y recarga max 1 vez por sesion
     try { if (sessionStorage.getItem('monique_bust_build_' + BUILD_VERSION) === '1') return; } catch(e) { return; }
@@ -233,6 +233,28 @@ window.addEventListener('error', function(e){
 .mq-cam{background:none;border:none;font-size:19px;padding:6px 8px;cursor:pointer;line-height:1;}
 .frame-wrap{top:104px !important;height:calc(100dvh - 104px) !important;}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+<style id="mq-tipografia">
+.mq-brand{font-family:'Montserrat',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+.mq-brand .mq-logo{display:block;font-family:'Great Vibes',cursive;font-size:30px;line-height:.95;font-weight:400;
+  background:linear-gradient(180deg,#FFF3C4 0%,#F5D76E 38%,#D4AF37 68%,#B8860B 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#F5D76E;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));letter-spacing:.5px;}
+.mq-brand small{font-family:'Montserrat',sans-serif;font-weight:600;font-size:9px;letter-spacing:2.4px;opacity:.95;color:#fff;}
+#mq-consejera{font-family:'Montserrat',sans-serif;}
+#mq-consejera.on{background:#fff;color:#C2185B;}
+.mq-modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:18px;font-family:'Montserrat',sans-serif;}
+.mq-modal{background:#fff;width:100%;max-width:360px;border-radius:14px;overflow:hidden;box-shadow:0 10px 34px rgba(0,0,0,.3);}
+.mq-modal-h{background:linear-gradient(135deg,#D81B60,#AD1457);color:#fff;padding:16px 18px;font-weight:800;font-size:16px;}
+.mq-modal-b{padding:16px 18px 18px;}
+.mq-modal-b p{font-size:13px;color:#6b7280;margin:0 0 10px;}
+.mq-modal-b input{width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:16px;outline:none;font-family:inherit;}
+.mq-modal-b input:focus{border-color:#D81B60;}
+.mq-modal-err{color:#dc2626;font-size:12.5px;margin-top:8px;min-height:16px;font-weight:600;}
+.mq-modal-btn{width:100%;margin-top:12px;padding:13px;border:none;border-radius:10px;background:#C2185B;color:#fff;font-weight:800;font-size:14.5px;cursor:pointer;font-family:inherit;}
+.mq-modal-btn:disabled{opacity:.6;}
+.mq-modal-ghost{width:100%;margin-top:8px;padding:11px;border:1px solid #e5e7eb;border-radius:10px;background:#fff;color:#6b7280;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;}
+</style>
 </head>
 <body>
 
@@ -274,7 +296,7 @@ window.addEventListener('error', function(e){
 <!-- Fixed Fuchsia Bottom Bar -->
 <div id="bottom-bar">
   <div class="mq-row1">
-    <div class="mq-brand">Monique<small>Grupo Afrodita</small></div>
+    <div class="mq-brand"><span class="mq-logo">Monique</span><small>GRUPO AFRODITA</small></div>
     <div class="mq-spacer"></div>
     <button id="mq-consejera" class="mq-pill" type="button">💙 Consejera</button>
     <button class="mq-icobtn" id="bar-cart" type="button" title="Carrito"><span>🛒</span><span class="mq-badge-cart" id="bar-cart-badge">0</span></button>
@@ -297,6 +319,21 @@ window.addEventListener('error', function(e){
   <button id="bar-pdf" style="display:none;"></button>
   <button id="bar-pedidos" style="display:none;"></button>
   <button id="bar-codigos" style="display:none;"></button>
+</div>
+
+
+<div id="mq-consejera-modal" class="mq-modal-bg" style="display:none;">
+  <div class="mq-modal">
+    <div class="mq-modal-h">💙 Ingresar código de consejera</div>
+    <div class="mq-modal-b">
+      <p>Ingresá tu código para ver los precios preferenciales.</p>
+      <input id="mq-consejera-input" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 1234">
+      <div class="mq-modal-err" id="mq-consejera-err"></div>
+      <button class="mq-modal-btn" id="mq-consejera-ok" type="button">Ingresar</button>
+      <button class="mq-modal-ghost" id="mq-consejera-off" type="button" style="display:none;">Salir del modo consejera</button>
+      <button class="mq-modal-ghost" id="mq-consejera-cancel" type="button">Cancelar</button>
+    </div>
+  </div>
 </div>
 
 <!-- Barcode Scanner Overlay -->
@@ -11309,12 +11346,72 @@ window.mqExit = function(){
     t=setTimeout(function(){ irA('catalogo'); setTimeout(function(){ var w=fw('catalogo'); if(w) w.postMessage({action:'mq-search',query:q},'*'); },150); },220); }); }
   var cam=document.getElementById('mq-camera');
   if(cam) cam.addEventListener('click',function(){ var b=document.getElementById('bar-scan'); if(b) b.click(); });
-  var cons=document.getElementById('mq-consejera'); var on=false;
-  try{ on = localStorage.getItem('mq_consejera_on')==='1'; }catch(e){}
-  if(cons && on) cons.classList.add('on');
-  if(cons) cons.addEventListener('click',function(){ on=!on; cons.classList.toggle('on',on);
-    try{ localStorage.setItem('mq_consejera_on', on?'1':'0'); }catch(e){}
-    var w=fw('catalogo'); if(w) w.postMessage({action:'mq-consejera',on:on},'*'); });
+  var cons=document.getElementById('mq-consejera');
+  var modalC=document.getElementById('mq-consejera-modal');
+  var inpC=document.getElementById('mq-consejera-input');
+  var errC=document.getElementById('mq-consejera-err');
+  var okC=document.getElementById('mq-consejera-ok');
+  var offC=document.getElementById('mq-consejera-off');
+  var canC=document.getElementById('mq-consejera-cancel');
+  var on=false, nombreC='';
+  try{ on = localStorage.getItem('mq_consejera_on')==='1'; nombreC = localStorage.getItem('mq_consejera_nombre')||''; }catch(e){}
+
+  function pintarPill(){
+    if(!cons) return;
+    cons.classList.toggle('on', on);
+    cons.textContent = on ? ('💙 ' + (nombreC ? nombreC.split(' ')[0] : 'Consejera')) : '💙 Consejera';
+  }
+  function aplicar(onOff){
+    on = !!onOff;
+    try{ localStorage.setItem('mq_consejera_on', on?'1':'0'); if(!on) localStorage.removeItem('mq_consejera_nombre'); }catch(e){}
+    pintarPill();
+    var w=fw('catalogo'); if(w) w.postMessage({action:'mq-consejera', on:on, nombre:nombreC},'*');
+  }
+  pintarPill();
+  if(on){ var w0=fw('catalogo'); if(w0) w0.postMessage({action:'mq-consejera', on:true, nombre:nombreC},'*'); }
+
+  function abrirModal(){
+    if(!modalC) return;
+    modalC.style.display='flex';
+    if(errC) errC.textContent='';
+    if(inpC){ inpC.value=''; setTimeout(function(){ try{inpC.focus();}catch(e){} }, 120); }
+    if(offC) offC.style.display = on ? 'block' : 'none';
+  }
+  function cerrarModal(){ if(modalC) modalC.style.display='none'; }
+
+  if(cons) cons.addEventListener('click', abrirModal);
+  if(canC) canC.addEventListener('click', cerrarModal);
+  if(modalC) modalC.addEventListener('click', function(e){ if(e.target===modalC) cerrarModal(); });
+  if(offC) offC.addEventListener('click', function(){ aplicar(false); nombreC=''; cerrarModal(); });
+
+  function validar(){
+    var codigo = (inpC && inpC.value ? inpC.value : '').replace(/[^0-9a-zA-Z-]/g,'').trim().toUpperCase();
+    if(!codigo){ if(errC) errC.textContent='Ingresá tu código.'; return; }
+    if(okC){ okC.disabled=true; okC.textContent='Validando...'; }
+    if(errC) errC.textContent='';
+    fetch('https://lumi-1ad46b59.base44.app/functions/gestionConsejeras', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ action:'getAll' })
+    }).then(function(r){ return r.json(); }).then(function(d){
+      var lista = (d && d.ok && d.consejeras) ? d.consejeras : [];
+      var hit = null;
+      for(var i=0;i<lista.length;i++){
+        var c = lista[i]; var cc = String(c.codigo||'').toUpperCase().trim();
+        if(cc === codigo || cc === codigo.replace(/^0+/,'')){ hit = c; break; }
+      }
+      if(!hit){ throw new Error('No encontramos ese código. Revisalo o pedí tu alta.'); }
+      if(hit.activo === false){ throw new Error('Ese código está inactivo. Consultá con administración.'); }
+      nombreC = hit.nombre || 'Consejera';
+      try{ localStorage.setItem('mq_consejera_nombre', nombreC); }catch(e){}
+      aplicar(true); cerrarModal();
+    }).catch(function(err){
+      if(errC) errC.textContent = err && err.message ? err.message : 'No pudimos validar el código.';
+    }).then(function(){
+      if(okC){ okC.disabled=false; okC.textContent='Ingresar'; }
+    });
+  }
+  if(okC) okC.addEventListener('click', validar);
+  if(inpC) inpC.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); validar(); } });
   var login=document.getElementById('bar-admin');
   if(login) login.addEventListener('click',function(){ irA('admin'); document.body.classList.add('admin-mode'); login.textContent='Panel'; });
   window.addEventListener('message',function(e){ var d=e.data||{};
