@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-25-v242-rediseno-marca';
+  var SITE_VERSION = 'sv-2026-12-25-v243-rediseno-entra-al-catalogo';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -145,7 +145,7 @@ window.addEventListener('error', function(e){
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
-  const BUILD_VERSION = '1798220398790';
+  const BUILD_VERSION = '1798220480035';
   (async function() {
     // v68: preserva ?sv= y recarga max 1 vez por sesion
     try { if (sessionStorage.getItem('monique_bust_build_' + BUILD_VERSION) === '1') return; } catch(e) { return; }
@@ -11319,6 +11319,27 @@ window.mqExit = function(){
   if(login) login.addEventListener('click',function(){ irA('admin'); document.body.classList.add('admin-mode'); login.textContent='Panel'; });
   window.addEventListener('message',function(e){ var d=e.data||{};
     if(d.action==='mq-open-cuotas'){ irA('cuotas'); } });
+})();
+</script>
+
+<script>
+(function(){
+  // Rediseno: entrar directo al catalogo (experiencia de compra) y ocultar banner de carga
+  function arrancar(){
+    var banner=document.getElementById('mq-load-banner');
+    if(banner){ banner.style.display='none'; }
+    try{
+      var f=document.getElementById('frame-catalogo');
+      var yaHay=document.querySelector('iframe.active');
+      if(f && (!yaHay || yaHay.id==='frame-home')){
+        if(typeof showSection==='function') showSection('catalogo');
+        else { document.querySelectorAll('iframe').forEach(function(x){x.classList.remove('active');}); f.classList.add('active'); }
+      }
+    }catch(e){}
+  }
+  if(document.readyState==='complete') setTimeout(arrancar,600);
+  else window.addEventListener('load',function(){ setTimeout(arrancar,600); });
+  setTimeout(function(){ var b=document.getElementById('mq-load-banner'); if(b) b.style.display='none'; },5000);
 })();
 </script>
 </body>
