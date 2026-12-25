@@ -247,7 +247,7 @@ window.addEventListener('error', function(e){
   document.getElementById('mq-intro-btn').addEventListener('click', entrar);
 })();
 </script>
-<div id="mq-load-banner" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b60971;color:#fff;padding:8px 10px;font-size:13px;font-family:sans-serif;text-align:center;">⬇️ Bajando catálogo... · v227</div>
+<div id="mq-load-banner" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b60971;color:#fff;padding:8px 10px;font-size:13px;font-family:sans-serif;text-align:center;">⬇️ Bajando catálogo... · v228</div>
 
 <div id="error-banner"></div>
 
@@ -453,7 +453,7 @@ window.addEventListener('error', function(e){
     <!-- Header -->
     <div style="background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;">
       <div style="font-size:1.2rem;font-weight:800;display:flex;align-items:center;gap:8px;">
-        📊 Control de Stock
+        📊 <span id="stock-modo-titulo">Control de Stock</span>
       </div>
       <button onclick="closeStockControl()" style="background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600;font-size:0.85rem;">✕ Cerrar</button>
     </div>
@@ -1204,7 +1204,18 @@ window.addEventListener('error', function(e){
     cerrarModoScan();
     try { _unlockScannerAudio(); } catch (e) {}
     if (modo === 'venta') { try { openVentaScanner(); } catch (e) {} return; }
-    if (modo === 'stock') { try { openStockScanner(); } catch (e) {} return; }
+    if (modo === 'stock') {
+      window._stockModo = 'reemplazo';
+      try { openStockScanner(); } catch (e) {}
+      return;
+    }
+    if (modo === 'stock-sumar') {
+      window._stockModo = 'sumar';
+      window._stockBaseMap = null;
+      try { stockCargarBase(); } catch (e) {}
+      try { openStockScanner(); } catch (e) {}
+      return;
+    }
     // consulta: mirar producto y precio, sin tocar nada
     try { ventaMode = false; stockMode = false; feriaMode = false; } catch (e) {}
     document.getElementById('scanner-overlay').style.display = 'flex';
@@ -6284,6 +6295,10 @@ window.addEventListener('error', function(e){
   function openStockControl() {
     stockMode = true;
     document.getElementById('stock-overlay').style.display = 'flex';
+    try {
+      var _t = document.getElementById('stock-modo-titulo');
+      if (_t) _t.textContent = (typeof mqStockModo === 'function' && mqStockModo() === 'sumar') ? 'Stock · agregar' : 'Stock · desde cero';
+    } catch (e) {}
     renderStockCart();
     // v227: si habia un listado a medio hacer (se cerro la app), se recupera
     var _rec = restoreStockCartLocal();
@@ -6438,8 +6453,26 @@ window.addEventListener('error', function(e){
       return arr.length;
     } catch (e) { return 0; }
   }
+  function mqStockModo() { return window._stockModo === 'sumar' ? 'sumar' : 'reemplazo'; }
+
+  // v228: en modo "agregar" necesitamos el stock que ya habia antes de empezar
+  function stockCargarBase(cb) {
+    if (window._stockBaseMap) { if (cb) try { cb(); } catch (e) {} return; }
+    try {
+      fetch(STOCK_SYNC_URL, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+        var base = {};
+        var st = (d && d.stock) ? d.stock : {};
+        Object.keys(st).forEach(function (k) {
+          var v = parseInt(st[k]) || 0;
+          if (v > 0) base[k] = v;
+        });
+        window._stockBaseMap = base;
+        if (cb) try { cb(); } catch (e) {}
+      }).catch(function () { window._stockBaseMap = window._stockBaseMap || {}; if (cb) try { cb(); } catch (e) {} });
+    } catch (e) { window._stockBaseMap = window._stockBaseMap || {}; if (cb) try { cb(); } catch (e) {} }
+  }
+
   function autoGuardarStock() {
-    // manda el mapa completo con lo escaneado: reemplaza entrega inmediata y queda guardado
     try {
       var map = {};
       var n = 0;
@@ -6448,11 +6481,27 @@ window.addEventListener('error', function(e){
         if (q > 0) { map[String(i.code)] = q; n++; }
       });
       if (!n) return;
-      fetch(STOCK_SYNC_URL, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ stockMap: map })
-      }).catch(function () {});
+      if (mqStockModo() === 'sumar') {
+        // AGREGAR: stock anterior + lo escaneado, sin borrar nada
+        stockCargarBase(function () {
+          var out = {};
+          var base = window._stockBaseMap || {};
+          Object.keys(base).forEach(function (k) { out[k] = parseInt(base[k]) || 0; });
+          Object.keys(map).forEach(function (k) { out[k] = (parseInt(out[k]) || 0) + map[k]; });
+          fetch(STOCK_SYNC_URL, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ stockMap: out })
+          }).catch(function () {});
+        });
+      } else {
+        // DESDE CERO: solo lo escaneado reemplaza toda la entrega inmediata
+        fetch(STOCK_SYNC_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ stockMap: map })
+        }).catch(function () {});
+      }
     } catch (e) {}
   }
 
@@ -6657,7 +6706,7 @@ window.addEventListener('error', function(e){
     // Show options
     var _authStock = await BiometricAuth.authorize('sync_stock', 'Sincronizar stock', 'Actualizar el stock de ' + (stockCart.length + noEscaneados.length) + ' productos. Los productos no escaneados se pondrán en 0.', null, 'stock_' + Date.now());
     if (!_authStock.authorized) return;
-    if (!confirm(lista + '\n\nEl stock escaneado es el stock fisico real.\nSe van a actualizar los productos escaneados Y poner en 0 los del catalogo que no se escanearon.\n\nOK = Guardar y sync\nCancelar = Solo ver listado')) {
+    if (!confirm(lista + '\n\n' + (mqStockModo() === 'sumar' ? 'Modo AGREGAR: se suma lo escaneado al stock que ya tenes, sin borrar nada.' : 'Modo DESDE CERO: el stock escaneado reemplaza todo. Lo que no escaneaste queda en 0 y sale de entrega inmediata.') + '\n\nOK = Guardar y sync\nCancelar = Solo ver listado')) {
       // Just show the list
       window._stockCartSnapshot = JSON.parse(JSON.stringify(stockCart));
       showStockResult(lista, totalProductos, totalUnidades);
@@ -6674,13 +6723,22 @@ window.addEventListener('error', function(e){
       var q = parseInt(i.cantidad) || 0;
       if (q > 0) { stockMap[String(i.code)] = q; totalUnidadesMapa += q; }
     });
-    noEscaneados.forEach(function(item) {
-      delete stockMap[String(item.code)];
-    });
+    // v228: dos modos. 'reemplazo' borra todo lo no escaneado; 'sumar' agrega al stock actual
+    var _mapaFinal = stockMap;
+    if (mqStockModo() === 'sumar') {
+      _mapaFinal = {};
+      var _base = window._stockBaseMap || {};
+      Object.keys(_base).forEach(function(k) { _mapaFinal[k] = parseInt(_base[k]) || 0; });
+      Object.keys(stockMap).forEach(function(k) { _mapaFinal[k] = (parseInt(_mapaFinal[k]) || 0) + stockMap[k]; });
+    } else {
+      noEscaneados.forEach(function(item) {
+        delete _mapaFinal[String(item.code)];
+      });
+    }
     fetch(STOCK_API_URL, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ stockMap: stockMap })
+      body: JSON.stringify({ stockMap: _mapaFinal })
     }).then(function() { onStockSyncComplete(); })
       .catch(function() { onStockSyncComplete(); });
 
@@ -10883,7 +10941,7 @@ window.mqExit = function(){
 (function(){
   var b = document.getElementById('mq-load-banner');
   if (!b) return;
-  b.textContent = '✔ Catálogo listo · v227';
+  b.textContent = '✔ Catálogo listo · v228';
   b.style.background = '#16a34a';
   setTimeout(function(){ if (b && b.parentNode) b.parentNode.removeChild(b); }, 2500);
 })();
@@ -10897,7 +10955,8 @@ window.mqExit = function(){
     <div style="color:#94a3b8;font-size:0.78rem;text-align:center;margin-top:-4px;">Elegí un modo y el escáner trabaja así.</div>
     <button onclick="modoScanElegir('consulta')" style="display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border-radius:14px;background:#1e293b;border:1px solid #334155;color:#fff;cursor:pointer;width:100%;"><span style="font-size:1.4rem;">🔎</span><span><span style="display:block;font-weight:800;font-size:0.92rem;">Consulta</span><span style="display:block;color:#94a3b8;font-size:0.76rem;margin-top:2px;">Escaneás y ves el producto con su precio. No cambia nada.</span></span></button>
     <button onclick="modoScanElegir('venta')" style="display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border-radius:14px;background:#1e293b;border:1px solid #334155;color:#fff;cursor:pointer;width:100%;"><span style="font-size:1.4rem;">💰</span><span><span style="display:block;font-weight:800;font-size:0.92rem;">Venta</span><span style="display:block;color:#94a3b8;font-size:0.76rem;margin-top:2px;">Suma el producto al carrito de la venta.</span></span></button>
-    <button onclick="modoScanElegir('stock')" style="display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border-radius:14px;background:#1e293b;border:1px solid #334155;color:#fff;cursor:pointer;width:100%;"><span style="font-size:1.4rem;">📦</span><span><span style="display:block;font-weight:800;font-size:0.92rem;">Stock</span><span style="display:block;color:#94a3b8;font-size:0.76rem;margin-top:2px;">Para cargar o contar mercadería.</span></span></button>
+    <button onclick="modoScanElegir('stock')" style="display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border-radius:14px;background:#1e293b;border:1px solid #334155;color:#fff;cursor:pointer;width:100%;"><span style="font-size:1.4rem;">📦</span><span><span style="display:block;font-weight:800;font-size:0.92rem;">Stock desde cero</span><span style="display:block;color:#94a3b8;font-size:0.76rem;margin-top:2px;">Borra toda la entrega inmediata y deja solo lo que escanees ahora.</span></span></button>
+    <button onclick="modoScanElegir('stock-sumar')" style="display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border-radius:14px;background:#1e293b;border:1px solid #334155;color:#fff;cursor:pointer;width:100%;"><span style="font-size:1.4rem;">➕</span><span><span style="display:block;font-weight:800;font-size:0.92rem;">Agregar stock</span><span style="display:block;color:#94a3b8;font-size:0.76rem;margin-top:2px;">No borra nada: suma lo escaneado al stock que ya tenés.</span></span></button>
     <button onclick="cerrarModoScan()" style="padding:12px;border-radius:14px;background:transparent;border:1px solid #334155;color:#cbd5e1;font-size:0.88rem;cursor:pointer;width:100%;">Cancelar</button>
   </div>
 </div>
