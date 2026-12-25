@@ -718,6 +718,14 @@ window.addEventListener('message', function(e) {
                     availableProducts[e.data.code] = e.data.stock;
                     localStorage.setItem('monique_cuotas_available', JSON.stringify(availableProducts));
                     if (typeof renderClientProducts === 'function') renderClientProducts();
+                    // v225: ademas se guarda en el servidor, asi reemplaza la entrega inmediata en todos los telefonos
+                    try {
+                        fetch(GLOBAL_STOCK_API, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ code: String(e.data.code), stock: parseInt(e.data.stock) || 0 })
+                        }).catch(function(){});
+                    } catch (eS) {}
                 }
             });
 // Listen for parent bar messages (at top level, not nested)
