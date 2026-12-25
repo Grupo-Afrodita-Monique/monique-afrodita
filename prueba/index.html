@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-25-v243-rediseno-entra-al-catalogo';
+  var SITE_VERSION = 'sv-2026-12-25-v244-catalogo-inicial';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -145,7 +145,7 @@ window.addEventListener('error', function(e){
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
-  const BUILD_VERSION = '1798220480035';
+  const BUILD_VERSION = '1798220550859';
   (async function() {
     // v68: preserva ?sv= y recarga max 1 vez por sesion
     try { if (sessionStorage.getItem('monique_bust_build_' + BUILD_VERSION) === '1') return; } catch(e) { return; }
@@ -723,8 +723,8 @@ window.addEventListener('error', function(e){
 
 <div class="frame-wrap">
   <div class="loading" id="loading-msg">Cargando...</div>
-  <iframe id="frame-home" class="active"></iframe>
-  <iframe id="frame-catalogo"></iframe>
+  <iframe id="frame-home"></iframe>
+  <iframe id="frame-catalogo" class="active"></iframe>
   <iframe id="frame-buscador"></iframe>
   <iframe id="frame-admin"></iframe>
   <iframe id="frame-cuotas"></iframe>
@@ -11328,14 +11328,30 @@ window.mqExit = function(){
   function arrancar(){
     var banner=document.getElementById('mq-load-banner');
     if(banner){ banner.style.display='none'; }
-    try{
-      var f=document.getElementById('frame-catalogo');
-      var yaHay=document.querySelector('iframe.active');
-      if(f && (!yaHay || yaHay.id==='frame-home')){
-        if(typeof showSection==='function') showSection('catalogo');
-        else { document.querySelectorAll('iframe').forEach(function(x){x.classList.remove('active');}); f.classList.add('active'); }
-      }
-    }catch(e){}
+    var intentos=0;
+    function intentar(){
+      intentos++;
+      try{
+        var f=document.getElementById('frame-catalogo');
+        if(!f) return;
+        // si el catalogo todavia no tiene contenido, lo carga
+        if(!f.getAttribute('srcdoc') && !f.getAttribute('src')){
+          if(typeof loadFrame==='function') loadFrame('catalogo');
+        }
+        document.querySelectorAll('iframe').forEach(function(x){ x.classList.remove('active'); });
+        f.classList.add('active');
+        // manda los productos si ya estan
+        try{
+          if(window.lastProductsUpdate && f.contentWindow){
+            f.contentWindow.postMessage(Object.assign({action:'set-products'}, window.lastProductsUpdate), '*');
+          } else if (typeof PDF_PRODUCTS !== 'undefined' && f.contentWindow){
+            f.contentWindow.postMessage({action:'set-products', products: PDF_PRODUCTS, campaignTitle:{num:'12',month:'DICIEMBRE',year:'2026'}}, '*');
+          }
+        }catch(e){}
+      }catch(e){}
+      if(intentos<6) setTimeout(intentar, 900);
+    }
+    intentar();
   }
   if(document.readyState==='complete') setTimeout(arrancar,600);
   else window.addEventListener('load',function(){ setTimeout(arrancar,600); });
