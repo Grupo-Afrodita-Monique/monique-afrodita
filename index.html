@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-25-v229-stock-real';
+  var SITE_VERSION = 'sv-2026-12-25-v230-boton-confirmar';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -247,7 +247,7 @@ window.addEventListener('error', function(e){
   document.getElementById('mq-intro-btn').addEventListener('click', entrar);
 })();
 </script>
-<div id="mq-load-banner" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b60971;color:#fff;padding:8px 10px;font-size:13px;font-family:sans-serif;text-align:center;">⬇️ Bajando catálogo... · v229</div>
+<div id="mq-load-banner" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b60971;color:#fff;padding:8px 10px;font-size:13px;font-family:sans-serif;text-align:center;">⬇️ Bajando catálogo... · v230</div>
 
 <div id="error-banner"></div>
 
@@ -299,7 +299,7 @@ window.addEventListener('error', function(e){
     <span style="color:#fff;font-weight:700;font-size:1rem;">📷 Escaner de codigos</span>
     <div style="display:flex;gap:8px;align-items:center;">
       <button id="scanner-torch-btn" onclick="toggleTorch()" style="background:rgba(255,255,255,0.15);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:0.85rem;cursor:pointer;font-weight:600;display:none;">🔦 Linterna</button>
-      <button onclick="closeScanner()" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:0.85rem;cursor:pointer;font-weight:600;">✕ Cerrar</button>
+      <button id="scanner-close-btn" onclick="closeScanner()" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:0.85rem;cursor:pointer;font-weight:600;">✕ Cerrar</button>
     </div>
   </div>
   <div id="scanner-container" style="flex:1;width:100%;position:relative;overflow:hidden;"></div>
@@ -1206,6 +1206,34 @@ window.addEventListener('error', function(e){
     var m = document.getElementById('modo-scan');
     if (m) m.style.display = 'none';
   }
+  // v230: en modo Stock el boton de arriba confirma el stock (no hay otro boton)
+  function mqBotonScanner(modo) {
+    var b = document.getElementById('scanner-close-btn');
+    if (!b) return;
+    if (modo === 'stock') {
+      b.textContent = '\u2705 Confirmar stock';
+      b.style.background = '#16a34a';
+      b.setAttribute('onclick', 'mqConfirmarStock()');
+    } else {
+      b.textContent = '\u2715 Cerrar';
+      b.style.background = '#ef4444';
+      b.setAttribute('onclick', 'closeScanner()');
+    }
+  }
+
+  function mqConfirmarStock() {
+    try {
+      if (typeof finalizarStock === 'function') {
+        var pr = finalizarStock();
+        if (pr && pr.finally) {
+          pr.finally(function () { setTimeout(function () { try { closeScanner(); } catch (e) {} }, 900); });
+        }
+        return;
+      }
+    } catch (e) {}
+    try { closeScanner(); } catch (e) {}
+  }
+
   function modoScanElegir(modo) {
     cerrarModoScan();
     try { _unlockScannerAudio(); } catch (e) {}
@@ -1224,6 +1252,7 @@ window.addEventListener('error', function(e){
     }
     // consulta: mirar producto y precio, sin tocar nada
     try { ventaMode = false; stockMode = false; feriaMode = false; } catch (e) {}
+    try { mqBotonScanner('otro'); } catch (e) {}
     document.getElementById('scanner-overlay').style.display = 'flex';
     document.getElementById('scanner-result').style.display = 'none';
     document.getElementById('scanner-manual-input').value = '';
@@ -3821,7 +3850,7 @@ window.addEventListener('error', function(e){
   setInterval(function(){ if (document.visibilityState === 'visible') mqRevisarSeccionVisible(false); }, 4000);
 
   // v220: secciones que viven como archivo aparte (la app baja mucho menos al abrir)
-  var SECCIONES_EXTERNAS = { cuotas: './cuotas.html?v=229' };
+  var SECCIONES_EXTERNAS = { cuotas: './cuotas.html?v=230' };
   function loadFrame(name, onReady) {
     if (loaded[name]) {
       if (onReady) onReady();
@@ -4651,6 +4680,7 @@ window.addEventListener('error', function(e){
   function openVentaScanner() {
     // Open the scanner in venta mode
     ventaMode = true;
+    try { mqBotonScanner('otro'); } catch (e) {}
     document.getElementById('scanner-overlay').style.display = 'flex';
     document.getElementById('scanner-result').style.display = 'none';
     document.getElementById('scanner-manual-input').value = '';
@@ -6327,6 +6357,7 @@ window.addEventListener('error', function(e){
 
   function openStockScanner() {
     stockMode = true;
+    try { mqBotonScanner('stock'); } catch (e) {}
     document.getElementById('scanner-overlay').style.display = 'flex';
     document.getElementById('scanner-result').style.display = 'none';
     document.getElementById('scanner-manual-input').value = '';
@@ -10986,7 +11017,7 @@ window.mqExit = function(){
 (function(){
   var b = document.getElementById('mq-load-banner');
   if (!b) return;
-  b.textContent = '✔ Catálogo listo · v229';
+  b.textContent = '✔ Catálogo listo · v230';
   b.style.background = '#16a34a';
   setTimeout(function(){ if (b && b.parentNode) b.parentNode.removeChild(b); }, 2500);
 })();
