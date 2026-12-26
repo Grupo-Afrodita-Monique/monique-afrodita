@@ -3013,6 +3013,35 @@ function showPaymentOptions() {
     '<button onclick="closeCart()" style="width:100%;padding:12px;background:#f3f4f6;color:#374151;border:1px solid #d1d5db;border-radius:12px;font-weight:600;font-size:0.85rem;cursor:pointer;">\u2190 Cancelar</button>';
 }
 
+var MP_PAGO_FN_CUOTAS = 'https://solene-3c64045a.base44.app/functions/mpPago';
+
+// v274: abre MercadoPago con el importe ya cargado usando el token del backend
+function pagarMPCuotas(monto, mpLink) {
+  var m = Math.round(Number(monto) || 0);
+  var abrirLink = function () { try { window.open(mpLink, '_blank'); } catch (e) {} };
+  if (!m) { abrirLink(); return; }
+  try {
+    fetch(MP_PAGO_FN_CUOTAS, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ monto: m, descripcion: 'Cuotas Monique' })
+    }).then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.ok && d.init_point) { window.open(d.init_point, '_blank'); }
+        else { abrirLink(); }
+      })
+      .catch(abrirLink);
+  } catch (e) { abrirLink(); }
+}
+
+// v274: entrega inmediata = el producto ya esta disponible, se puede pagar en el punto de encuentro
+function pagarEnPuntoEncuentro(waNum, waText) {
+  try { if (typeof reduceStockOnCheckout === 'function') reduceStockOnCheckout(); } catch (e) {}
+  try {
+    window.open('https://wa.me/' + waNum + '?text=' + waText, '_blank');
+  } catch (e) {}
+}
+
 function checkoutMP() {
   const DEFAULT_MP_LINK = 'https://link.mercadopago.com.ar/indumentariapg';
   if (!appSettings.mpLink) appSettings.mpLink = DEFAULT_MP_LINK;
@@ -3088,7 +3117,8 @@ function checkoutMP() {
   const waText = encodeURIComponent(orderText);
   const footer = document.querySelector('#cart-modal .modal-footer');
   footer.innerHTML = `
-    <button onclick="reduceStockOnCheckout(); window.open('${mpLink}', '_blank')" style="width:100%;padding:15px;background:#00B1EA;color:#fff;border:none;border-radius:12px;font-weight:700;font-size:1rem;cursor:pointer;margin-bottom:10px;">Ir a MercadoPago (${formatPrice(mitad)}) →</button>
+    <button onclick="reduceStockOnCheckout(); pagarMPCuotas(${mitad}, '${mpLink}')" style="width:100%;padding:15px;background:#00B1EA;color:#fff;border:none;border-radius:12px;font-weight:700;font-size:1rem;cursor:pointer;margin-bottom:10px;">💳 Pagar ${formatPrice(mitad)} con MercadoPago →</button>
+    <button onclick="pagarEnPuntoEncuentro('${waNum}', '${waText}')" style="width:100%;padding:14px;background:#7c3aed;color:#fff;border:none;border-radius:12px;font-weight:700;font-size:0.95rem;cursor:pointer;margin-bottom:10px;">🤝 Pagar en el punto de encuentro</button>
     <button onclick="window.open('https://wa.me/${waNum}?text=${waText}', '_blank');" style="width:100%;padding:14px;background:#25D366;color:#fff;border:none;border-radius:12px;font-weight:700;font-size:0.95rem;cursor:pointer;margin-bottom:10px;">💬 Enviar pedido por WhatsApp</button>
     <button onclick="showPaymentOptions();" style="width:100%;padding:12px;background:#f3f4f6;color:#374151;border:1px solid #d1d5db;border-radius:12px;font-weight:600;font-size:0.9rem;cursor:pointer;">← Elegir otro método de pago</button>
   `;
