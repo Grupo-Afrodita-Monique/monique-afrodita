@@ -36,7 +36,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-26-v268-sin-stock-fantasma';
+  var SITE_VERSION = 'sv-2026-12-26-v268b-sin-stock-un-icono';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -264,6 +264,9 @@ body{overflow-x:hidden;}
   background:#C2185B;color:#fff;border:none;box-shadow:0 6px 18px rgba(0,0,0,.3);font-size:24px;display:none;
   align-items:center;justify-content:center;cursor:pointer;}
 #pwa-install-banner{display:none !important;}
+</style>
+<style id="mq-v268">
+#pwaInstallBanner,#mq-install-btn,#pwa-install-banner{display:none !important;visibility:hidden !important;}
 </style>
 </head>
 <body>
