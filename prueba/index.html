@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-26-v254-carrito-desde-escaner';
+  var SITE_VERSION = 'sv-2026-12-26-v255-sheet-limpio';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -145,7 +145,7 @@ window.addEventListener('error', function(e){
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
-  const BUILD_VERSION = '1798288255977';
+  const BUILD_VERSION = '1798288339627';
   (async function() {
     // v68: preserva ?sv= y recarga max 1 vez por sesion
     try { if (sessionStorage.getItem('monique_bust_build_' + BUILD_VERSION) === '1') return; } catch(e) { return; }
@@ -11587,8 +11587,15 @@ window.mqExit = function(){
   if(typeof showScannerResult==='function'){
     var _origShow = showScannerResult;
     showScannerResult = function(product, source){
-      try{ if(!esAdmin() && product && product.code){ window.mqMostrarSheet(product); } }catch(e){}
-      return _origShow.apply(this, arguments);
+      var cliente = false;
+      try{ cliente = (!esAdmin() && product && product.code); }catch(e){}
+      if(cliente){ try{ window.mqMostrarSheet(product); }catch(e){} }
+      var r = _origShow.apply(this, arguments);
+      if(cliente){
+        // el cliente ve solo el bottom sheet, no el panel viejo del escaner
+        setTimeout(function(){ var el=document.getElementById('scanner-result'); if(el) el.style.display='none'; }, 60);
+      }
+      return r;
     };
   }
 })();
