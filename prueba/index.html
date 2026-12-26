@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-26-v264-stock-escaneo-config';
+  var SITE_VERSION = 'sv-2026-12-26-v265-cierre-consejera-bio';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -298,10 +298,13 @@ body{overflow-x:hidden;}
 
 <!-- Fixed Fuchsia Bottom Bar -->
 <div id="bottom-bar">
+  <div id="mq-cierre-bar" style="display:flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(90deg,#C2185B,#AD1457);color:#fff;font-family:'Montserrat',sans-serif;font-size:11.5px;font-weight:700;letter-spacing:.2px;padding:5px 10px;margin:-2px -2px 6px -2px;border-radius:8px;">
+    <span>⏳</span><span id="mq-cierre-txt">Cierra 28 de diciembre</span>
+  </div>
   <div class="mq-row1">
     <div class="mq-brand"><span class="mq-logo">MONIQUE</span><small>cosméticos</small></div>
     <div class="mq-spacer"></div>
-    <button id="mq-consejera" class="mq-pill" type="button" style="display:none;">💙 Consejera</button>
+    <button id="mq-consejera" class="mq-pill" type="button" style="display:inline-flex;">💙 Consejera</button>
     <button class="mq-icobtn" id="bar-cart" type="button" title="Carrito"><span>🛒</span><span class="mq-badge-cart" id="bar-cart-badge">0</span></button>
     <button class="mq-login" id="bar-admin" type="button">Ingresar</button>
   </div>
@@ -311,7 +314,7 @@ body{overflow-x:hidden;}
       <button id="mq-camera" class="mq-cam" type="button" title="Escanear código">📷</button>
     </div>
   </div>
-  <a id="mq-cons-link" href="javascript:void(0)" style="display:block;color:#fff;font-size:11.5px;font-weight:600;text-align:right;margin-top:5px;opacity:.92;text-decoration:underline;text-underline-offset:2px;font-family:'Montserrat',sans-serif;">Soy consejera</a>
+  <a id="mq-cons-link" href="javascript:void(0)" style="display:none !important;color:#fff;font-size:11.5px;font-weight:600;text-align:right;margin-top:5px;opacity:.92;text-decoration:underline;text-underline-offset:2px;font-family:'Montserrat',sans-serif;">Soy consejera</a>
   <div style="display:none;">
     <button class="bar-btn" id="bar-scan"><span class="icon">📷</span><span>Consultar precio</span></button>
     <button class="bar-btn" id="bar-home" disabled><span class="icon">↩</span><span>Atrás</span></button>
@@ -8632,6 +8635,16 @@ function checkSiteVersion() {
   }
 
   // --- WebAuthn Support ---
+  function isWebView() {
+    try {
+      var ua = navigator.userAgent || '';
+      // WebView de WhatsApp/Instagram/Facebook/Android
+      if (/; wv\)/.test(ua) || /\bwv\b/.test(ua)) return true;
+      if (/Instagram|FBAN|FBAV|Line\/|WhatsApp/i.test(ua)) return true;
+      if (/Android/.test(ua) && /Version\/4\.0/.test(ua) && /Chrome/.test(ua)) return true;
+      return false;
+    } catch(e) { return false; }
+  }
   function isWebAuthnSupported() {
     return typeof window.PublicKeyCredential !== 'undefined' &&
            typeof navigator.credentials !== 'undefined';
@@ -8676,6 +8689,10 @@ function checkSiteVersion() {
 
   // --- Registration ---
   async function registerBiometric() {
+    if (isWebView()) {
+      alert('La huella no funciona dentro de WhatsApp.\n\nAbrí esta página en Chrome (menú ⋮ → "Abrir en Chrome") y volvé a intentar.');
+      return false;
+    }
     if (!isWebAuthnSupported()) {
       alert('Tu dispositivo no soporta WebAuthn. Usá Chrome/Edge en Android o Safari en iOS.');
       return false;
@@ -8716,9 +8733,13 @@ function checkSiteVersion() {
     } catch(e) {
       console.log('Biometric registration error:', e);
       if (e.name === 'NotAllowedError') {
-        alert('Registro cancelado o tiempo agotado.');
+        alert('No se pudo tomar la huella.\n\nSi cancelaste el aviso del teléfono, probá de nuevo y aceptá el pedido de huella.\nSi no aparece el aviso, abrí la página en Chrome.');
+      } else if (e.name === 'InvalidStateError') {
+        alert('Este teléfono ya tiene una huella registrada para la app. Probá entrar con la huella.');
+      } else if (e.name === 'SecurityError') {
+        alert('El navegador bloqueó la biometría por seguridad. Abrí la página en Chrome (no dentro de WhatsApp).');
       } else {
-        alert('Error al registrar biometría: ' + (e.message || 'desconocido'));
+        alert('Error al registrar biometría (' + e.name + '): ' + (e.message || 'desconocido'));
       }
       return false;
     }
@@ -8726,6 +8747,9 @@ function checkSiteVersion() {
 
   // --- Authentication ---
   async function authenticateBiometric(operationType, operationDetails) {
+    if (isWebView()) {
+      return { ok: false, error: 'webview' };
+    }
     if (!isWebAuthnSupported()) {
       return { ok: false, error: 'no_support' };
     }
@@ -8895,6 +8919,8 @@ function checkSiteVersion() {
             setTimeout(function() { modal.style.display = 'none'; onComplete(true, 'biometric'); }, 400);
           } else if (result.error === 'cancelled') {
             showBiometricStatus('Cancelaste la biometría. Podés reintentar o usar el código.', 'error');
+          } else if (result.error === 'webview') {
+            showBiometricStatus('La huella no funciona dentro de WhatsApp. Abrí la app en Chrome y volvé a entrar.', 'error');
           } else {
             showBiometricStatus('No se pudo leer la biometría. Reintentá o usá el código.', 'error');
           }
@@ -11839,6 +11865,39 @@ window.mqExit = function(){
     ajustarSelector();
   }
   setInterval(ajustarSelector, 1500);
+})();
+</script>
+
+<script>
+// v265: contador de cierre de campaña, siempre visible en la barra
+(function(){
+  var CIERRE = new Date('2026-12-28T12:00:00-03:00').getTime(); // 28 de diciembre, mediodía (Argentina)
+  var txt = document.getElementById('mq-cierre-txt');
+  var barra = document.getElementById('mq-cierre-bar');
+  if (!txt) return;
+  function pintar(){
+    var falta = CIERRE - Date.now();
+    if (falta <= 0) {
+      txt.textContent = 'Campaña cerrada';
+      if (barra) barra.style.background = 'linear-gradient(90deg,#6b7280,#4b5563)';
+      return;
+    }
+    var min = Math.floor(falta / 60000);
+    var d = Math.floor(min / 1440);
+    var h = Math.floor((min % 1440) / 60);
+    var m = min % 60;
+    var partes = [];
+    if (d > 0) partes.push(d + (d === 1 ? ' día' : ' días'));
+    if (h > 0 || d > 0) partes.push(h + (h === 1 ? ' hora' : ' horas'));
+    partes.push(m + (m === 1 ? ' minuto' : ' minutos'));
+    txt.textContent = 'Cierra 28 de diciembre · ' + partes.join(' ');
+    if (falta < 24 * 3600 * 1000 && barra) {
+      barra.style.background = 'linear-gradient(90deg,#dc2626,#b91c1c)';
+    }
+  }
+  pintar();
+  setInterval(pintar, 30000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) pintar(); });
 })();
 </script>
 </body>
