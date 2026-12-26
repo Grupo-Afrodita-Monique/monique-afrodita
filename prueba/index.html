@@ -36,7 +36,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-26-v267-solo-catalogo-atras-bloqueo';
+  var SITE_VERSION = 'sv-2026-12-26-v268-sin-stock-fantasma';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -277,6 +277,22 @@ body{overflow-x:hidden;}
     <div class="mi-accion"><button type="button" class="mi-btn" id="mq-intro-btn">Ingresar</button></div>
   </div>
 </div>
+
+<script>
+// v268: limpia el stock viejo guardado en este telefono. Desde ahora solo cuenta lo escaneado.
+(function(){
+  try {
+    var K = 'mq_stock_limpio_v268';
+    if (localStorage.getItem(K) === '1') return;
+    ['monique_cuotas_available','monique_stock','monique_stock_map','monique_cuotas_stock'].forEach(function(k){
+      try { localStorage.removeItem(k); } catch(e) {}
+    });
+    localStorage.setItem('monique_pedido_291126_aplicado','1');
+    localStorage.setItem('monique_pedido_291126_sin_alma_homenaje','1');
+    localStorage.setItem(K,'1');
+  } catch(e) {}
+})();
+</script>
 <script>
 (function(){
   var SEGUNDOS = 4;
@@ -4399,6 +4415,7 @@ body.admin-mode #mq-admin-menu{display:block;}
   (function aplicarPedido291126() {
     var KEY = 'monique_pedido_291126_aplicado';
     try {
+      return; /* v268: DESACTIVADO. El escaneo es la unica fuente de stock. */
       if (localStorage.getItem(KEY) === '1') return;
       var orden = {'1298':6, '1297':4, '2742':2, '1500':1, '693':1, '2976':2, '2940':2, '425':1, '298':1};
       var avail = {};
