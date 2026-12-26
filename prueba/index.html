@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-26-v257-camara-cliente';
+  var SITE_VERSION = 'sv-2026-12-26-v258-consulta-directa';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -145,7 +145,7 @@ window.addEventListener('error', function(e){
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
-  const BUILD_VERSION = '1798288489235';
+  const BUILD_VERSION = '1798288558911';
   (async function() {
     // v68: preserva ?sv= y recarga max 1 vez por sesion
     try { if (sessionStorage.getItem('monique_bust_build_' + BUILD_VERSION) === '1') return; } catch(e) { return; }
@@ -11503,8 +11503,7 @@ window.mqExit = function(){
   var _prod=null;
 
   function esAdmin(){
-    try{ if(document.body.classList.contains('admin-mode')) return true; }catch(e){}
-    try{ return localStorage.getItem('mq_admin')==='1'; }catch(e){ return false; }
+    try{ return document.body.classList.contains('admin-mode') === true; }catch(e){ return false; }
   }
   // cuando la clave es correcta, recien ahi se habilita el modo administracion
   setInterval(function(){
@@ -11604,6 +11603,22 @@ window.mqExit = function(){
   }
   engancharCamara();
   setTimeout(engancharCamara, 1500);
+
+  // Red de seguridad: si el selector de modos se abre y no es admin, pasa directo a Consulta
+  function vigilarSelector(){
+    var m=document.getElementById('modo-scan');
+    if(!m || m._mqObs) return;
+    m._mqObs = true;
+    try{
+      new MutationObserver(function(){
+        if(m.style.display==='flex' && !esAdmin()){
+          setTimeout(function(){ try{ modoScanElegir('consulta'); }catch(e){} }, 40);
+        }
+      }).observe(m,{attributes:true,attributeFilter:['style']});
+    }catch(e){}
+  }
+  vigilarSelector();
+  setTimeout(vigilarSelector, 1200);
   if(typeof showScannerResult==='function'){
     var _origShow = showScannerResult;
     showScannerResult = function(product, source){
