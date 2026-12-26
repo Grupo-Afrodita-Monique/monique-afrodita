@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-26-v255-sheet-limpio';
+  var SITE_VERSION = 'sv-2026-12-26-v256-admin-solo-con-clave';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -145,7 +145,7 @@ window.addEventListener('error', function(e){
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
-  const BUILD_VERSION = '1798288339627';
+  const BUILD_VERSION = '1798288412292';
   (async function() {
     // v68: preserva ?sv= y recarga max 1 vez por sesion
     try { if (sessionStorage.getItem('monique_bust_build_' + BUILD_VERSION) === '1') return; } catch(e) { return; }
@@ -11437,7 +11437,7 @@ window.mqExit = function(){
   if(okC) okC.addEventListener('click', validar);
   if(inpC) inpC.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); validar(); } });
   var login=document.getElementById('bar-admin');
-  if(login) login.addEventListener('click',function(){ irA('admin'); document.body.classList.add('admin-mode'); try{ localStorage.setItem('mq_admin','1'); }catch(e){} login.textContent='Panel'; });
+  if(login) login.addEventListener('click',function(){ irA('admin'); login.textContent='Panel'; });
   window.addEventListener('message',function(e){ var d=e.data||{};
     if(d.action==='mq-open-cuotas'){ irA('cuotas'); } });
 })();
@@ -11503,8 +11503,22 @@ window.mqExit = function(){
   var _prod=null;
 
   function esAdmin(){
-    try{ if(document.body.classList.contains('admin-mode')) return true; return localStorage.getItem('mq_admin')==='1'; }catch(e){ return false; }
+    try{ if(typeof adminAuthenticated!=='undefined' && adminAuthenticated) return true; }catch(e){}
+    try{ if(document.body.classList.contains('admin-mode')) return true; }catch(e){}
+    try{ return localStorage.getItem('mq_admin')==='1'; }catch(e){ return false; }
   }
+  // cuando la clave es correcta, recien ahi se habilita el modo administracion
+  setInterval(function(){
+    try{
+      if(typeof adminAuthenticated!=='undefined' && adminAuthenticated){
+        if(!document.body.classList.contains('admin-mode')){
+          document.body.classList.add('admin-mode');
+          try{ localStorage.setItem('mq_admin','1'); }catch(e){}
+          var l=document.getElementById('bar-admin'); if(l) l.textContent='Panel';
+        }
+      }
+    }catch(e){}
+  }, 1200);
   function abrirSheet(){ if(sheet) sheet.style.transform='translateY(0)'; }
   function cerrarSheet(){ if(sheet) sheet.style.transform='translateY(110%)'; }
 
