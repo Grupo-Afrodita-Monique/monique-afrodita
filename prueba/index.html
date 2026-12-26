@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-26-v263-puerta-stock-en-origen';
+  var SITE_VERSION = 'sv-2026-12-26-v264-stock-escaneo-config';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -258,7 +258,7 @@ body{overflow-x:hidden;}
 </head>
 <body>
 
-<div id="mq-intro" role="dialog" aria-label="Bienvenid@s a Monique Arnold">
+<div id="mq-intro" role="dialog" aria-label="Bienvenid@s a Monique Arnold" style="display:none !important;">
   <div class="mi-fondo"></div>
   <div class="mi-foto"></div>
   <div class="mi-velo"></div>
@@ -286,7 +286,10 @@ body{overflow-x:hidden;}
   window.mqIntroEntrar = entrar;
   // v202: el boton ya esta habilitado desde el arranque; la cuenta solo mantiene la pantalla
   el.classList.add('listo');
-  document.getElementById('mq-intro-btn').addEventListener('click', entrar);
+  var _ib = document.getElementById('mq-intro-btn');
+  if (_ib) _ib.addEventListener('click', entrar);
+  // v264: sin caratula de bienvenida: entra directo al catalogo
+  setTimeout(entrar, 0);
 })();
 </script>
 <div id="mq-load-banner" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b60971;color:#fff;padding:8px 10px;font-size:13px;font-family:sans-serif;text-align:center;">⬇️ Bajando catálogo... · v230</div>
@@ -6220,7 +6223,25 @@ body.admin-mode #mq-admin-menu{display:block;}
     startScanner();
   }
 
-  document.getElementById('bar-admin').addEventListener('click', requestAdminAccess);
+  // v264: el acceso a configuracion es doble tap en el nombre (no en el boton Ingresar)
+  (function(){
+    var marca = document.querySelector('.mq-brand');
+    if (!marca) return;
+    marca.style.cursor = 'pointer';
+    var _t = 0;
+    function abrir(){ try { requestAdminAccess(); } catch(e){} }
+    marca.addEventListener('click', function(){
+      var now = Date.now();
+      if (now - _t < 600) { _t = 0; abrir(); return; }
+      _t = now;
+    });
+    marca.addEventListener('touchend', function(ev){
+      var now = Date.now();
+      if (now - _t < 600) { _t = 0; try { ev.preventDefault(); } catch(e){} abrir(); return; }
+      _t = now;
+    }, { passive: false });
+  })();
+  (function(){ var ba=document.getElementById('bar-admin'); if(ba){ ba.style.display='none'; } })();
   window.addEventListener('message', function(e) {
     if (!e.data || e.data.action !== 'admin-login-request') return;
     requestAdminAccess();
@@ -6719,7 +6740,8 @@ body.admin-mode #mq-admin-menu{display:block;}
       return arr.length;
     } catch (e) { return 0; }
   }
-  function mqStockModo() { return window._stockModo === 'sumar' ? 'sumar' : 'reemplazo'; }
+  // v264: el stock SIEMPRE se reemplaza con lo escaneado. No existe 'agregar'.
+  function mqStockModo() { return 'reemplazo'; }
 
   // v228: en modo "agregar" necesitamos el stock que ya habia antes de empezar
   function stockCargarBase(cb) {
@@ -8855,33 +8877,62 @@ function checkSiteVersion() {
     details.style.display = 'none';
     modal.style.display = 'flex';
     
-    // TIER 1: Biometric (huella)
+    // TIER 1: biometria REAL del telefono (WebAuthn). Sin cuenta atras.
     function tryBiometric() {
       clearBiometricTimers();
       icon.textContent = '\u{1F446}';
       authorizeBtn.disabled = true;
-      authorizeBtn.textContent = 'Esperando huella...';
-      authorizeBtn.style.display = 'block';
-      showBiometricStatus('Coloca tu huella en el sensor...', 'info');
-      
-      var bioTimeout = setTimeout(function() {
-        tryPattern();
-      }, 10000);
-      _biometricTimers.push(bioTimeout);
-      
-      if (typeof isWebAuthnSupported === 'function' && isWebAuthnSupported() && getCredentialId()) {
+      authorizeBtn.style.display = 'none';
+      var _soporta = (typeof isWebAuthnSupported === 'function' && isWebAuthnSupported());
+      var _cred = (typeof getCredentialId === 'function') ? getCredentialId() : null;
+
+      if (_soporta && _cred) {
+        showBiometricStatus('Poné tu huella o cara en el teléfono...', 'info');
         authenticateBiometric(opType, opDetails).then(function(result) {
           if (result.ok) {
             clearBiometricTimers();
-            showBiometricStatus('\u2713 Huella reconocida', 'success');
-            setTimeout(function() { modal.style.display = 'none'; onComplete(true, 'biometric'); }, 600);
+            showBiometricStatus('\u2713 Listo', 'success');
+            setTimeout(function() { modal.style.display = 'none'; onComplete(true, 'biometric'); }, 400);
+          } else if (result.error === 'cancelled') {
+            showBiometricStatus('Cancelaste la biometría. Podés reintentar o usar el código.', 'error');
           } else {
-            showBiometricStatus('Huella no reconocida. Esperando...', 'error');
+            showBiometricStatus('No se pudo leer la biometría. Reintentá o usá el código.', 'error');
           }
+          _mostrarBotonesBio();
         });
-      } else {
-        setTimeout(function() { tryPattern(); }, 2000);
+        return;
       }
+
+      // sin credencial registrada: ofrecer activar la biometria del telefono
+      showBiometricStatus(_soporta
+        ? 'Activá la biometría de tu teléfono para entrar sin código.'
+        : 'Este navegador no permite biometría. Usá el código.', _soporta ? 'info' : 'error');
+      _mostrarBotonesBio();
+    }
+
+    function _mostrarBotonesBio() {
+      var st = document.getElementById('biometric-status');
+      if (!st) return;
+      var soporta = (typeof isWebAuthnSupported === 'function' && isWebAuthnSupported());
+      var yaHay = (typeof getCredentialId === 'function') && !!getCredentialId();
+      st.style.display = 'block';
+      st.innerHTML =
+        '<div style="display:flex;flex-direction:column;gap:8px;margin:10px 0;">' +
+        (soporta && !yaHay ? '<button id="bio-registrar" style="padding:14px;border:none;border-radius:12px;background:#059669;color:#fff;font-weight:800;font-size:0.95rem;cursor:pointer;">👆 Activar huella de mi teléfono</button>' : '') +
+        (soporta && yaHay ? '<button id="bio-reintentar" style="padding:14px;border:none;border-radius:12px;background:#059669;color:#fff;font-weight:800;font-size:0.95rem;cursor:pointer;">👆 Reintentar huella</button>' : '') +
+        '<button id="bio-usar-codigo" style="padding:13px;border:none;border-radius:12px;background:#e5e7eb;color:#374151;font-weight:700;font-size:0.9rem;cursor:pointer;">Usar código de administración</button>' +
+        '</div>';
+      var rb = document.getElementById('bio-reintentar');
+      if (rb) rb.onclick = function() { tryBiometric(); };
+      var rg = document.getElementById('bio-registrar');
+      if (rg) rg.onclick = async function() {
+        rg.disabled = true; rg.textContent = 'Esperando al teléfono...';
+        var ok = await registerBiometric();
+        if (ok) { tryBiometric(); }
+        else { rg.disabled = false; rg.textContent = '👆 Activar huella de mi teléfono'; }
+      };
+      var uc = document.getElementById('bio-usar-codigo');
+      if (uc) uc.onclick = function() { tryPassword(); };
     }
     
     // TIER 2: Pattern
@@ -11265,8 +11316,6 @@ window.mqExit = function(){
     <div style="color:#94a3b8;font-size:0.78rem;text-align:center;margin-top:-4px;">Elegí un modo y el escáner trabaja así.</div>
     <button onclick="modoScanElegir('consulta')" style="display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border-radius:14px;background:#1e293b;border:1px solid #334155;color:#fff;cursor:pointer;width:100%;"><span style="font-size:1.4rem;">🔎</span><span><span style="display:block;font-weight:800;font-size:0.92rem;">Consulta</span><span style="display:block;color:#94a3b8;font-size:0.76rem;margin-top:2px;">Escaneás y ves el producto con su precio. No cambia nada.</span></span></button>
     <button onclick="modoScanElegir('venta')" style="display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border-radius:14px;background:#1e293b;border:1px solid #334155;color:#fff;cursor:pointer;width:100%;"><span style="font-size:1.4rem;">💰</span><span><span style="display:block;font-weight:800;font-size:0.92rem;">Venta</span><span style="display:block;color:#94a3b8;font-size:0.76rem;margin-top:2px;">Suma el producto al carrito de la venta.</span></span></button>
-    <button onclick="modoScanElegir('stock')" style="display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border-radius:14px;background:#1e293b;border:1px solid #334155;color:#fff;cursor:pointer;width:100%;"><span style="font-size:1.4rem;">📦</span><span><span style="display:block;font-weight:800;font-size:0.92rem;">Stock desde cero</span><span style="display:block;color:#94a3b8;font-size:0.76rem;margin-top:2px;">Borra toda la entrega inmediata y deja solo lo que escanees ahora.</span></span></button>
-    <button onclick="modoScanElegir('stock-sumar')" style="display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border-radius:14px;background:#1e293b;border:1px solid #334155;color:#fff;cursor:pointer;width:100%;"><span style="font-size:1.4rem;">➕</span><span><span style="display:block;font-weight:800;font-size:0.92rem;">Agregar stock</span><span style="display:block;color:#94a3b8;font-size:0.76rem;margin-top:2px;">No borra nada: suma lo escaneado al stock que ya tenés.</span></span></button>
     <button onclick="cerrarModoScan()" style="padding:12px;border-radius:14px;background:transparent;border:1px solid #334155;color:#cbd5e1;font-size:0.88rem;cursor:pointer;width:100%;">Cancelar</button>
   </div>
 </div>
