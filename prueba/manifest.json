@@ -1,16 +1,28 @@
 {
   "name": "Monique - Grupo Afrodita",
   "short_name": "Monique",
-  "description": "Catálogo y ventas de indumentaria Monique",
-  "start_url": "/monique-afrodita/",
-  "scope": "/monique-afrodita/",
+  "description": "Catálogo, entrega inmediata y ventas de Monique - Grupo Afrodita",
+  "lang": "es-AR",
+  "dir": "ltr",
+  "start_url": "./?pwa=1",
+  "scope": "./",
+  "id": "monique-afrodita",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#FAEBEB",
-  "theme_color": "#FAEBEB",
+  "theme_color": "#C2185B",
+  "categories": ["shopping", "business"],
+  "prefer_related_applications": false,
   "icons": [
     { "src": "icon-96.png", "sizes": "96x96", "type": "image/png" },
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Escanear producto", "short_name": "Escáner", "url": "./?abrir=escaner", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Entrega inmediata", "short_name": "Entrega", "url": "./?abrir=entrega", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
   ]
 }

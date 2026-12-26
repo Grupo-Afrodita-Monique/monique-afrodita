@@ -19,12 +19,13 @@ window.addEventListener('error', function(e){
 <meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Monique - Grupo Afrodita</title>
-<meta name="theme-color" content="#374151">
+<meta name="theme-color" content="#C2185B">
+<meta name="description" content="Catálogo, entrega inmediata y ventas de Monique - Grupo Afrodita">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Monique">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json" crossorigin="use-credentials">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png">
 <script>
@@ -35,7 +36,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-26-v265-cierre-consejera-bio';
+  var SITE_VERSION = 'sv-2026-12-26-v266-pwa-instalable';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -284,6 +285,19 @@ body{overflow-x:hidden;}
     setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 700);
   }
   window.mqIntroEntrar = entrar;
+  // v266: accesos rapidos del icono (Escanear / Entrega)
+  try {
+    var _q = new URLSearchParams(location.search);
+    var _abrir = _q.get('abrir');
+    if (_abrir) {
+      setTimeout(function(){
+        try {
+          if (_abrir === 'escaner' && typeof pedirModoScan === 'function') pedirModoScan();
+          if (_abrir === 'entrega') { var b = document.getElementById('bar-entrega'); if (b) b.click(); }
+        } catch(e) {}
+      }, 900);
+    }
+  } catch(e) {}
   // v202: el boton ya esta habilitado desde el arranque; la cuenta solo mantiene la pantalla
   el.classList.add('listo');
   var _ib = document.getElementById('mq-intro-btn');
@@ -8502,17 +8516,19 @@ body.admin-mode #mq-admin-menu{display:block;}
 <script>
 // v83: bloque de registro de SW desactivado (causaba bucle de recargas).
 // v85: registro SEGURO del SW para PWA. Sin recargas automáticas, sin bucles.
+// v266 PWA: service worker con cache offline (sin desregistrar en cada carga)
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {
-    // Limpiar cualquier SW viejo que hubiera quedado del sitio en Surge
-    navigator.serviceWorker.getRegistrations().then(function(regs) {
-      return Promise.all(regs.map(function(r) { return r.unregister().catch(function(){}); }));
-    }).catch(function(){}).then(function() {
-      // Registrar el SW nuevo de GitHub Pages (red-segura, sin loops)
-      navigator.serviceWorker.register('sw.js').catch(function(err) {
-        console.log('SW registro fallido (no crítico):', err);
-      });
-    });
+    navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' })
+      .then(function(reg) {
+        try { reg.update(); } catch(e) {}
+        window._swListo = true;
+      })
+      .catch(function(err) { console.log('SW no registrado:', err); });
+  });
+  // aviso cuando hay version nueva esperando
+  navigator.serviceWorker.addEventListener('controllerchange', function() {
+    console.log('PWA actualizada');
   });
 }
 
