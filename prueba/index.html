@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-26-v262-selector-solo-admin';
+  var SITE_VERSION = 'sv-2026-12-26-v263-puerta-stock-en-origen';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -145,7 +145,7 @@ window.addEventListener('error', function(e){
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
-  const BUILD_VERSION = '1798289918609';
+  const BUILD_VERSION = '1798290265009';
   (async function() {
     // v68: preserva ?sv= y recarga max 1 vez por sesion
     try { if (sessionStorage.getItem('monique_bust_build_' + BUILD_VERSION) === '1') return; } catch(e) { return; }
@@ -1344,16 +1344,29 @@ body.admin-mode #mq-admin-menu{display:block;}
     cerrarModoScan();
     try { _unlockScannerAudio(); } catch (e) {}
     if (modo === 'venta') { try { openVentaScanner(); } catch (e) {} return; }
-    if (modo === 'stock') {
-      window._stockModo = 'reemplazo';
-      try { openStockScanner(); } catch (e) {}
-      return;
-    }
-    if (modo === 'stock-sumar') {
-      window._stockModo = 'sumar';
-      window._stockBaseMap = null;
-      try { stockCargarBase(); } catch (e) {}
-      try { openStockScanner(); } catch (e) {}
+    if (modo === 'stock' || modo === 'stock-sumar') {
+      // EXCLUSIVO ADMINISTRACION: siempre pide huella / patron / clave
+      var _etq = (modo === 'stock') ? 'Stock desde cero' : 'Agregar stock';
+      var _det = (modo === 'stock') ? 'Esta accion borra toda la entrega inmediata y deja solo lo que escanees. Es exclusiva de administracion.' : 'Esta accion suma lo escaneado al stock existente. Es exclusiva de administracion.';
+      var _go = function () {
+        if (modo === 'stock') { window._stockModo = 'reemplazo'; try { openStockScanner(); } catch (e) {} }
+        else { window._stockModo = 'sumar'; window._stockBaseMap = null; try { stockCargarBase(); } catch (e) {} try { openStockScanner(); } catch (e) {} }
+      };
+      var _B = window.BiometricAuth;
+      if (_B && _B._sessionAuthorized && (Date.now() - _B._sessionAuthTime) < 1800000) { _go(); return; }
+      try {
+        showBiometricModalTiered('modo_' + modo, _etq, _det, null, 'modo_' + modo + '_' + Date.now(), function (ok, method) {
+          try {
+            addAuditEntry({ operacion: 'modo_' + modo, operacion_label: _etq, importe: null, operacion_id: 'modo_' + modo + '_' + Date.now(), resultado: ok ? 'autorizado' : 'rechazado', metodo: ok ? (method || 'Biometrico') : 'No autorizado' });
+          } catch (e) {}
+          if (ok) {
+            try { _B._sessionAuthorized = true; _B._sessionAuthTime = Date.now(); _B._sessionAuthMethod = method || 'biometric'; } catch (e) {}
+            _go();
+          } else {
+            try { alert('Acceso solo para administracion. No se autorizo la operacion.'); } catch (e) {}
+          }
+        });
+      } catch (e) { try { alert('No se pudo pedir la autorizacion. Operacion cancelada.'); } catch (e2) {} }
       return;
     }
     // consulta: mirar producto y precio, sin tocar nada
@@ -11721,7 +11734,7 @@ window.mqExit = function(){
   if(typeof modoScanElegir==='function'){
     var _orig = modoScanElegir;
     modoScanElegir = function(modo){
-      if(modo==='stock' || modo==='stock-sumar'){
+      if(false && (modo==='stock' || modo==='stock-sumar')){
         try{ cerrarModoScan(); }catch(e){}
         var etiqueta = (modo==='stock') ? 'Stock desde cero' : 'Agregar stock';
         var detalle  = (modo==='stock')
