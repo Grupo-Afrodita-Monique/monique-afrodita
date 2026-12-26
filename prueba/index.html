@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-26-v256-admin-solo-con-clave';
+  var SITE_VERSION = 'sv-2026-12-26-v257-camara-cliente';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -145,7 +145,7 @@ window.addEventListener('error', function(e){
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
-  const BUILD_VERSION = '1798288412292';
+  const BUILD_VERSION = '1798288489235';
   (async function() {
     // v68: preserva ?sv= y recarga max 1 vez por sesion
     try { if (sessionStorage.getItem('monique_bust_build_' + BUILD_VERSION) === '1') return; } catch(e) { return; }
@@ -11503,7 +11503,6 @@ window.mqExit = function(){
   var _prod=null;
 
   function esAdmin(){
-    try{ if(typeof adminAuthenticated!=='undefined' && adminAuthenticated) return true; }catch(e){}
     try{ if(document.body.classList.contains('admin-mode')) return true; }catch(e){}
     try{ return localStorage.getItem('mq_admin')==='1'; }catch(e){ return false; }
   }
@@ -11589,15 +11588,22 @@ window.mqExit = function(){
     setTimeout(function(){ self.textContent='Agregar al carrito'; self.disabled=false; cerrarSheet(); }, 900);
   });
 
-  if(typeof pedirModoScan==='function'){
-    var _origModo = pedirModoScan;
-    pedirModoScan = function(){
-      if(esAdmin()) return _origModo.apply(this, arguments);
-      try{ _unlockScannerAudio(); }catch(e){}
-      try{ modoScanElegir('consulta'); return; }catch(e){}
-      return _origModo.apply(this, arguments);
-    };
+  // Cliente: la camara abre directo en Consulta, sin preguntar el modo.
+  // Admin: sigue el flujo normal con el selector de modos.
+  function engancharCamara(){
+    var cam=document.getElementById('mq-camera');
+    var bar=document.getElementById('bar-scan');
+    function interceptar(e){
+      if(esAdmin()) return;                       // admin: deja pasar el flujo original
+      e.preventDefault(); e.stopImmediatePropagation();
+      try{ _unlockScannerAudio(); }catch(err){}
+      try{ modoScanElegir('consulta'); }catch(err){ console.log('consulta:', err.message); }
+    }
+    if(cam && !cam._mqHook){ cam.addEventListener('click', interceptar, true); cam._mqHook=true; }
+    if(bar && !bar._mqHook){ bar.addEventListener('click', interceptar, true); bar._mqHook=true; }
   }
+  engancharCamara();
+  setTimeout(engancharCamara, 1500);
   if(typeof showScannerResult==='function'){
     var _origShow = showScannerResult;
     showScannerResult = function(product, source){
