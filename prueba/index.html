@@ -36,7 +36,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-27-v283-pago-enlace-real';
+  var SITE_VERSION = 'sv-2026-12-27-v284-fix-stock-escaneado';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -146,7 +146,7 @@ window.addEventListener('error', function(e){
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
-  const BUILD_VERSION = '1798290265009';
+  const BUILD_VERSION = '1798378002468';
   (async function() {
     // v68: preserva ?sv= y recarga max 1 vez por sesion
     try { if (sessionStorage.getItem('monique_bust_build_' + BUILD_VERSION) === '1') return; } catch(e) { return; }
@@ -7124,8 +7124,14 @@ body.admin-mode #mq-admin-menu{display:block;}
       Object.keys(_base).forEach(function(k) { _mapaFinal[k] = parseInt(_base[k]) || 0; });
       Object.keys(stockMap).forEach(function(k) { _mapaFinal[k] = (parseInt(_mapaFinal[k]) || 0) + stockMap[k]; });
     } else {
+      // v284 FIX: antes se borraba del mapa todo lo "no escaneado"; si un producto
+      // escaneado no coincidia exacto con el codigo del catalogo, se borraba igual
+      // y desaparecia de entrega inmediata. Ahora lo escaneado SIEMPRE gana.
+      var _escaneados = {};
+      stockCart.forEach(function(i) { var q = parseInt(i.cantidad) || 0; if (q > 0) _escaneados[String(i.code)] = q; });
       noEscaneados.forEach(function(item) {
-        delete _mapaFinal[String(item.code)];
+        var k = String(item.code);
+        if (_escaneados[k] === undefined) delete _mapaFinal[k];
       });
     }
     // v229: el servidor FUSIONA, no reemplaza. En modo DESDE CERO mandamos 0
@@ -7151,7 +7157,19 @@ body.admin-mode #mq-admin-menu{display:block;}
             body: JSON.stringify({ stockMap: out })
           });
         })
-        .then(function() { mqAplicarStockLocal(_mapaFinal); onStockSyncComplete(); })
+        .then(function () {
+        // v284 FIX: verificar en el servidor que TODO lo escaneado quedo guardado
+        return fetch(STOCK_API_URL, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (chk) {
+          var st = (chk && chk.stock) ? chk.stock : {};
+          var esperados = Object.keys(_mapaFinal).filter(function (k) { return (parseInt(_mapaFinal[k]) || 0) > 0; });
+          var faltan = esperados.filter(function (k) { return (parseInt(st[k]) || 0) <= 0; });
+          if (faltan.length) {
+            try { alert('ATENCION: ' + faltan.length + ' de ' + esperados.length + ' productos escaneados NO quedaron guardados.\n\nCodigos: ' + faltan.join(', ') + '\n\nVolvelos a escanear con AGREGAR STOCK.'); } catch (e) {}
+          }
+          mqAplicarStockLocal(_mapaFinal);
+          onStockSyncComplete();
+        });
+      })
         .catch(function() { onStockSyncComplete(); });
     }
 
