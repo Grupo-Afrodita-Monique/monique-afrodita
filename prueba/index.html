@@ -36,7 +36,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-27-v284-fix-stock-escaneado';
+  var SITE_VERSION = 'sv-2026-12-27-v285-boton-home';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -146,7 +146,7 @@ window.addEventListener('error', function(e){
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
-  const BUILD_VERSION = '1798378002468';
+  const BUILD_VERSION = '1798378926050';
   (async function() {
     // v68: preserva ?sv= y recarga max 1 vez por sesion
     try { if (sessionStorage.getItem('monique_bust_build_' + BUILD_VERSION) === '1') return; } catch(e) { return; }
@@ -346,7 +346,7 @@ body{overflow-x:hidden;}
     <span style="opacity:.55;">|</span><span id="mq-cuotas-txt" style="font-weight:600;">Se abona en dos cuotas: una al solicitar y otra al recibir</span>
   </div>
   <div class="mq-row1">
-    <div class="mq-brand"><span class="mq-logo">MONIQUE</span><small>cosméticos</small></div>
+    <button id="mq-home-btn" type="button" title="Volver al catalogo" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:10px;width:38px;height:34px;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;margin-right:8px;cursor:pointer;flex:0 0 auto;">🏠</button><div class="mq-brand"><span class="mq-logo">MONIQUE</span><small>cosméticos</small></div>
     <div class="mq-spacer"></div>
     <button id="mq-consejera" class="mq-pill" type="button" style="display:inline-flex;">💙 Consejera</button>
     <button class="mq-icobtn" id="bar-cart" type="button" title="Carrito"><span>🛒</span><span class="mq-badge-cart" id="bar-cart-badge">0</span></button>
@@ -12033,6 +12033,28 @@ window.mqExit = function(){
     }
   });
   window.addEventListener('appinstalled', function(){ fab.style.display = 'none'; });
+})();
+</script>
+
+<script>
+(function(){
+  function mqCerrarTodo(){
+    var ids = ['stock-overlay','feria-overlay','ventas-admin-overlay','venta-overlay','scanner-overlay','print-overlay','parent-pdf-modal','parent-custom-product-modal','product-info-modal','biometric-auth-modal','modo-scan','mq-scan-sheet','descuento-modal','pago-modal','pago-parcial-modal'];
+    ids.forEach(function(id){ var el=document.getElementById(id); if(el){ el.style.display='none'; } });
+    try{ document.body.classList.remove('admin-mode'); }catch(e){}
+  }
+  function mqHome(){
+    mqCerrarTodo();
+    try{ if(typeof showSection==='function'){ showSection('catalogo'); } }catch(e){}
+    try{ var f=document.getElementById('frame-catalogo'); if(f){ f.classList.add('active'); } }catch(e){}
+    try{ window.scrollTo(0,0); }catch(e){}
+  }
+  function init(){
+    var b=document.getElementById('mq-home-btn');
+    if(b) b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); mqHome(); });
+    window.mqHome = mqHome;
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
 </body>
