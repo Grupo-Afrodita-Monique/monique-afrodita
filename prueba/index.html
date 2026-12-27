@@ -36,7 +36,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-27-v287-mercadopago-ventana-principal';
+  var SITE_VERSION = 'sv-2026-12-27-v288-home-siempre-visible';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -146,7 +146,7 @@ window.addEventListener('error', function(e){
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
-  const BUILD_VERSION = '1798379248192';
+  const BUILD_VERSION = '1798379380140';
   (async function() {
     // v68: preserva ?sv= y recarga max 1 vez por sesion
     try { if (sessionStorage.getItem('monique_bust_build_' + BUILD_VERSION) === '1') return; } catch(e) { return; }
@@ -12055,6 +12055,59 @@ window.mqExit = function(){
     window.mqHome = mqHome;
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+
+<button id="mq-home-flotante" type="button" aria-label="Volver al catalogo" title="Volver al catalogo"
+  style="position:fixed;left:12px;bottom:84px;z-index:2147483000;width:56px;height:56px;border-radius:50%;border:3px solid #fff;background:linear-gradient(135deg,#D81B60,#AD1457);color:#fff;font-size:26px;line-height:1;display:none;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;">&#127968;</button>
+<style>
+#mq-home-btn{position:relative;z-index:2147483000;}
+#mq-home-flotante:active{transform:scale(.92);}
+</style>
+
+<script>
+(function(){
+  var IDS = ['stock-overlay','feria-overlay','ventas-admin-overlay','venta-overlay','scanner-overlay','print-overlay','parent-pdf-modal','parent-custom-product-modal','product-info-modal','mq-admin-menu'];
+  function abierta(el){
+    if(!el) return false;
+    var cs = window.getComputedStyle(el);
+    return cs.display !== 'none' && cs.visibility !== 'hidden' && el.offsetHeight > 0;
+  }
+  function hayPantalla(){
+    for (var k=0;k<IDS.length;k++){ if (abierta(document.getElementById(IDS[k]))) return true; }
+    var fr = document.querySelectorAll('iframe.active');
+    for (var j=0;j<fr.length;j++){ if (fr[j].id && fr[j].id !== 'frame-catalogo') return true; }   // admin, cuotas, pedidos, buscador, registro
+    return false;
+  }
+  function actualizar(){
+    var b = document.getElementById('mq-home-flotante'); if(!b) return;
+    b.style.display = hayPantalla() ? 'flex' : 'none';
+  }
+  function volver(e){
+    if(e){ e.preventDefault(); e.stopPropagation(); }
+    try{ if (typeof mqHome === 'function') mqHome(); }catch(err){}
+    // cerrar a la fuerza todo lo de administracion que haya quedado abierto
+    IDS.forEach(function(id){ var el=document.getElementById(id); if(el && id!=='mq-admin-menu'){ el.style.display='none'; } });
+    try{ if (typeof closeVenta === 'function') closeVenta(); }catch(err){}
+    try{ if (typeof closeScanner === 'function') closeScanner(); }catch(err){}
+    try{ if (typeof showSection === 'function') showSection('catalogo'); }catch(err){}
+    try{
+      var fr = document.querySelectorAll('iframe');
+      fr.forEach(function(f){ f.classList.toggle('active', f.id === 'frame-catalogo'); });
+    }catch(err){}
+    try{ document.body.classList.remove('admin-mode'); }catch(err){}
+    try{ window.scrollTo(0,0); }catch(err){}
+    setTimeout(actualizar, 150);
+  }
+  function init(){
+    var b = document.getElementById('mq-home-flotante');
+    if (b) { b.addEventListener('click', volver); b.addEventListener('touchend', function(e){ volver(e); }, {passive:false}); }
+    var b2 = document.getElementById('mq-home-btn');
+    if (b2) { b2.addEventListener('click', volver, true); }
+    setInterval(actualizar, 500);
+    actualizar();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
 </body>
