@@ -1,7 +1,7 @@
 /* Monique PWA - service worker v2
    Estrategia: precache del shell + network-first para navegacion
    + cache-first para estaticos. Nunca rompe la app si falta la red. */
-var VERSION = 'monique-pwa-v266';
+var VERSION = 'monique-pwa-v275';
 var SHELL = [
   './index.html',
   './productos.json',
