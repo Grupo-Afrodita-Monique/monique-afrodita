@@ -36,7 +36,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-27-v275-arreglo-pantalla-negra';
+  var SITE_VERSION = 'sv-2026-12-27-v284-entrega-inmediata-sincronizada';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -294,6 +294,31 @@ body{overflow-x:hidden;}
     localStorage.setItem('monique_pedido_291126_aplicado','1');
     localStorage.setItem('monique_pedido_291126_sin_alma_homenaje','1');
     localStorage.setItem(K,'1');
+  } catch(e) {}
+})();
+</script>
+<script>
+// v284: deja la entrega inmediata igual al stock del servidor (sin productos que no se escanearon)
+(function(){
+  try {
+    var K = 'mq_stock_limpio_v284';
+    if (localStorage.getItem(K) === '1') return;
+    var URL_STOCK = 'https://solene-3c64045a.base44.app/functions/stockSync';
+    ['monique_cuotas_available','monique_stock','monique_stock_map','monique_cuotas_stock'].forEach(function(k){
+      try { localStorage.removeItem(k); } catch(e) {}
+    });
+    fetch(URL_STOCK, { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(d){
+      var st = (d && d.stock) ? d.stock : {};
+      var avail = {};
+      Object.keys(st).forEach(function(k){
+        var q = parseInt(st[k]) || 0;
+        if (q > 0) avail[String(k)] = q;
+      });
+      try {
+        localStorage.setItem('monique_cuotas_available', JSON.stringify(avail));
+        localStorage.setItem(K, '1');
+      } catch(e) {}
+    }).catch(function(){});
   } catch(e) {}
 })();
 </script>
