@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-29-v232-pago-con-monto';
+  var SITE_VERSION = 'sv-2026-12-29-v233-stock-con-clave-y-borrar-todo';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -501,6 +501,7 @@ window.addEventListener('error', function(e){
         <span style="font-size:0.85rem;color:#6b7280;font-weight:600;">Productos contados:</span>
         <span id="stock-count" style="font-size:1.1rem;font-weight:800;color:#2563eb;">0</span>
       </div>
+      <button onclick="mqPonerStockEnCero()" style="width:100%;margin-bottom:8px;padding:12px;background:#7f1d1d;color:#fff;border:none;border-radius:10px;font-weight:700;font-size:0.9rem;cursor:pointer;">🧹 Poner todo en cero (borrar entrega inmediata)</button>
       <div style="display:flex;gap:8px;">
         <button onclick="clearStockCart()" style="flex:1;padding:12px;background:#ef4444;color:#fff;border:none;border-radius:10px;font-weight:700;font-size:0.9rem;cursor:pointer;">🗑 Vaciar</button>
         <button onclick="finalizarStock()" style="flex:2;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:10px;font-weight:700;font-size:1rem;cursor:pointer;">✅ Finalizar (generar listado)</button>
@@ -1253,16 +1254,33 @@ window.addEventListener('error', function(e){
     cerrarModoScan();
     try { _unlockScannerAudio(); } catch (e) {}
     if (modo === 'venta') { try { openVentaScanner(); } catch (e) {} return; }
-    if (modo === 'stock') {
-      window._stockModo = 'reemplazo';
-      try { openStockScanner(); } catch (e) {}
-      return;
-    }
-    if (modo === 'stock-sumar') {
-      window._stockModo = 'sumar';
-      window._stockBaseMap = null;
-      try { stockCargarBase(); } catch (e) {}
-      try { openStockScanner(); } catch (e) {}
+    // v233: Stock y Agregar stock son exclusivos de administracion y piden huella / patron / clave
+    if (modo === 'stock' || modo === 'stock-sumar') {
+      var _etq = (modo === 'stock') ? 'Stock desde cero' : 'Agregar stock';
+      var _det = (modo === 'stock')
+        ? 'Borra la entrega inmediata y arranca de cero. Solo administracion.'
+        : 'Suma lo escaneado al stock actual. Solo administracion.';
+      var _go = function () {
+        if (modo === 'stock') {
+          window._stockModo = 'reemplazo';
+          try { openStockScanner(); } catch (e) {}
+        } else {
+          window._stockModo = 'sumar';
+          window._stockBaseMap = null;
+          try { stockCargarBase(); } catch (e) {}
+          try { openStockScanner(); } catch (e) {}
+        }
+      };
+      var _B = window.BiometricAuth;
+      if (_B && _B._sessionAuthorized && (Date.now() - _B._sessionAuthTime) < 1800000) { _go(); return; }
+      try {
+        showBiometricModalTiered('modo_' + modo, _etq, _det, null, 'modo_' + modo + '_' + Date.now(), function (ok) {
+          if (ok) { try { _B._sessionAuthorized = true; _B._sessionAuthTime = Date.now(); } catch (e) {} _go(); }
+        });
+      } catch (e) {
+        var _clave = prompt('Clave de administracion para ' + _etq + ':');
+        if (_clave === 'monique2026') { _go(); }
+      }
       return;
     }
     // consulta: mirar producto y precio, sin tocar nada
@@ -6709,6 +6727,41 @@ window.addEventListener('error', function(e){
     updateStockCount();
     saveStockCartLocal();
   }
+  // v233: deja TODA la entrega inmediata en cero (pide autorizacion)
+  window.mqPonerStockEnCero = function () {
+    var _ejecutar = function () {
+      if (!confirm('Esto borra TODA la entrega inmediata: todos los productos quedan en 0. Seguir?')) return;
+      fetch(STOCK_API_URL, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+        var cur = (d && d.stock) ? d.stock : {};
+        var mapa = {};
+        Object.keys(cur).forEach(function (k) { if ((parseInt(cur[k], 10) || 0) > 0) mapa[String(k)] = 0; });
+        ['monique_cuotas_available', 'monique_stock', 'monique_stock_map', 'monique_cuotas_stock'].forEach(function (k) {
+          try { localStorage.removeItem(k); } catch (e) {}
+        });
+        var p = (Object.keys(mapa).length)
+          ? fetch(STOCK_API_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stockMap: mapa }) })
+          : Promise.resolve();
+        p.then(function () {
+          try { stockCart = []; } catch (e) {}
+          try { renderStockCart(); updateStockCount(); } catch (e) {}
+          try { if (typeof mqAplicarStockLocal === 'function') mqAplicarStockLocal({}); } catch (e) {}
+          try { refrescar(); } catch (e) {}
+          alert('Listo: la entrega inmediata quedo en cero.');
+        }).catch(function () { alert('No se pudo guardar en el servidor. Proba de nuevo en un minuto.'); });
+      }).catch(function () { alert('No se pudo leer el stock del servidor.'); });
+    };
+    var _B = window.BiometricAuth;
+    if (_B && _B._sessionAuthorized && (Date.now() - _B._sessionAuthTime) < 1800000) { _ejecutar(); return; }
+    try {
+      showBiometricModalTiered('stock_cero', 'Poner stock en cero', 'Borra toda la entrega inmediata. Solo administracion.', null, 'stock_cero_' + Date.now(), function (ok) {
+        if (ok) { try { _B._sessionAuthorized = true; _B._sessionAuthTime = Date.now(); } catch (e) {} _ejecutar(); }
+      });
+    } catch (e) {
+      var _clave = prompt('Clave de administracion para poner el stock en cero:');
+      if (_clave === 'monique2026') { _ejecutar(); }
+    }
+  };
+
 
   async function finalizarStock() {
     if (stockCart.length === 0) {
