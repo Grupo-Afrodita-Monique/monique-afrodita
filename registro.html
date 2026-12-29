@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monique - Quiero ser Consejera</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body { background: #FAEBEB; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+.photo-slot { border: 2px dashed #d1d5db; border-radius: 12px; aspect-ratio: 3/4; display: flex; align-items: center; justify-content: center; cursor: pointer; overflow: hidden; position: relative; background: #fff; transition: all 0.2s; }
+.photo-slot:hover { border-color: #9ca3af; }
+.photo-slot.has-photo { border-style: solid; border-color: #22c55e; }
+.photo-slot.uploading { border-color: #3b82f6; }
+.photo-slot img { width: 100%; height: 100%; object-fit: cover; }
+.photo-slot .placeholder { text-align: center; color: #9ca3af; font-size: 0.8rem; padding: 8px; }
+.photo-slot .placeholder-icon { font-size: 2rem; display: block; margin-bottom: 4px; }
+.photo-slot input { display: none; }
+.photo-slot .check { position: absolute; top: 4px; right: 4px; background: #22c55e; color: white; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; z-index: 10; }
+.photo-slot .spinner { position: absolute; inset: 0; background: rgba(59,130,246,0.3); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; color: #fff; font-weight: bold; z-index: 5; }
+.btn-back { position: fixed; top: 12px; left: 12px; z-index: 100; background: rgba(255,255,255,0.9); border: 1px solid #e5e7eb; border-radius: 20px; padding: 6px 14px; font-size: 0.85rem; color: #374151; cursor: pointer; }
+.section-card { background: white; border-radius: 16px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.section-title { font-weight: 700; color: #374151; font-size: 0.9rem; margin-bottom: 12px; }
+.field-label { font-size: 0.75rem; color: #6b7280; }
+.field-input { width: 100%; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px; font-size: 0.9rem; margin-top: 4px; }
+.field-input:focus { outline: none; border-color: #9ca3af; box-shadow: 0 0 0 2px rgba(156,163,175,0.3); }
+</style>
+</head>
+<body>
+
+
+<div class="max-w-md mx-auto px-4 py-6 pt-16 pb-12">
+  <div class="text-center mb-6">
+    <h1 class="text-2xl font-bold text-gray-800">Quiero ser Consejera</h1>
+    <p class="text-sm text-gray-500 mt-1">Completá el formulario con tus datos y documentacion</p>
+  </div>
+
+  <form id="form-registro" class="space-y-5">
+
+    <div class="section-card">
+      <div class="section-title">Datos Personales</div>
+      <div class="space-y-3">
+        <div>
+          <label class="field-label">Nombre y Apellido *</label>
+          <input type="text" id="nombre" required class="field-input">
+        </div>
+        <div>
+          <label class="field-label">Telefono / Celular *</label>
+          <input type="tel" id="telefono" required placeholder="Ej: 11 2345 6789" class="field-input">
+        </div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title">Foto del DNI</div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="field-label mb-1 block">Frente del DNI *</label>
+          <div class="photo-slot" id="slot-dni-frente" onclick="document.getElementById('dni-frente').click()">
+            <div class="placeholder"><span class="placeholder-icon">📷</span>Tocar para subir</div>
+            <img id="preview-dni-frente" style="display:none;">
+            <input type="file" id="dni-frente" accept="image/*" capture="environment" onchange="handlePhoto(this,'dni-frente')">
+          </div>
+        </div>
+        <div>
+          <label class="field-label mb-1 block">Dorso del DNI *</label>
+          <div class="photo-slot" id="slot-dni-dorso" onclick="document.getElementById('dni-dorso').click()">
+            <div class="placeholder"><span class="placeholder-icon">📷</span>Tocar para subir</div>
+            <img id="preview-dni-dorso" style="display:none;">
+            <input type="file" id="dni-dorso" accept="image/*" capture="environment" onchange="handlePhoto(this,'dni-dorso')">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title">Foto del Servicio (luz, agua, gas)</div>
+      <div class="photo-slot" id="slot-servicio" style="aspect-ratio: 4/3; max-width: 280px; margin: 0 auto;" onclick="document.getElementById('servicio').click()">
+        <div class="placeholder"><span class="placeholder-icon">📷</span>Tocar para subir foto</div>
+        <img id="preview-servicio" style="display:none;">
+        <input type="file" id="servicio" accept="image/*" capture="environment" onchange="handlePhoto(this,'servicio')">
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title">Datos del Garante / Familiar</div>
+      <div class="space-y-3">
+        <div>
+          <label class="field-label">Nombre del Garante</label>
+          <input type="text" id="nombreGarante" class="field-input">
+        </div>
+        <div>
+          <label class="field-label">Telefono de contacto del garante *</label>
+          <input type="tel" id="telefonoContacto" required placeholder="Ej: 11 2345 6789" class="field-input">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3 mt-3">
+        <div>
+          <label class="field-label mb-1 block">DNI Frente del Garante *</label>
+          <div class="photo-slot" id="slot-garante-frente" onclick="document.getElementById('garante-frente').click()">
+            <div class="placeholder"><span class="placeholder-icon">📷</span>Tocar para subir</div>
+            <img id="preview-garante-frente" style="display:none;">
+            <input type="file" id="garante-frente" accept="image/*" capture="environment" onchange="handlePhoto(this,'garante-frente')">
+          </div>
+        </div>
+        <div>
+          <label class="field-label mb-1 block">DNI Dorso del Garante *</label>
+          <div class="photo-slot" id="slot-garante-dorso" onclick="document.getElementById('garante-dorso').click()">
+            <div class="placeholder"><span class="placeholder-icon">📷</span>Tocar para subir</div>
+            <img id="preview-garante-dorso" style="display:none;">
+            <input type="file" id="garante-dorso" accept="image/*" capture="environment" onchange="handlePhoto(this,'garante-dorso')">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" id="btn-submit" class="w-full py-3.5 rounded-xl bg-gray-900 text-white font-bold text-sm hover:bg-gray-800 transition">
+      Finalizar Registro
+    </button>
+
+    <div id="loading-msg" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-4 text-center">
+      <div class="text-sm font-bold text-blue-700">⏳ Procesando registro...</div>
+      <div class="text-xs text-blue-500 mt-1">Por favor esperá un momento</div>
+    </div>
+
+    <div id="success-msg" class="hidden bg-green-50 border border-green-200 rounded-xl p-6 text-center">
+      <div class="text-4xl mb-2">✅</div>
+      <p class="font-bold text-green-700 text-base">Registro completado!</p>
+      <p class="text-xs text-gray-500 mt-2">Tu solicitud fue enviada correctamente. Nos pondremos en contacto con vos pronto.</p>
+      <button onclick="window.parent.postMessage({action:'goto',target:'home'},'*')" class="mt-4 px-6 py-2 rounded-lg bg-gray-900 text-white text-sm font-medium">Volver al inicio</button>
+    </div>
+
+    <div id="error-msg" class="hidden bg-red-50 border border-red-200 rounded-xl p-3 text-center">
+      <p class="text-red-600 text-sm" id="error-text"></p>
+    </div>
+
+  </form>
+</div>
+
+<script>
+const WA_NUMBER = "5491123662860";
+const photoUrls = {};
+
+function handlePhoto(input, name) {
+  const file = input.files[0];
+  if (!file) return;
+  const slot = document.getElementById('slot-' + name);
+  slot.classList.add('uploading');
+  let spinner = document.createElement('div');
+  spinner.className = 'spinner';
+  spinner.textContent = 'Subiendo...';
+  slot.appendChild(spinner);
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      const maxW = 800;
+      let w = img.width, h = img.height;
+      if (w > maxW) { h = h * maxW / w; w = maxW; }
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      canvas.toBlob(function(blob) {
+        uploadPhoto(blob, name, slot, spinner);
+      }, 'image/jpeg', 0.7);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function uploadPhoto(blob, name, slot, spinner) {
+  try {
+    // Convert blob to base64 for postMessage to parent
+    const reader = new FileReader();
+    reader.onload = function() {
+      // Send to parent window which has a real origin (https://indumentariapg.surge.sh)
+      window.parent.postMessage({
+        action: 'upload-photo',
+        name: name,
+        dataUrl: reader.result
+      }, '*');
+    };
+    reader.onerror = function() {
+      throw new Error('Failed to read file');
+    };
+    reader.readAsDataURL(blob);
+  } catch (err) {
+    console.error('Upload error for', name, err);
+    slot.classList.remove('uploading');
+    if (spinner) spinner.remove();
+    slot.querySelector('.placeholder').innerHTML = '<span class="placeholder-icon">⚠️</span>Error. Tocar para reintentar';
+  }
+}
+
+// Listen for upload results from parent
+window.addEventListener('message', function(e) {
+  if (!e.data || !e.data.action) return;
+  if (e.data.action === 'upload-result') {
+    const name = e.data.name;
+    const slot = document.getElementById('slot-' + name);
+    if (!slot) return;
+    
+    if (e.data.success && e.data.url) {
+      photoUrls[name] = e.data.url;
+      const preview = document.getElementById('preview-' + name);
+      preview.src = e.data.url;
+      preview.style.display = 'block';
+      slot.querySelector('.placeholder').style.display = 'none';
+      slot.classList.remove('uploading');
+      slot.classList.add('has-photo');
+      const spinner = slot.querySelector('.spinner');
+      if (spinner) spinner.remove();
+      let check = slot.querySelector('.check');
+      if (!check) {
+        check = document.createElement('div');
+        check.className = 'check';
+        check.textContent = '✓';
+        slot.appendChild(check);
+      }
+    } else {
+      slot.classList.remove('uploading');
+      const spinner = slot.querySelector('.spinner');
+      if (spinner) spinner.remove();
+      slot.querySelector('.placeholder').innerHTML = '<span class="placeholder-icon">⚠️</span>Error. Tocar para reintentar';
+    }
+  }
+});
+
+document.getElementById('form-registro').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const errorMsg = document.getElementById('error-msg');
+  const errorText = document.getElementById('error-text');
+  const loadingMsg = document.getElementById('loading-msg');
+  errorMsg.classList.add('hidden');
+  loadingMsg.classList.add('hidden');
+
+  const requiredPhotos = ['dni-frente','dni-dorso','servicio','garante-frente','garante-dorso'];
+  const missing = requiredPhotos.filter(p => !photoUrls[p]);
+  if (missing.length > 0) {
+    errorText.textContent = 'Falta subir ' + missing.length + ' foto(s). Subí todas las fotos antes de finalizar.';
+    errorMsg.classList.remove('hidden');
+    return;
+  }
+
+  const nombre = document.getElementById('nombre').value;
+  const telefono = document.getElementById('telefono').value;
+  const telefonoContacto = document.getElementById('telefonoContacto').value;
+  const nombreGarante = document.getElementById('nombreGarante').value;
+
+  const btn = document.getElementById('btn-submit');
+  btn.style.display = 'none';
+  loadingMsg.classList.remove('hidden');
+
+  let msg = '*NUEVA SOLICITUD DE CONSEJERA*\n\n';
+  msg += '*Nombre:* ' + nombre + '\n';
+  msg += '*Telefono:* ' + telefono + '\n';
+  msg += '*Garante:* ' + (nombreGarante || 'No especificado') + '\n';
+  msg += '*Telefono del garante:* ' + telefonoContacto + '\n\n';
+  msg += '*FOTOS (tocá cada link para ver):*\n\n';
+  msg += '📷 DNI Frente:\n' + photoUrls['dni-frente'] + '\n\n';
+  msg += '📷 DNI Dorso:\n' + photoUrls['dni-dorso'] + '\n\n';
+  msg += '📷 Servicio:\n' + photoUrls['servicio'] + '\n\n';
+  msg += '📷 DNI Garante Frente:\n' + photoUrls['garante-frente'] + '\n\n';
+  msg += '📷 DNI Garante Dorso:\n' + photoUrls['garante-dorso'];
+
+  const waUrl = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(msg);
+
+  loadingMsg.classList.add('hidden');
+  document.getElementById('success-msg').classList.remove('hidden');
+
+  window.open(waUrl, '_blank');
+});
+</script>
+<script>try{var _n="registro";var _b=function(){try{parent.postMessage({action:"mq-alive",name:_n},"*");}catch(e){}};_b();setInterval(_b,2500);document.addEventListener("visibilitychange",_b);}catch(e){}</script></body>
+</html>

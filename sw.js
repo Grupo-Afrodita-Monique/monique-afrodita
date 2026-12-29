@@ -1,11 +1,12 @@
-// SW v85 - Red-segura: nunca causa bucles de recarga.
+// SW v231 - Red-segura: nunca causa bucles de recarga.
 // Estrategia: network-first para todo; cache solo como respaldo offline.
-var CACHE = 'monique-v119';
+var CACHE = 'monique-v231';
 self.addEventListener('install', function(e) {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function(c) {
-    // Rutas RELATIVAS: GitHub Pages sirve el sitio bajo /monique-afrodita/
-    return c.addAll(['./', './manifest.json', './icon-192.png', './icon-512.png', './tailwind.js', './logo-home.jpg', './bienvenida.jpg']).catch(function(){});
+    // v231: se precarga solo lo minimo. Antes bajaba el index completo, tailwind,
+    // el logo y la bienvenida en cada instalacion (mas de 800 KB sin necesidad).
+    return c.addAll(['./manifest.json', './icon-192.png']).catch(function(){});
   }));
 });
 self.addEventListener('activate', function(e) {
@@ -18,7 +19,6 @@ self.addEventListener('fetch', function(e) {
   if (e.request.method !== 'GET') return;
   var url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
-  // Solo manejar requests dentro del scope del sitio (evita tocar otros paths del dominio)
   if (url.pathname.indexOf(self.registration.scope.replace(self.location.origin, '')) !== 0) return;
   e.respondWith(
     fetch(e.request).then(function(resp) {
@@ -30,7 +30,6 @@ self.addEventListener('fetch', function(e) {
     }).catch(function() {
       return caches.match(e.request).then(function(hit) {
         if (hit) return hit;
-        // Navegación offline sin cache: devolver el index cacheado
         if (e.request.mode === 'navigate') return caches.match('./');
         return Response.error();
       });

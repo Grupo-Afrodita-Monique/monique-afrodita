@@ -1,0 +1,1700 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monique - Panel de Administracion</title>
+<script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100%; background: #f3f4f6; color: #1f2937; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 16px 12px 60px; }
+  header.top { background: #ffffff; border-bottom: 4px solid #374151; border-radius: 10px 10px 0 0; padding: 16px 20px; text-align: center; position: relative; }
+  header.top h1 { margin: 0; font-size: 20px; font-weight: 700; color: #111827; }
+  header.top p { margin: 4px 0 0; font-size: 13px; color: #6b7280; }
+  .tab-bar { display: flex; gap: 0; border-bottom: 3px solid #374151; margin-bottom: 16px; overflow-x: auto; }
+  .tab-btn { padding: 12px 18px; border: none; font-weight: 700; font-size: 0.9rem; cursor: pointer; border-radius: 10px 10px 0 0; white-space: nowrap; transition: all .15s; }
+  .tab-btn.active { background: #1f2937; color: #fff; }
+  .tab-btn:not(.active) { background: #e5e7eb; color: #374151; }
+  .tab-btn:not(.active):hover { background: #d1d5db; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .section-card { background: #fff; border-radius: 10px; padding: 18px; box-shadow: 0 2px 6px rgba(0,0,0,.04); margin-bottom: 16px; }
+  .section-card h2 { font-size: 1rem; font-weight: 700; margin: 0 0 12px; color: #111827; }
+  .section-card h3 { font-size: 0.9rem; font-weight: 600; margin: 0 0 8px; color: #374151; }
+  input, select, textarea { border: 1px solid #d1d5db; border-radius: 8px; padding: 9px 12px; font-size: 14px; outline: none; background: #fff; color: #1f2937; width: 100%; }
+  input:focus, select:focus, textarea:focus { border-color: #6b7280; box-shadow: 0 0 0 2px rgba(107,114,128,.15); }
+  label { font-size: 0.82rem; font-weight: 600; color: #374151; display: block; margin-bottom: 4px; }
+  .form-row { display: flex; gap: 10px; margin-bottom: 10px; }
+  .form-row > div { flex: 1; }
+  .btn { border: none; border-radius: 8px; padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all .15s; }
+  .btn-primary { background: #1f2937; color: #fff; }
+  .btn-primary:hover { background: #8c0460; }
+  .btn-secondary { background: #e5e7eb; color: #1f2937; }
+  .btn-secondary:hover { background: #d1d5db; }
+  .btn-green { background: #059669; color: #fff; }
+  .btn-green:hover { background: #047857; }
+  .btn-red { background: #dc2626; color: #fff; }
+  .btn-red:hover { background: #b91c1c; }
+  .btn-warn { background: #d97706; color: #fff; }
+  .btn-warn:hover { background: #b45309; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.04); }
+  thead th { background: #f9fafb; color: #6b7280; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; text-align: left; padding: 10px 12px; border-bottom: 1px solid #e5e7eb; }
+  tbody td { padding: 11px 12px; border-bottom: 1px solid #f1f2f4; font-size: 13px; vertical-align: top; }
+  tbody tr:hover { background: #fafafa; }
+  tbody tr:last-child td { border-bottom: none; }
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .badge.aldia { background: #d1fae5; color: #065f46; }
+  .badge.vencido, .badge.atrasado { background: #fee2e2; color: #991b1b; }
+.badbadge.enproceso, .badge.enproceso { background: #d1fae5; color: #065f46; }
+  .badge.pagado { background: #dbeafe; color: #1e40af; }
+  .badge.pendiente { background: #fef3c7; color: #92400e; }
+  .badge.cliente { background: #e5e7eb; color: #374151; }
+  .badge.consejera { background: #d1d5db; color: #1f2937; }
+  select.estado-select { border: 1px solid #d1d5db; border-radius: 6px; padding: 5px 8px; font-size: 12px; font-weight: 600; }
+  select.estado-select.Nuevo { color: #92400e; background: #fef3c7; border-color: #fde68a; }
+  select.estado-select.Confirmado { color: #1e40af; background: #dbeafe; border-color: #bfdbfe; }
+  select.estado-select.Entregado { color: #065f46; background: #d1fae5; border-color: #a7f3d0; }
+  select.estado-select.Cancelado { color: #991b1b; background: #fee2e2; border-color: #fecaca; }
+  .items-toggle { color: #2563eb; font-size: 12px; cursor: pointer; text-decoration: underline; }
+  .items-detail { display: none; margin-top: 6px; font-size: 12px; color: #4b5563; }
+  .items-detail.open { display: block; }
+  .items-detail div { padding: 2px 0; }
+  .empty, .loading { text-align: center; padding: 40px; color: #9ca3af; font-size: 14px; }
+  .money { font-weight: 600; white-space: nowrap; }
+  .nombre { font-weight: 600; color: #111827; }
+  .small-muted { font-size: 11px; color: #9ca3af; }
+  .tachado { text-decoration: line-through; color: #9ca3af; }
+  .stats { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .stat-card { background: #fff; border-radius: 10px; padding: 14px 18px; flex: 1; min-width: 130px; box-shadow: 0 2px 6px rgba(0,0,0,.04); text-align: center; }
+  .stat-card .num { font-size: 22px; font-weight: 700; color: #111827; }
+  .stat-card .lbl { font-size: 12px; color: #6b7280; margin-top: 2px; }
+  .toolbar { background: #fff; border-radius: 10px; padding: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.04); margin-bottom: 16px; }
+  .toolbar select, .toolbar input { border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font-size: 13px; background: #f9fafb; }
+  .toolbar input[type="text"] { flex: 1; min-width: 140px; }
+  .code-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: #f9fafb; border-radius: 8px; margin-bottom: 6px; font-size: 14px; }
+  .code-row .info { flex: 1; }
+  .code-row .info b { color: #111827; }
+  .code-row .info span { color: #9ca3af; font-size: 12px; margin-left: 8px; }
+  .code-row .actions { display: flex; gap: 6px; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 999; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal-overlay.show { display: flex; }
+  .modal-box { background: #fff; border-radius: 12px; padding: 24px; max-width: 500px; width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 40px rgba(0,0,0,.2); }
+  .modal-box h3 { margin: 0 0 8px; font-size: 1.1rem; }
+  .modal-box p { margin: 0 0 16px; font-size: 0.85rem; color: #6b7280; }
+  .modal-close { float: right; cursor: pointer; font-size: 22px; color: #9ca3af; border: none; background: none; }
+  .msg-ok { color: #059669; font-size: 12px; margin-top: 8px; display: none; }
+  .msg-err { color: #dc2626; font-size: 12px; margin-top: 8px; display: none; }
+  .deudor-card { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.04); margin-bottom: 10px; border-left: 4px solid #e5e7eb; }
+  .deudor-card.aldia { border-left-color: #059669; }
+  .deudor-card.vencido, .deudor-card.atrasado { border-left-color: #dc2626; }
+.deudor-card.enproceso { border-left-color: #16a34a; }
+  .deudor-card.pagado { border-left-color: #3b82f6; }
+  .deudor-card.pendiente { border-left-color: #d97706; }
+  .deudor-card .deudor-top { display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px; }
+  .deudor-card .deudor-name { font-weight: 700; font-size: 15px; color: #111827; }
+  .deudor-card .deudor-info { font-size: 12px; color: #6b7280; margin-top: 2px; }
+  .deudor-card .deudor-amounts { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; }
+  .deudor-card .deudor-amounts div span { display: block; font-size: 11px; color: #9ca3af; }
+  .deudor-card .deudor-amounts div b { font-size: 15px; }
+  .deudor-card .deudor-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Panel de Administracion</h1>
+    <p>Grupo Afrodita - Monique</p>
+  </header>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('general', this)">General</button>
+    <button class="tab-btn" onclick="switchTab('cuotas', this)">Cuotas</button>
+    <button class="tab-btn" onclick="switchTab('consejera', this)">Consejera</button>
+    <button class="tab-btn" onclick="switchTab('deudores', this)">Deudores</button>
+    <button class="tab-btn" onclick="switchTab('pedidos', this)">Pedidos</button>
+    <button class="tab-btn" style="background:#C20070;color:#fff;" onclick="abrirPedidosCatalogo()">Pedidos catálogo</button>
+    <button class="tab-btn" onclick="switchTab('accesos', this)">Accesos</button>
+    <button class="tab-btn" onclick="switchTab('biometria', this)">🔐 Biometría</button>
+  </div>
+
+  <div id="tab-general" class="tab-content active">
+    <div class="section-card" style="border:2px solid #059669;">
+      <h2>📸 Sincronizar Fotos al Backend</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Sube todas las fotos cargadas en este teléfono al servidor (backend). Una vez sincronizadas, se verán en todos los dispositivos y dominios.</p>
+      <div id="sync-status" style="font-size:0.82rem;color:#374151;margin-bottom:10px;min-height:20px;"></div>
+      <div id="sync-progress-bar" style="display:none;background:#e5e7eb;border-radius:8px;height:24px;overflow:hidden;margin-bottom:10px;">
+        <div id="sync-progress-fill" style="background:#059669;height:100%;width:0%;transition:width .3s;"></div>
+      </div>
+      <div id="sync-progress-text" style="font-size:0.75rem;color:#6b7280;margin-bottom:10px;"></div>
+      <button id="sync-images-btn" class="btn btn-green" style="width:100%;">Subir Fotos al Backend</button>
+    </div>
+
+    <div class="section-card">
+      <h2>Chequeo de Ventas</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Consulta al toque qué se vendió ayer y qué productos disponibles bajaron sin venta registrada. Solo informa: no cambia nada.</p>
+      <button id="chequeo-ventas-btn" class="btn btn-blue" style="width:100%;" onclick="runChequeoVentas()">🔍 Chequear ahora</button>
+      <div id="chequeo-status" style="font-size:0.82rem;color:#374151;margin-top:10px;min-height:20px;"></div>
+    </div>
+
+    <div class="section-card">
+      <h2>Chequeo por Escaneo</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Escaneá los productos que tenés en la mano y decí cuántas unidades hay de cada uno. Al terminar, comparo con el stock del sistema y te digo qué falta (posible venta sin registrar) y qué sobra.</p>
+      <button id="chequeo-scan-start" class="btn btn-green" style="width:100%;" onclick="startChequeoScan()">📷 Empezar a escanear</button>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <input id="chequeo-manual-code" placeholder="Código manual (sin cámara)" style="flex:1;padding:10px;border:1px solid #d1d5db;border-radius:10px;font-size:0.9rem;" />
+        <button class="btn btn-blue" style="white-space:nowrap;" onclick="addManualChequeo()">Agregar a mano</button>
+      </div>
+      <div id="chequeo-scan-list" style="margin-top:10px;"></div>
+      <button id="chequeo-scan-finish" class="btn btn-blue" style="width:100%;margin-top:10px;display:none;" onclick="finishChequeoScan()">✅ Terminar chequeo y comparar</button>
+      <div id="chequeo-scan-status" style="font-size:0.82rem;color:#374151;margin-top:10px;min-height:20px;"></div>
+      <div id="chequeo-scan-result"></div>
+    </div>
+
+    <div class="section-card">
+      <h2>Cargar PDF de Productos</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Carga el PDF de la campana para actualizar el catalogo, buscador y cuotas.</p>
+      <button class="btn btn-primary" onclick="openPDFUpload()">Cargar PDF</button>
+    </div>
+    <div class="section-card">
+      <h2>Editar Fotos de Productos</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Cambia la imagen de cualquier producto por codigo.</p>
+      <button class="btn btn-primary" onclick="openPhotoEditor()">Ir a editor de fotos</button>
+    </div>
+    <div class="section-card">
+      <h2>Control de Stock</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Escaneá productos para ver o ajustar el stock disponible.</p>
+      <button class="btn btn-primary" onclick="openStockControlFromAdmin()">Abrir control de stock</button>
+    </div>
+    <div class="section-card">
+      <h2>Link de Contacto</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Link de WhatsApp que se abre al tocar "Quiero ser Consejera".</p>
+      <div class="form-row" style="align-items:flex-end;">
+        <div><label>Link de WhatsApp</label><input id="contact-link-input" placeholder="https://wa.me/549..."></div>
+        <button class="btn btn-primary" style="margin-bottom:0;" onclick="saveContactLink()">Guardar</button>
+      </div>
+      <p id="contact-save-msg" class="msg-ok">Guardado</p>
+    </div>
+    <div class="section-card">
+      <h2>Fecha de Cierre de Pedidos</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Fecha limite para que las consejeras carguen sus pedidos. El corte es a las 12:00 hs de ese dia.</p>
+      <button class="btn btn-warn" onclick="openFechaCierre()">Configurar fecha de cierre</button>
+    </div>
+    
+  </div>
+
+  <div id="tab-consejera" class="tab-content">
+    <div class="section-card">
+      <h2>Codigos de Consejera</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Gestiona los codigos de acceso de las consejeras.</p>
+      <div class="form-row">
+        <div style="max-width:120px;"><label>Codigo</label><input id="new-code-value" placeholder="Ej: 123456"></div>
+        <div><label>Nombre (opcional)</label><input id="new-code-name" placeholder="Ej: Maria Garcia"></div>
+      </div>
+      <div class="form-row">
+        <div><label>Telefono</label><input id="new-code-telefono" placeholder="Ej: 11 2345 6789"></div>
+        <div><label>Telefono de contacto</label><input id="new-code-telefono-contacto" placeholder="Ej: 11 9876 5432"></div>
+        <div style="max-width:160px;"><label>Fecha de ingreso</label><input type="date" id="new-code-fecha-ingreso"></div>
+      </div>
+      <button class="btn btn-primary" onclick="addConsejeraCode()">Agregar consejera</button>
+      <div id="codes-list" style="margin-top:14px;max-height:300px;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <div id="tab-cuotas" class="tab-content">
+    <div class="section-card">
+      <h2>Ventas y Estadisticas</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Ver historial de ventas, eliminar ventas y consultar caja.</p>
+      <button class="btn btn-primary" onclick="openVentasPanel()">Ver Ventas y Estadisticas</button>
+    </div>
+    <div class="section-card">
+      <h2>Gestionar Catalogo de Cuotas</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Administra productos disponibles para entrega inmediata y configura cuotas.</p>
+      <button class="btn btn-primary" onclick="openCuotasAdmin()">Ir a gestion de cuotas</button>
+    </div>
+    <div class="section-card">
+      <h2>Agregar Producto para Entrega Inmediata</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Suma un producto que no esta en la lista para venta con entrega inmediata.</p>
+      <button class="btn btn-primary" onclick="openCuotasAdmin()">Agregar producto</button>
+    </div>
+  </div>
+
+
+
+  <div id="tab-deudores" class="tab-content">
+    <div class="section-card">
+      <h2>💰 Registrar Pago</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Carga un pago para cualquier deudor y se actualiza el saldo automaticamente.</p>
+      <div class="form-row">
+        <div><label>Seleccionar deudor</label><select id="pago-rapido-deudor" onchange="actualizarInfoPagoRapido()"><option value="">-- Elegir --</option></select></div>
+      </div>
+      <div id="pago-rapido-info" style="display:none;margin-bottom:12px;padding:10px;background:#f9fafb;border-radius:8px;font-size:0.85rem;"></div>
+      <div class="form-row" style="align-items:flex-end;">
+        <div><label>Monto del pago</label><input type="number" id="pago-rapido-monto" placeholder="0" min="0" style="max-width:200px;"></div>
+        <button class="btn btn-green" style="margin-bottom:0;" onclick="registrarPagoRapido()">Registrar pago</button>
+      </div>
+      <div id="pago-rapido-historial" style="margin-top:14px;"></div>
+    </div>
+    <div class="section-card">
+      <h2>Control de Deudores</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Lleva el control de las personas que compraron en cuotas.</p>
+      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="showDeudorForm()">Nuevo deudor</button>
+        <button class="btn btn-secondary" onclick="loadDeudores()">Actualizar lista</button> <button class="btn btn-secondary" onclick="limpiarDuplicados()" style="margin-left:4px;">Limpiar dup.</button> <span style="font-size:0.7rem;color:#9ca3af;vertical-align:middle;">v18b</span>
+        <input id="deudor-search" type="text" placeholder="Buscar por nombre..." style="flex:1;min-width:160px;" oninput="renderDeudores()">
+      </div>
+      <div class="stats" id="deudores-stats"></div>
+      <div id="deudores-list"></div>
+    </div>
+  </div>
+
+  <div id="tab-pedidos" class="tab-content">
+    <div style="display:flex;gap:0;border-bottom:2px solid #e5e7eb;margin-bottom:16px;">
+      <button id="ped-tab-clientes" onclick="switchPedTab('clientes')" style="padding:10px 20px;border:none;background:#6366f1;color:#fff;font-weight:700;font-size:0.9rem;cursor:pointer;border-radius:8px 8px 0 0;">Pedidos Clientes</button>
+      <button id="ped-tab-consejeras" onclick="switchPedTab('consejeras')" style="padding:10px 20px;border:none;background:#e5e7eb;color:#374151;font-weight:600;font-size:0.9rem;cursor:pointer;border-radius:8px 8px 0 0;margin-left:4px;">Pedidos Consejeras</button>
+    </div>
+    <div id="ped-clientes">
+      <div class="toolbar">
+        <select id="f-estado"><option value="">Todos los estados</option><option value="Nuevo">Nuevo</option><option value="Confirmado">Confirmado</option><option value="Entregado">Entregado</option><option value="Pagado">Pagado</option><option value="Cancelado">Cancelado</option></select>
+        <select id="f-campana"><option value="">Todas las campanas</option></select>
+        <input id="f-buscar" type="text" placeholder="Buscar por nombre, numero...">
+        <button class="btn btn-secondary" onclick="loadPedidos()">Actualizar</button>
+        <button class="btn btn-green" id="btn-excel">Excel</button>
+      </div>
+      <div class="stats" id="stats"></div>
+      <table>
+        <thead><tr><th>Fecha</th><th>Tipo</th><th>Nombre</th><th>Items</th><th>Total</th><th>Sena / Saldo</th><th>Estado</th></tr></thead>
+        <tbody id="tbody"><tr><td colspan="7" class="loading">Cargando pedidos...</td></tr></tbody>
+      </table>
+    </div>
+    <div id="ped-consejeras" style="display:none;">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
+        <button onclick="loadPedidosConsejeras()" class="btn btn-primary">Actualizar</button>
+        <span id="consejeras-count" style="font-size:0.85rem;color:#6b7280;"></span>
+      </div>
+      <div class="stats" id="stats-consejeras"></div>
+      <table>
+        <thead><tr><th>N Pedido</th><th>Fecha</th><th>Consejera</th><th>Codigo</th><th>Productos</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody id="tbody-consejeras"><tr><td colspan="8" class="loading">Clic en Actualizar para cargar...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div id="tab-accesos" class="tab-content">
+    <div class="section-card">
+      <h2>Control de Accesos y Pedidos</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Quien entro a la app, logins de consejeras y desde cual de las direcciones se cargo cada pedido.</p>
+      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="loadAccesos()">Actualizar</button>
+        <select id="acc-filtro" onchange="renderAccesos()" style="padding:8px;border:1px solid #d1d5db;border-radius:8px;font-size:0.85rem;">
+          <option value="">Todos los eventos</option>
+          <option value="visita">Visitas</option>
+          <option value="login">Logins</option>
+          <option value="pedido">Pedidos de consejera</option>
+          <option value="pedido-cliente">Pedidos de clienta</option>
+        </select>
+      </div>
+      <div class="stats" id="acc-stats"><span style="font-size:0.85rem;color:#6b7280;">Toca Actualizar para ver la actividad.</span></div>
+      <div id="acc-list" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <div id="tab-biometria" class="tab-content">
+    <div class="section-card">
+      <h2>🔐 Biometría y Auditoría</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Configura la autenticación biométrica para operaciones sensibles y revisa el registro de auditoría.</p>
+      <button class="btn btn-primary" onclick="window.parent.postMessage({action:'open-biometric-config'},'*')">Configurar Biometría</button>
+    </div>
+    <div class="section-card">
+      <h2>➕ Agregar Producto</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Agrega un producto personalizado al catálogo.</p>
+      <button class="btn btn-primary" onclick="window.parent.postMessage({action:'add-custom-product'},'*')">Agregar producto</button>
+    </div>
+    <div class="section-card">
+      <h2>🔑 Códigos de Consejera</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Gestiona los códigos de las consejeras.</p>
+      <button class="btn btn-primary" onclick="window.parent.postMessage({action:'open-admin-codes'},'*')">Ver códigos</button>
+    </div>
+    <div class="section-card">
+      <h2>📋 Historial de Ventas</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Revisá el historial de ventas y la caja.</p>
+      <button class="btn btn-primary" onclick="window.parent.postMessage({action:'open-ventas-admin'},'*')">Ver historial</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="modal-overlay" id="deudor-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeDeudorModal()">&times;</button>
+    <h3 id="deudor-modal-title">Nuevo deudor</h3>
+    <p>Registra a la persona que compro en cuotas.</p>
+    <input type="hidden" id="deudor-id">
+    <div class="form-row"><div style="max-width:140px;"><label>Codigo (auto)</label><input id="deudor-codigo" placeholder="Auto" readonly style="background:#f3f4f6;color:#6b7280;"></div><div><label>Nombre y apellido *</label><input id="deudor-nombre" placeholder="Ej: Ana Lopez"></div></div>
+    <div class="form-row"><div><label>Telefono</label><input id="deudor-telefono" placeholder="Ej: 11 2345 6789"></div><div><label>Telefono de contacto</label><input id="deudor-telefono-contacto" placeholder="Ej: 11 9876 5432"></div></div>
+    <div class="form-row"><div><label>Fecha de ingreso</label><input type="date" id="deudor-fecha-ingreso"></div><div><label>Fecha de otorgamiento</label><input type="date" id="deudor-fecha-otorgado"></div><div><label>Vencimiento / pago</label><input type="date" id="deudor-fecha-vencimiento"></div></div>
+    <div class="form-row"><div><label>Monto total</label><input type="number" id="deudor-monto-total" placeholder="0" min="0"></div><div><label>Ya pagado</label><input type="number" id="deudor-monto-pagado" placeholder="0" min="0"></div></div>
+    <div><label>Productos / Detalle</label><textarea id="deudor-productos" rows="2" placeholder="Ej: 2x Crema facial, 1x Perfume..."></textarea></div>
+    <div style="margin-top:10px;"><label>Comentarios</label><textarea id="deudor-comentarios" rows="2" placeholder="Notas adicionales..."></textarea></div>
+    <div style="display:flex;gap:8px;margin-top:16px;"><button class="btn btn-primary" onclick="saveDeudor()">Guardar</button><button class="btn btn-secondary" onclick="closeDeudorModal()">Cancelar</button></div>
+    <p id="deudor-msg-ok" class="msg-ok">Guardado correctamente</p>
+    <p id="deudor-msg-err" class="msg-err">Error al guardar</p>
+  </div>
+</div>
+
+<div class="modal-overlay" id="pago-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closePagoModal()">&times;</button>
+    <h3>Registrar pago</h3>
+    <p id="pago-deudor-nombre" style="font-weight:600;color:#111827;"></p>
+    <p id="pago-saldo-actual" style="font-size:0.85rem;"></p>
+    <input type="hidden" id="pago-deudor-id">
+    <div><label>Monto del pago</label><input type="number" id="pago-monto" placeholder="0" min="0"></div>
+    <div style="display:flex;gap:8px;margin-top:16px;"><button class="btn btn-green" onclick="registrarPago()">Confirmar pago</button><button class="btn btn-secondary" onclick="closePagoModal()">Cancelar</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="fecha-cierre-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="document.getElementById('fecha-cierre-modal').classList.remove('show')">&times;</button>
+    <h3>Fecha de cierre de pedidos</h3>
+    <p>Define la fecha limite para que las consejeras carguen sus pedidos. Se puede pedir hasta las 12:00 hs de ese dia.</p>
+    <input type="date" id="fecha-cierre-input" style="margin-bottom:8px;">
+    <input type="text" id="fecha-cierre-nota" placeholder="Nota (ej: Campana Agosto)" style="margin-bottom:8px;">
+    <p id="fecha-cierre-estado" style="font-size:0.82rem;color:#6b7280;margin-bottom:12px;"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-primary" id="fecha-cierre-guardar">Guardar</button><button class="btn btn-secondary" id="fecha-cierre-cancelar">Cancelar</button><button class="btn btn-red" id="fecha-cierre-quitar">Quitar fecha</button></div>
+  </div>
+</div>
+
+<script>
+const LIST_URL = 'https://solene-956d9b5b.base44.app/functions/listarPedidos';
+const UPDATE_URL = 'https://solene-956d9b5b.base44.app/functions/actualizarPedido';
+const DELETE_URL = 'https://solene-956d9b5b.base44.app/functions/eliminarPedido';
+const FUNC_URL = 'https://solene-3c64045a.base44.app/functions/gestionConsejera';
+const CONSEJERAS_API = 'https://lumi-1ad46b59.base44.app/functions/gestionConsejeras';
+const DEUDORES_API = 'https://solene-3c64045a.base44.app/functions/gestionDeudores';
+const DEFAULT_CODES = [{ codigo: "1173733800", nombre: "Paola Galeano", active: true }];
+const DEFAULT_CONTACT_LINK = "https://wa.me/5491123662860";
+
+const _esCodigoInterno = cod => { const k = String(cod || '').toUpperCase(); return k.indexOf('WASENT-') === 0 || k.indexOf('ENTREGADO-') === 0; };
+let consejeraCodes = DEFAULT_CODES.slice();
+let contactLink = DEFAULT_CONTACT_LINK;
+let deudores = [];
+function validarPinDeudor() {
+    return new Promise(function(resolve) {
+      var reqId = 'pin_' + Date.now() + '_' + Math.random().toString(36).substr(2,6);
+      window.parent.postMessage({ action: 'biometric-auth-request', opType: 'deudor_operacion', opLabel: 'Autorizar operación de deudor', opDetails: 'Confirmar operación sensible en Deudores.', requestId: reqId }, '*');
+      var handler = function(e) {
+        if (e.data && e.data.action === 'biometric-auth-response' && e.data.requestId === reqId) {
+          window.removeEventListener('message', handler);
+          resolve(e.data.authorized === true);
+        }
+      };
+      window.addEventListener('message', handler);
+      setTimeout(function() { window.removeEventListener('message', handler); resolve(false); }, 65000);
+    });
+  }
+let pedidos = [];
+// Pedidos de catalogo ya pagados: viven en la app de ventas y se muestran aca como Pagados
+const CATALOGO_VENTAS_API = 'https://elio-7bf23562.base44.app/functions/gestionVentas';
+let pedidosCatalogoPagados = [];
+
+function _esCatalogoPagado(s) {
+  var t = Number(s.total) || 0;
+  var a = Number(s.montoPagado) || 0;
+  var saldo = Math.max(0, t - a);
+  if (String(s.estado || '').toLowerCase() === 'pagado') return true;
+  return a > 0 && saldo <= 0;
+}
+
+async function loadPedidosCatalogoPagados() {
+  try {
+    var res = await fetch(CATALOGO_VENTAS_API, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'getSales' })
+    });
+    var data = await res.json();
+    var sales = (data && (data.sales || data.ventas)) || [];
+    pedidosCatalogoPagados = sales
+      .filter(function(s) { return String(s.tipo || '').toLowerCase() === 'catalogo'; })
+      .filter(_esCatalogoPagado)
+      .map(function(s) {
+        var items = [];
+        try { items = JSON.parse(s.items || '[]'); } catch(e) {}
+        if (!Array.isArray(items)) items = [];
+        var total = Number(s.total) || 0;
+        var abonado = Number(s.montoPagado) || 0;
+        return {
+          id: 'cat-' + (s.id_venta || s.id),
+          _cat: true,
+          nombre: s.cliente || 'Sin cliente',
+          tipo: 'cliente',
+          total: total,
+          deposito: abonado,
+          saldo: Math.max(0, total - abonado),
+          estado: 'Pagado',
+          created_date: s.fecha || '',
+          campaign: '',
+          items: items.map(function(i) {
+            var cant = Number(i.cantidad) || 1;
+            var precio = Number(i.price) || 0;
+            return { cod: i.code || i.cod || '', descripcion: i.name || i.descripcion || '', cantidad: cant, subtotal: precio * cant };
+          })
+        };
+      });
+  } catch(e) { pedidosCatalogoPagados = []; }
+}
+
+// Pedidos recuperados (no eliminables)
+const RECOVERED_PEDIDOS = [
+  {
+    id: 'recovered-001',
+    created_date: '2026-08-06T00:00:00.000Z',
+    tipo: 'consejera',
+    nombre: 'Enzo Verdulería',
+    numero_consejera: '1173733800',
+    items: [
+      {cod: '1109', descripcion: 'GEL GLITTER PLATA + GEL GLITTER ROSA', cantidad: 1, precio: 9500, subtotal: 9500},
+      {cod: '1171', descripcion: 'PERF. PINKY 50ml', cantidad: 1, precio: 13300, subtotal: 13300}
+    ],
+    total: 22800,
+    deposito: 11400,
+    saldo: 11400,
+    estado: 'Entregado',
+    campaign: '07-JULIO-2026',
+    metodo_pago: 'transferencia',
+    mensaje_whatsapp: 'Hola! Soy Paola de Monique le hago llegar el resumen de su pedido',
+    _recovered: true
+  },
+  {
+    id: 'recovered-002',
+    created_date: '2026-07-30T00:00:00.000Z',
+    tipo: 'consejera',
+    nombre: 'Nadia Iglesia',
+    numero_consejera: '1173733800',
+    items: [
+      {cod: '1417', descripcion: 'CORREC.DE IMPERFECT. C/ACIDO FERULICO T1 8g', cantidad: 1, precio: 12300, subtotal: 12300}
+    ],
+    total: 12300,
+    deposito: 6000,
+    saldo: 6300,
+    estado: 'Nuevo',
+    campaign: '08-AGOSTO-2026',
+    metodo_pago: 'cuotas',
+    _recovered: true
+  },
+  {
+    id: 'recovered-003',
+    created_date: '2026-07-06T00:00:00.000Z',
+    tipo: 'cliente',
+    nombre: 'Patricia Panaderia',
+    numero_consejera: '',
+    items: [
+      {cod: '1463', descripcion: 'ALINA FOR HER 50ml', cantidad: 1, precio: 24500, subtotal: 24500}
+    ],
+    total: 24500,
+    deposito: 15000,
+    saldo: 9500,
+    estado: 'Confirmado',
+    campaign: '07-JULIO-2026',
+    metodo_pago: 'sena',
+    _recovered: true
+  }
+];
+let pedidosConsejeras = [];
+
+function openVentasPanel() {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ action: 'venta' }, '*');
+  }
+}
+
+function abrirPedidosCatalogo(){
+  try { window.parent.postMessage({ action: 'goto', target: 'pedidos' }, '*'); } catch(e) {}
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  var tabEl = document.getElementById('tab-' + tab);
+  if (tabEl) tabEl.classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (tab === 'cuotas') loadDeudores();
+  if (tab === 'deudores') { loadDeudores().then(function() { syncDeudoresFromPedidos(); }); }
+  if (tab === 'pedidos') loadPedidos();
+  if (tab === 'accesos') loadAccesos();
+}
+
+function switchPedTab(tab) {
+  if (tab === 'clientes') {
+    document.getElementById('ped-clientes').style.display = 'block';
+    document.getElementById('ped-consejeras').style.display = 'none';
+    document.getElementById('ped-tab-clientes').style.background = '#6366f1';
+    document.getElementById('ped-tab-clientes').style.color = '#fff';
+    document.getElementById('ped-tab-consejeras').style.background = '#e5e7eb';
+    document.getElementById('ped-tab-consejeras').style.color = '#374151';
+  } else {
+    document.getElementById('ped-clientes').style.display = 'none';
+    document.getElementById('ped-consejeras').style.display = 'block';
+    document.getElementById('ped-tab-clientes').style.background = '#e5e7eb';
+    document.getElementById('ped-tab-clientes').style.color = '#374151';
+    document.getElementById('ped-tab-consejeras').style.background = '#6366f1';
+    document.getElementById('ped-tab-consejeras').style.color = '#fff';
+    loadPedidosConsejeras();
+  }
+}
+
+// CONSEJERA CODES
+async function fetchConsejerasFromCloud() {
+  try {
+    const resp = await fetch(CONSEJERAS_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'getAll' }) });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    if (!data.ok || !data.consejeras) return null;
+    return data.consejeras.map(c => ({ codigo: c.codigo, nombre: c.nombre, active: c.activo !== false, telefono: c.telefono || '', telefonoContacto: c.telefonoContacto || '', fechaIngreso: c.fechaIngreso || '' }));
+  } catch(e) { return null; }
+}
+
+async function saveConsejeraToCloud(code, name, telefono, telefonoContacto, fechaIngreso) {
+  try { await fetch(CONSEJERAS_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'create', codigo: code, nombre: name, telefono, telefonoContacto, fechaIngreso }) }); } catch(e) {}
+}
+
+async function updateConsejeraInCloud(code, name, telefono, telefonoContacto, fechaIngreso) {
+  try { await fetch(CONSEJERAS_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'updateByCodigo', codigo: code, nombre: name, telefono, telefonoContacto, fechaIngreso }) }); } catch(e) {}
+}
+
+async function deleteConsejeraFromCloud(code) {
+  try { await fetch(CONSEJERAS_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'deleteByCodigo', codigo: code }) }); } catch(e) {}
+}
+
+async function toggleConsejeraInCloud(code, activo) {
+  try { await fetch(CONSEJERAS_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'toggleByCodigo', codigo: code, activo }) }); } catch(e) {}
+}
+
+function renderConsejeraCodes() {
+  const list = document.getElementById('codes-list');
+  if (consejeraCodes.length === 0) { list.innerHTML = '<p class="small-muted">No hay codigos cargados.</p>'; return; }
+  list.innerHTML = consejeraCodes.map((c, i) => {
+    var info = 'Codigo: ' + c.codigo + ' - ' + (c.active ? 'Activa' : 'Inactiva');
+    if (c.telefono) info += ' | Tel: ' + c.telefono;
+    if (c.telefonoContacto) info += ' | Contacto: ' + c.telefonoContacto;
+    if (c.fechaIngreso) info += ' | Ingreso: ' + c.fechaIngreso;
+    return '<div class="code-row"><div class="info"><b>' + (c.nombre || 'Sin nombre') + '</b><span>' + info + '</span></div><div class="actions"><button class="btn btn-secondary" style="padding:5px 10px;font-size:12px;background:#6366f1;color:#fff;" onclick="editConsejeraCode(' + i + ')">Editar</button><button class="btn btn-secondary" style="padding:5px 10px;font-size:12px;" onclick="toggleConsejeraCode(' + i + ')">' + (c.active ? 'Desactivar' : 'Activar') + '</button><button class="btn btn-red" style="padding:5px 10px;font-size:12px;" onclick="removeConsejeraCode(' + i + ')">Eliminar</button></div></div>';
+  }).join('');
+}
+
+function addConsejeraCode() {
+  const name = document.getElementById('new-code-name').value.trim();
+  const code = document.getElementById('new-code-value').value.trim();
+  const telefono = document.getElementById('new-code-telefono').value.trim();
+  const telefonoContacto = document.getElementById('new-code-telefono-contacto').value.trim();
+  const fechaIngreso = document.getElementById('new-code-fecha-ingreso').value || new Date().toISOString().split('T')[0];
+  if (!code) { alert('Ingresa un codigo'); return; }
+  if (consejeraCodes.find(c => c.codigo === code)) { alert('Ese codigo ya existe'); return; }
+  consejeraCodes.push({ codigo: code, nombre: name, active: true, telefono, telefonoContacto, fechaIngreso });
+  saveConsejeraToCloud(code, name, telefono, telefonoContacto, fechaIngreso);
+  document.getElementById('new-code-name').value = '';
+  document.getElementById('new-code-value').value = '';
+  document.getElementById('new-code-telefono').value = '';
+  document.getElementById('new-code-telefono-contacto').value = '';
+  document.getElementById('new-code-fecha-ingreso').value = '';
+  renderConsejeraCodes();
+}
+
+function removeConsejeraCode(i) {
+  const c = consejeraCodes[i];
+  if (!confirm('Eliminar el codigo de ' + (c.nombre || c.codigo) + '?')) return;
+  deleteConsejeraFromCloud(c.codigo);
+  consejeraCodes.splice(i, 1);
+  renderConsejeraCodes();
+}
+
+function editConsejeraCode(i) {
+  const c = consejeraCodes[i];
+  const newName = prompt('Nombre:', c.nombre || '');
+  if (newName === null) return;
+  const newCode = prompt('Código:', c.codigo);
+  if (newCode === null) return;
+  const newTel = prompt('Teléfono:', c.telefono || '');
+  if (newTel === null) return;
+  const newTelContacto = prompt('Teléfono de contacto:', c.telefonoContacto || '');
+  if (newTelContacto === null) return;
+  const newFecha = prompt('Fecha de ingreso (YYYY-MM-DD):', c.fechaIngreso || '');
+  if (newFecha === null) return;
+
+  consejeraCodes[i].nombre = newName;
+  consejeraCodes[i].telefono = newTel;
+  consejeraCodes[i].telefonoContacto = newTelContacto;
+  consejeraCodes[i].fechaIngreso = newFecha;
+
+  if (newCode !== c.codigo) {
+    deleteConsejeraFromCloud(c.codigo);
+    consejeraCodes[i].codigo = newCode;
+    saveConsejeraToCloud(newCode, newName, newTel, newTelContacto, newFecha);
+  } else {
+    updateConsejeraInCloud(c.codigo, newName, newTel, newTelContacto, newFecha);
+  }
+  renderConsejeraCodes();
+}
+
+function toggleConsejeraCode(i) {
+  consejeraCodes[i].active = !consejeraCodes[i].active;
+  toggleConsejeraInCloud(consejeraCodes[i].codigo, consejeraCodes[i].active);
+  renderConsejeraCodes();
+}
+
+function saveContactLink() {
+  const val = document.getElementById('contact-link-input').value.trim();
+  contactLink = val || DEFAULT_CONTACT_LINK;
+  try { localStorage.setItem('monique_contact_link', contactLink); } catch(e) {}
+  if (window.parent && window.parent !== window) { window.parent.postMessage({ action: 'save-contact-link', link: contactLink }, '*'); }
+  const msg = document.getElementById('contact-save-msg');
+  msg.style.display = 'block';
+  setTimeout(() => msg.style.display = 'none', 2000);
+}
+
+function openStockControlFromAdmin() {
+  if (window.parent && window.parent !== window) { window.parent.postMessage({ action: 'open-stock-control' }, '*'); }
+  else { alert('Esta funcion requiere estar dentro del sitio principal.'); }
+}
+
+function openPDFUpload() {
+  if (window.parent && window.parent !== window) { window.parent.postMessage({ action: 'open-pdf-upload' }, '*'); }
+  else { alert('Esta funcion requiere estar dentro del sitio principal.'); }
+}
+
+function openPhotoEditor() {
+  if (window.parent && window.parent !== window) { window.parent.postMessage({ action: 'open-photo-editor' }, '*'); }
+  else { alert('Esta funcion requiere estar dentro del sitio principal.'); }
+}
+
+function openCuotasAdmin() {
+  if (window.parent && window.parent !== window) { window.parent.postMessage({ action: 'open-cuotas-admin' }, '*'); }
+  else { alert('Esta funcion requiere estar dentro del sitio principal.'); }
+}
+
+// DEUDORES
+function normalizarNombre(s) {
+  return (s || '').toString().toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+async function loadDeudores() {
+  var localDeudores = [];
+  try {
+    const stored = localStorage.getItem('monique_deudores');
+    localDeudores = stored ? JSON.parse(stored) : [];
+  } catch(e) {}
+  
+  var serverDeudores = [];
+  var serverOk = false;
+  try {
+    const resp = await fetch(DEUDORES_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "listDeudores" })
+    });
+    const data = await resp.json();
+    if (data.ok && data.deudores) {
+      serverDeudores = data.deudores;
+      serverOk = true;
+    }
+  } catch(e) { console.error('Error loading deudores from server:', e); }
+  
+  if (serverOk) {
+    // Merge: keep local deudores that don't exist on server (manually created, never synced)
+    var serverIds = new Set(serverDeudores.map(function(d) { return d.id; }));
+    var localOnly = localDeudores.filter(function(d) {
+      return d.id && !serverIds.has(d.id) && !String(d.id).startsWith('6a');
+    });
+    deudores = serverDeudores.concat(localOnly);
+  } else {
+    deudores = localDeudores;
+  }
+  // Deduplicate by nombre (case/accent insensitive). Prefer entries linked to a real pedido
+  // (pedidoId set, accurate saldo) over manually-entered duplicates.
+  var beforeDedup = deudores.length;
+  deudores = deudores.slice().sort(function(a, b) {
+    var aAuto = a.pedidoId ? 0 : 1;
+    var bAuto = b.pedidoId ? 0 : 1;
+    return aAuto - bAuto;
+  });
+  var seen = {};
+  deudores = deudores.filter(function(d) {
+    var nombre = normalizarNombre(d.nombre || d.data?.nombre || '');
+    if (!nombre || seen[nombre]) return false;
+    seen[nombre] = true;
+    return true;
+  });
+  if (beforeDedup !== deudores.length) { saveDeudoresLocal(); }
+  if (serverOk) {
+    // Upload any local-only deudores (that survived dedup) to server
+    var localOnlyIds = new Set(localOnly.map(function(d){ return d.id; }));
+    deudores.filter(function(d){ return localOnlyIds.has(d.id); }).forEach(function(d) {
+      try {
+        fetch(DEUDORES_API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(Object.assign({ action: "createDeudor" }, d))
+        }).catch(function(e) { console.error("Sync local deudor error:", e); });
+      } catch(e) {}
+    });
+  }
+  saveDeudoresLocal();
+  renderDeudores();
+  actualizarDropdownPagos();
+}
+
+function limpiarDuplicados() {
+  if (!deudores || deudores.length === 0) { alert('No hay deudores cargados.'); return; }
+  var before = deudores.length;
+  deudores = deudores.slice().sort(function(a, b) {
+    var aAuto = a.pedidoId ? 0 : 1;
+    var bAuto = b.pedidoId ? 0 : 1;
+    return aAuto - bAuto;
+  });
+  var seen = {};
+  deudores = deudores.filter(function(d) {
+    var nombre = normalizarNombre(d.nombre || d.data?.nombre || '');
+    if (!nombre || seen[nombre]) return false;
+    seen[nombre] = true;
+    return true;
+  });
+  var removed = before - deudores.length;
+  saveDeudoresLocal();
+  renderDeudores();
+  actualizarDropdownPagos();
+  alert('Duplicados eliminados: ' + removed + '. Deudores restantes: ' + deudores.length);
+}
+function saveDeudoresLocal() {
+  try { localStorage.setItem('monique_deudores', JSON.stringify(deudores)); } catch(e) {}
+}
+
+function renderDeudores() {
+  const container = document.getElementById('deudores-list');
+  const statsEl = document.getElementById('deudores-stats');
+  if (!container) return;
+  const search = (document.getElementById('deudor-search')?.value || '').toLowerCase();
+  const filtered = deudores.filter(d => {
+    const name = ((d.nombre || d.data?.nombre) || '').toLowerCase();
+    return !search || name.includes(search);
+  });
+  const totalDeuda = deudores.reduce((s, d) => s + Number(d.saldoPendiente || d.data?.saldoPendiente || 0), 0);
+  const vencidos = deudores.filter(d => (d.estado || d.data?.estado) === 'Vencido').length;
+  const alDia = deudores.filter(d => (d.estado || d.data?.estado) === 'Al dia').length;
+  const pagados = deudores.filter(d => (d.estado || d.data?.estado) === 'Pagado').length;
+  var archivoCount = 0;
+  try { archivoCount = JSON.parse(localStorage.getItem('monique_deudores_archivo') || '[]').length; } catch(e) {}
+  // Calcular estados correctamente
+  var atrasados = 0, enProceso = 0, pagadosCount = 0;
+  deudores.forEach(function(d) {
+    var est = (d.estado || d.data?.estado || 'Pendiente');
+    var saldo = Number(d.saldoPendiente || d.data?.saldoPendiente || 0);
+    var pagado = Number(d.montoPagado || d.data?.montoPagado || 0);
+    if (est === 'Pagado' || saldo <= 0) pagadosCount++;
+    else if (est === 'Atrasado' || est === 'Vencido') atrasados++;
+    else if (est === 'En proceso' || est === 'Al dia' || pagado > 0) enProceso++;
+    else {
+      // Check if overdue
+      var venc = d.fechaVencimiento || d.data?.fechaVencimiento;
+      if (venc) {
+        var vencDate = new Date(venc);
+        var hoy = new Date();
+        hoy.setHours(0,0,0,0);
+        if (vencDate < hoy && saldo > 0) atrasados++;
+        else enProceso++;
+      } else {
+        enProceso++;
+      }
+    }
+  });
+  statsEl.innerHTML = '<div class="stat-card"><div class="num">' + deudores.length + '</div><div class="lbl">Registrados</div></div>' +
+    '<div class="stat-card"><div class="num" style="color:#dc2626">' + atrasados + '</div><div class="lbl">Atrasados</div></div>' +
+    '<div class="stat-card"><div class="num" style="color:#16a34a">' + enProceso + '</div><div class="lbl">En proceso</div></div>' +
+    '<div class="stat-card"><div class="num" style="color:#2563eb">' + pagadosCount + '</div><div class="lbl">Pagados</div></div>' +
+    '<div class="stat-card"><div class="num" style="color:#374151">$' + totalDeuda.toLocaleString('es-AR') + '</div><div class="lbl">Saldo total</div></div>';
+  if (filtered.length === 0) { container.innerHTML = '<div class="empty">No hay deudores registrados.</div>'; return; }
+  container.innerHTML = filtered.map(d => {
+    const nombre = (d.nombre || d.data?.nombre || '');
+    const codigo = (d.codigo || d.data?.codigo || '');
+    const telefono = (d.telefono || d.data?.telefono || '');
+    const telefonoContacto = (d.telefonoContacto || d.data?.telefonoContacto || '');
+    const fechaIngreso = (d.fechaIngreso || d.data?.fechaIngreso || '');
+    const fechaOtorgado = (d.fechaOtorgado || d.data?.fechaOtorgado || '');
+    const fechaVencimiento = (d.fechaVencimiento || d.data?.fechaVencimiento || '');
+    const montoTotal = Number(d.montoTotal || d.data?.montoTotal || 0);
+    const montoPagado = Number(d.montoPagado || d.data?.montoPagado || 0);
+    const saldoPendiente = Number(d.saldoPendiente || d.data?.saldoPendiente || 0);
+    const productos = (d.productos || d.data?.productos || '');
+    const comentarios = (d.comentarios || d.data?.comentarios || '');
+    const estado = (d.estado || d.data?.estado || 'Pendiente');
+    const id = d.id;
+    var estadoDisplay = estado;
+    if (estado === 'Vencido') estadoDisplay = 'Atrasado';
+    if (estado === 'Al dia') estadoDisplay = 'En proceso';
+    var estadoClass = estado.toLowerCase().replace(' ', '');
+    if (estado === 'Vencido') estadoClass = 'atrasado';
+    if (estado === 'Al dia') estadoClass = 'enproceso';
+    return '<div class="deudor-card ' + estadoClass + '"><div class="deudor-top"><div><div class="deudor-name">' + (codigo ? '[' + codigo + '] ' : '') + nombre + '</div><div class="deudor-info">' + (telefono ? 'Tel: ' + telefono : '') + (telefonoContacto ? ' - Contacto: ' + telefonoContacto : '') + (fechaIngreso ? ' - Ingreso: ' + fechaIngreso : '') + (fechaOtorgado ? ' - Otorgado: ' + fechaOtorgado : '') + (fechaVencimiento ? ' - Vence: ' + fechaVencimiento : '') + '</div></div><span class="badge ' + estadoClass + '">' + estadoDisplay + '</span></div>' + (productos ? '<div style="font-size:12px;color:#4b5563;margin-top:4px;">' + productos + '</div>' : '') + '<div class="deudor-amounts"><div><span>Total</span><b>$' + montoTotal.toLocaleString('es-AR') + '</b></div><div><span>Pagado</span><b style="color:#059669">$' + montoPagado.toLocaleString('es-AR') + '</b></div><div><span>Saldo</span><b style="color:' + (saldoPendiente > 0 ? '#dc2626' : '#059669') + '">$' + saldoPendiente.toLocaleString('es-AR') + '</b></div></div>' + (comentarios ? '<div style="font-size:12px;color:#9ca3af;margin-top:6px;">' + comentarios + '</div>' : '') + '<div class="deudor-actions"><button class="btn btn-green" style="font-size:12px;padding:6px 12px;" onclick="showPagoModal(\'' + id + '\')">Registrar pago</button><button class="btn btn-secondary" style="font-size:12px;padding:6px 12px;" onclick="editDeudor(\'' + id + '\')">Editar</button><button class="btn btn-red" style="font-size:12px;padding:6px 12px;" onclick="deleteDeudor(\'' + id + '\')">Eliminar</button></div></div>';
+  }).join('');
+}
+
+function showDeudorForm(deudorId) {
+  document.getElementById('deudor-modal-title').textContent = deudorId ? 'Editar deudor' : 'Nuevo deudor';
+  document.getElementById('deudor-id').value = deudorId || '';
+  // Auto-generate code: DDMMAAHHMM
+  var now = new Date();
+  var dd = String(now.getDate()).padStart(2, '0');
+  var mm = String(now.getMonth() + 1).padStart(2, '0');
+  var aa = String(now.getFullYear()).slice(-2);
+  var hh = String(now.getHours()).padStart(2, '0');
+  var min = String(now.getMinutes()).padStart(2, '0');
+  var autoCodigo = dd + mm + aa + hh + min;
+  document.getElementById('deudor-codigo').value = autoCodigo;
+  document.getElementById('deudor-nombre').value = '';
+  document.getElementById('deudor-telefono').value = '';
+  document.getElementById('deudor-telefono-contacto').value = '';
+  document.getElementById('deudor-fecha-ingreso').value = new Date().toISOString().split('T')[0];
+  document.getElementById('deudor-fecha-otorgado').value = new Date().toISOString().split('T')[0];
+  document.getElementById('deudor-fecha-vencimiento').value = '';
+  document.getElementById('deudor-monto-total').value = '';
+  document.getElementById('deudor-monto-pagado').value = '0';
+  document.getElementById('deudor-productos').value = '';
+  document.getElementById('deudor-comentarios').value = '';
+  document.getElementById('deudor-msg-ok').style.display = 'none';
+  document.getElementById('deudor-msg-err').style.display = 'none';
+  if (deudorId) {
+    const d = deudores.find(x => x.id === deudorId);
+    if (d) {
+      document.getElementById('deudor-codigo').value = (d.codigo || d.data?.codigo || '');
+      document.getElementById('deudor-nombre').value = (d.nombre || d.data?.nombre || '');
+      document.getElementById('deudor-telefono').value = (d.telefono || d.data?.telefono || '');
+      document.getElementById('deudor-telefono-contacto').value = (d.telefonoContacto || d.data?.telefonoContacto || '');
+      document.getElementById('deudor-fecha-ingreso').value = (d.fechaIngreso || d.data?.fechaIngreso || '');
+      document.getElementById('deudor-fecha-otorgado').value = (d.fechaOtorgado || d.data?.fechaOtorgado || '');
+      document.getElementById('deudor-fecha-vencimiento').value = (d.fechaVencimiento || d.data?.fechaVencimiento || '');
+      document.getElementById('deudor-monto-total').value = Number(d.montoTotal || d.data?.montoTotal || 0);
+      document.getElementById('deudor-monto-pagado').value = Number(d.montoPagado || d.data?.montoPagado || 0);
+      document.getElementById('deudor-productos').value = (d.productos || d.data?.productos || '');
+      document.getElementById('deudor-comentarios').value = (d.comentarios || d.data?.comentarios || '');
+    }
+  }
+  document.getElementById('deudor-modal').classList.add('show');
+}
+
+function closeDeudorModal() { document.getElementById('deudor-modal').classList.remove('show'); }
+
+function saveDeudor() {
+  const id = document.getElementById('deudor-id').value;
+  const nombre = document.getElementById('deudor-nombre').value.trim();
+  if (!nombre) { alert('El nombre es obligatorio'); return; }
+  const montoTotal = parseFloat(document.getElementById('deudor-monto-total').value) || 0;
+  const montoPagado = parseFloat(document.getElementById('deudor-monto-pagado').value) || 0;
+  const saldoPendiente = montoTotal - montoPagado;
+  var codigoDeudor = document.getElementById('deudor-codigo').value.trim();
+  // Check for collision - if same code exists, add seconds
+  var existingWithCode = deudores.find(function(x) { return (x.codigo || x.data?.codigo) === codigoDeudor && x.id !== id; });
+  if (existingWithCode) {
+    var now2 = new Date();
+    var ss = String(now2.getSeconds()).padStart(2, '0');
+    codigoDeudor = codigoDeudor + ss;
+  }
+  const payload = {
+    nombre,
+    codigo: codigoDeudor,
+    telefono: document.getElementById('deudor-telefono').value.trim(),
+    telefonoContacto: document.getElementById('deudor-telefono-contacto').value.trim(),
+    fechaIngreso: document.getElementById('deudor-fecha-ingreso').value,
+    fechaOtorgado: document.getElementById('deudor-fecha-otorgado').value,
+    fechaVencimiento: document.getElementById('deudor-fecha-vencimiento').value,
+    montoTotal: montoTotal,
+    montoPagado: montoPagado,
+    saldoPendiente: saldoPendiente,
+    productos: document.getElementById('deudor-productos').value.trim(),
+    comentarios: document.getElementById('deudor-comentarios').value.trim(),
+    estado: saldoPendiente <= 0 ? 'Pagado' : 'Pendiente'
+  };
+  if (id) {
+    const idx = deudores.findIndex(x => x.id === id);
+    if (idx >= 0) deudores[idx] = Object.assign(deudores[idx], payload);
+  } else {
+    payload.id = 'd-' + Date.now();
+    deudores.push(payload);
+  }
+  payload.saldoPendiente = Math.max(0, Number(payload.montoTotal || 0) - Number(payload.montoPagado || 0));
+  if (payload.saldoPendiente <= 0 && Number(payload.montoTotal || 0) > 0) { payload.estado = 'Pagado'; }
+  else {
+    const hoy = new Date().toISOString().split('T')[0];
+    if (payload.fechaVencimiento && payload.fechaVencimiento < hoy) { payload.estado = 'Vencido'; }
+    else if (payload.montoPagado > 0) { payload.estado = 'En proceso'; }
+    else { payload.estado = 'Pendiente'; }
+  }
+  saveDeudoresLocal();
+  try {
+    fetch(DEUDORES_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.assign({ action: id ? "updateDeudor" : "createDeudor" }, payload, id ? { id } : {}))
+    }).then(r => r.json()).then(d => { if (d.ok) loadDeudores(); }).catch(e => console.error("Server save error:", e));
+  } catch(e) {}
+  document.getElementById('deudor-msg-ok').style.display = 'block';
+  setTimeout(() => { closeDeudorModal(); renderDeudores(); actualizarDropdownPagos(); }, 800);
+}
+
+function editDeudor(id) { showDeudorForm(id); }
+
+async function deleteDeudor(id) {
+  var _bioAuth = await validarPinDeudor(); if (!_bioAuth) { alert('Biometría no autorizada. Operación cancelada.'); return; }
+  const d = deudores.find(x => x.id === id);
+  const nombre = d ? (d.nombre || '') : '';
+  if (!confirm('Eliminar el deudor "' + nombre + '"?')) return;
+  // If this deudor is linked to a pedido, mark it as Entregado
+  if (d && d.pedidoId) {
+    try {
+      await fetch(UPDATE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: d.pedidoId, estado: 'Entregado' }) });
+      var p = pedidos.find(function(x) { return x.id === d.pedidoId; });
+      if (p) p.estado = 'Entregado';
+      renderStats(); renderTable();
+    } catch(e) { console.error('Error updating pedido from deudor:', e); }
+  }
+  deudores = deudores.filter(x => x.id !== id);
+  saveDeudoresLocal();
+  try {
+    fetch(DEUDORES_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "deleteDeudor", id })
+    }).catch(e => console.error("Server delete error:", e));
+  } catch(e) {}
+  renderDeudores();
+  actualizarDropdownPagos();
+}
+
+function aplicarPago(d, monto) {
+  d.montoPagado = Number(d.montoPagado || 0) + monto;
+  d.saldoPendiente = Math.max(0, Number(d.montoTotal || 0) - Number(d.montoPagado));
+  if (!d.pagos) d.pagos = [];
+  d.pagos.push({ fecha: new Date().toISOString().split('T')[0], monto: monto });
+  if (d.saldoPendiente <= 0) {
+    d.estado = 'Pagado';
+    d.fechaPagado = new Date().toISOString().split('T')[0];
+  } else {
+    const hoy = new Date().toISOString().split('T')[0];
+    if (d.fechaVencimiento && d.fechaVencimiento < hoy) { d.estado = 'Vencido'; }
+    else { d.estado = 'En proceso'; }
+  }
+  try {
+    fetch(DEUDORES_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "updateDeudor", id: d.id, montoPagado: d.montoPagado, saldoPendiente: d.saldoPendiente, estado: d.estado })
+    }).catch(e => console.error("Server pago sync error:", e));
+  } catch(e) {}
+  saveDeudoresLocal();
+  var pagados = deudores.filter(function(x) { return x.estado === 'Pagado'; });
+  if (pagados.length > 0) {
+    deudores = deudores.filter(function(x) { return x.estado !== 'Pagado'; });
+    var archivo = [];
+    try { archivo = JSON.parse(localStorage.getItem('monique_deudores_archivo') || '[]'); } catch(e) { archivo = []; }
+    pagados.forEach(function(p) { archivo.unshift(p); });
+    try { localStorage.setItem('monique_deudores_archivo', JSON.stringify(archivo)); } catch(e) {}
+    saveDeudoresLocal();
+  }
+}
+
+function actualizarDropdownPagos() {
+  const sel = document.getElementById('pago-rapido-deudor');
+  if (!sel) return;
+  const currentVal = sel.value;
+  sel.innerHTML = '<option value="">-- Elegir --</option>' + deudores.filter(d => (d.estado || 'Pendiente') !== 'Pagado').map(d => {
+    const nombre = (d.nombre || '');
+    const saldo = Number(d.saldoPendiente || 0);
+    return '<option value="' + d.id + '">' + nombre + ' - Saldo $' + saldo.toLocaleString('es-AR') + '</option>';
+  }).join('');
+  if (currentVal) sel.value = currentVal;
+}
+
+function actualizarInfoPagoRapido() {
+  const id = document.getElementById('pago-rapido-deudor').value;
+  const infoEl = document.getElementById('pago-rapido-info');
+  const histEl = document.getElementById('pago-rapido-historial');
+  if (!id) { infoEl.style.display = 'none'; histEl.innerHTML = ''; return; }
+  const d = deudores.find(x => x.id === id);
+  if (!d) { infoEl.style.display = 'none'; return; }
+  const total = Number(d.montoTotal || 0);
+  const pagado = Number(d.montoPagado || 0);
+  const saldo = Number(d.saldoPendiente || 0);
+  const estado = (d.estado || 'Pendiente');
+  const estadoColor = estado === 'Al dia' ? '#059669' : estado === 'Vencido' ? '#dc2626' : estado === 'Pagado' ? '#3b82f6' : '#d97706';
+  infoEl.style.display = 'block';
+  infoEl.innerHTML = '<div style="display:flex;gap:16px;flex-wrap:wrap;">' +
+    '<div><b>Total:</b> $' + total.toLocaleString('es-AR') + '</div>' +
+    '<div><b>Pagado:</b> <span style="color:#059669;">$' + pagado.toLocaleString('es-AR') + '</span></div>' +
+    '<div><b>Saldo:</b> <span style="color:' + (saldo > 0 ? '#dc2626' : '#059669') + ';">$' + saldo.toLocaleString('es-AR') + '</span></div>' +
+    '<div><b>Estado:</b> <span style="color:' + estadoColor + ';font-weight:600;">' + estado + '</span></div>' +
+    '</div>';
+  const pagos = d.pagos || [];
+  if (pagos.length > 0) {
+    histEl.innerHTML = '<div style="font-size:0.82rem;color:#374151;margin-bottom:6px;font-weight:600;">Historial de pagos:</div>' +
+      pagos.slice().reverse().map(p => '<div style="font-size:0.8rem;color:#4b5563;padding:3px 0;border-bottom:1px solid #f1f2f4;">' + p.fecha + ' - <b style="color:#059669;">$' + Number(p.monto).toLocaleString('es-AR') + '</b></div>').join('');
+  } else {
+    histEl.innerHTML = '<div style="font-size:0.8rem;color:#9ca3af;">Sin pagos registrados.</div>';
+  }
+}
+
+async function registrarPagoRapido() {
+  const id = document.getElementById('pago-rapido-deudor').value;
+  const monto = parseFloat(document.getElementById('pago-rapido-monto').value) || 0;
+  if (!id) { alert('Selecciona un deudor'); return; }
+  if (monto <= 0) { alert('Ingresa un monto mayor a 0'); return; }
+  var _bioAuth = await validarPinDeudor(); if (!_bioAuth) { alert('Biometría no autorizada. Operación cancelada.'); return; }
+  const d = deudores.find(x => x.id === id);
+  if (!d) return;
+  aplicarPago(d, monto);
+  document.getElementById('pago-rapido-monto').value = '';
+  renderDeudores();
+  actualizarDropdownPagos();
+  actualizarInfoPagoRapido();
+  alert('Pago de $' + monto.toLocaleString('es-AR') + ' registrado para ' + (d.nombre || '') + '.');
+}
+
+function showPagoModal(deudorId) {
+  const d = deudores.find(x => x.id === deudorId);
+  if (!d) return;
+  const nombre = (d.nombre || d.data?.nombre || '');
+  const saldo = Number(d.saldoPendiente || d.data?.saldoPendiente || 0);
+  document.getElementById('pago-deudor-id').value = deudorId;
+  document.getElementById('pago-deudor-nombre').textContent = nombre;
+  document.getElementById('pago-saldo-actual').textContent = 'Saldo pendiente: $' + saldo.toLocaleString('es-AR');
+  document.getElementById('pago-monto').value = '';
+  document.getElementById('pago-modal').classList.add('show');
+}
+
+function closePagoModal() { document.getElementById('pago-modal').classList.remove('show'); }
+
+async function registrarPago() {
+  var _bioAuth = await validarPinDeudor(); if (!_bioAuth) { alert('Biometría no autorizada. Operación cancelada.'); return; }
+  const id = document.getElementById('pago-deudor-id').value;
+  const monto = parseFloat(document.getElementById('pago-monto').value) || 0;
+  if (monto <= 0) { alert('Ingresa un monto mayor a 0'); return; }
+  const d = deudores.find(x => x.id === id);
+  if (!d) return;
+  aplicarPago(d, monto);
+  closePagoModal();
+  renderDeudores();
+  actualizarDropdownPagos();
+  alert('Pago de $' + monto.toLocaleString('es-AR') + ' registrado.');
+}
+
+// PEDIDOS
+function formatCurrency(v) { return '$' + Number(v || 0).toLocaleString('es-AR'); }
+function formatDate(d) { if (!d) return '-'; try { const dt = new Date(d); return dt.toLocaleDateString('es-AR') + ' ' + dt.toLocaleTimeString('es-AR', {hour:'2-digit',minute:'2-digit'}); } catch(e) { return d; } }
+
+const TRACK_GET_URL = 'https://base44.app/api/apps/6a911757dea170da0c0089aa/functions/getMoniqueEvents';
+const TRACK_KEY = 'MQUIACC-2026-admin';
+let _accesosData = [];
+
+async function loadAccesos() {
+  const list = document.getElementById('acc-list');
+  if (list) list.innerHTML = '<p class="loading">Cargando actividad...</p>';
+  try {
+    const res = await fetch(TRACK_GET_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: TRACK_KEY, limit: 300 }) });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Error');
+    _accesosData = data.events || [];
+    renderAccesos();
+  } catch(e) {
+    if (list) list.innerHTML = '<p class="empty">Error: ' + e.message + '</p>';
+  }
+}
+
+function renderAccesos() {
+  const statsEl = document.getElementById('acc-stats');
+  const listEl = document.getElementById('acc-list');
+  if (!statsEl || !listEl) return;
+  const filtro = (document.getElementById('acc-filtro') || {}).value || '';
+  const evs = _accesosData.filter(ev => !filtro || ev.type === filtro);
+  const ICONS = { visita: '\u{1F441}', login: '\u{1F511}', pedido: '\u{1F4E6}', 'pedido-cliente': '\u{1F6CD}' };
+  const LABELS = { visita: 'Visita', login: 'Login consejera', pedido: 'Pedido consejera', 'pedido-cliente': 'Pedido clienta' };
+  statsEl.innerHTML =
+    '<div class="stat-card"><div class="num">' + _accesosData.filter(e => e.type === 'visita').length + '</div><div class="lbl">Visitas</div></div>' +
+    '<div class="stat-card"><div class="num">' + _accesosData.filter(e => e.type === 'login').length + '</div><div class="lbl">Logins</div></div>' +
+    '<div class="stat-card"><div class="num">' + _accesosData.filter(e => e.type === 'pedido').length + '</div><div class="lbl">Ped. consejeras</div></div>' +
+    '<div class="stat-card"><div class="num">' + _accesosData.filter(e => e.type === 'pedido-cliente').length + '</div><div class="lbl">Ped. clientas</div></div>';
+  if (evs.length === 0) { listEl.innerHTML = '<p class="empty">Sin eventos todavia.</p>'; return; }
+  listEl.innerHTML = '<table><thead><tr><th>Fecha</th><th>Evento</th><th>Quien</th><th>Sitio</th><th>Detalle</th></tr></thead><tbody>' +
+    evs.map(ev => {
+      const d = String(ev.created_date || '').replace('T', ' ').slice(0, 16);
+      const quien = ev.person || (ev.phone || 'anonima');
+      return '<tr><td><span class="small-muted">' + d + '</span></td><td>' + (ICONS[ev.type] || '-') + ' ' + (LABELS[ev.type] || ev.type) + '</td><td><b>' + quien + '</b></td><td>' + (ev.site || '-') + '</td><td><span class="small-muted">' + (ev.detail || '') + '</span></td></tr>';
+    }).join('') + '</tbody></table>';
+}
+
+async function loadPedidos() {
+  const tbody = document.getElementById('tbody');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="7" class="loading">Cargando pedidos...</td></tr>';
+  try {
+    const res = await fetch(LIST_URL);
+    const data = await res.json();
+    await loadPedidosCatalogoPagados();
+    var serverPedidos = data.pedidos || [];
+    pedidos = serverPedidos.concat(RECOVERED_PEDIDOS.filter(rp => !serverPedidos.find(p => p.nombre === rp.nombre && p.total === rp.total)));
+    var campSelect = document.getElementById('f-campana');
+    var knownCamps = ['07-JULIO-2026', '08-AGOSTO-2026'];
+    var camps = [...new Set([...knownCamps, ...pedidos.map(p => p.campaign).filter(Boolean)])];
+    campSelect.innerHTML = '<option value="">Todas las campanas</option>' + camps.map(c => '<option value="' + c + '">' + c + '</option>').join('');
+    renderStats(); renderTable();
+  } catch(e) { tbody.innerHTML = '<tr><td colspan="7" class="empty">Error: ' + e.message + '</td></tr>'; }
+}
+
+function renderStats() {
+  const filtered = getFiltered();
+  const total = filtered.length;
+  const nuevos = filtered.filter(p => p.estado === 'Nuevo').length;
+  const confirmados = filtered.filter(p => p.estado === 'Confirmado').length;
+  const entregados = filtered.filter(p => p.estado === 'Entregado').length;
+  const pagados = filtered.filter(p => p.estado === 'Pagado').length;
+  document.getElementById('stats').innerHTML =
+    '<div class="stat-card"><div class="num">' + total + '</div><div class="lbl">Total</div></div>' +
+    '<div class="stat-card"><div class="num" style="color:#92400e">' + nuevos + '</div><div class="lbl">Nuevos</div></div>' +
+    '<div class="stat-card"><div class="num" style="color:#1e40af">' + confirmados + '</div><div class="lbl">Confirmados</div></div>' +
+    '<div class="stat-card"><div class="num" style="color:#065f46">' + entregados + '</div><div class="lbl">Entregados</div></div>' +
+    '<div class="stat-card"><div class="num" style="color:#059669">' + pagados + '</div><div class="lbl">Pagados</div></div>';
+}
+
+function syncDeudoresFromPedidos() {
+  if (!deudores) deudores = [];
+  var newDeudores = [];
+  var updatedDeudores = [];
+  pedidos.forEach(function(p) {
+    if (p.estado === 'Entregado' || p.estado === 'Cancelado') return;
+    var pName = normalizarNombre(p.nombre || '');
+    var total = Number(p.total || 0);
+    var pagado = Number(p.deposito || 0);
+    var saldo = Math.max(0, total - pagado);
+    var estado = 'Pendiente';
+    if (saldo <= 0) estado = 'Pagado';
+    else if (pagado > 0) estado = 'En proceso';
+    var productosDesc = (p.items || []).map(function(i) { return i.cantidad + 'x ' + i.descripcion + ' (' + i.cod + ')'; }).join(', ');
+    var fechaIng = (p.created_date || '').split('T')[0];
+
+    // Check if deudor already exists for this pedido (by pedidoId)
+    var exists = deudores.find(function(d) { return d.pedidoId === p.id; });
+    if (exists) {
+      // Update data from pedido in case it changed
+      exists.montoTotal = total;
+      exists.montoPagado = pagado;
+      exists.saldoPendiente = saldo;
+      exists.estado = estado;
+      exists.productos = productosDesc;
+      return;
+    }
+    // Check if deudor exists by name (manually created)
+    if (pName) {
+      var existsByName = deudores.find(function(d) {
+        return normalizarNombre(d.nombre || d.data?.nombre || '') === pName;
+      });
+      if (existsByName) {
+        // Update with correct data from pedido
+        existsByName.pedidoId = p.id;
+        existsByName.montoTotal = total;
+        existsByName.montoPagado = pagado;
+        existsByName.saldoPendiente = saldo;
+        existsByName.estado = estado;
+        existsByName.productos = productosDesc;
+        updatedDeudores.push(existsByName);
+        return;
+      }
+    }
+    var nuevoDeudor = {
+      id: 'd-' + Date.now() + '-' + Math.random().toString(36).substr(2,5),
+      pedidoId: p.id,
+      nombre: p.nombre || '',
+      codigo: 'AUTO-' + (p.id || '').substr(-6),
+      telefono: p.numero_consejera || '',
+      telefonoContacto: '',
+      fechaIngreso: fechaIng,
+      fechaOtorgado: fechaIng,
+      fechaVencimiento: '',
+      montoTotal: total,
+      montoPagado: pagado,
+      saldoPendiente: saldo,
+      productos: productosDesc,
+      comentarios: 'Generado automaticamente desde pedido',
+      estado: estado,
+      _auto: true
+    };
+    deudores.push(nuevoDeudor);
+    newDeudores.push(nuevoDeudor);
+  });
+  if (newDeudores.length > 0 || updatedDeudores.length > 0) {
+    saveDeudoresLocal();
+    renderDeudores();
+    actualizarDropdownPagos();
+    // Sync new deudores to server
+    newDeudores.forEach(function(d) {
+      try {
+        fetch(DEUDORES_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.assign({ action: 'createDeudor' }, d))
+        }).catch(function(e) { console.error('Auto-deudor sync error:', e); });
+      } catch(e) {}
+    });
+  }
+}
+
+function getFiltered() {
+  const estado = document.getElementById('f-estado').value;
+  const campana = document.getElementById('f-campana').value;
+  const buscar = document.getElementById('f-buscar').value.trim().toLowerCase();
+  return pedidos.concat(pedidosCatalogoPagados).filter(p => {
+    if (estado && p.estado !== estado) return false;
+    if (campana && p.campaign !== campana) return false;
+    if (buscar) {
+      const haystack = [p.nombre, p.numero_consejera, ...(p.items || []).map(i => i.cod + ' ' + i.descripcion)].join(' ').toLowerCase();
+      if (!haystack.includes(buscar)) return false;
+    }
+    return true;
+  });
+}
+
+function renderTable() {
+  const filtered = getFiltered();
+  const tbody = document.getElementById('tbody');
+  if (filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="7" class="empty">No hay pedidos.</td></tr>'; return; }
+  tbody.innerHTML = filtered.map(p => {
+    const cancelado = p.estado === 'Cancelado';
+    const itemsCount = (p.items || []).reduce((s, i) => s + (Number(i.cantidad) || 0), 0);
+    const itemsDetail = (p.items || []).map(i => '<div>' + i.cantidad + ' x ' + i.descripcion + ' (Cod ' + i.cod + ') - ' + formatCurrency(i.subtotal) + '</div>').join('');
+    const nombreLine = p.tipo === 'consejera'
+      ? '<div class="nombre">' + (p.nombre||'') + '</div><div class="small-muted">Consejera N ' + (p.numero_consejera||'-') + '</div>'
+      : '<div class="nombre">' + (p.nombre||'') + '</div>';
+    const totalDisplay = cancelado ? '<span class="tachado">' + formatCurrency(p.total) + '</span>' : '<span class="money">' + formatCurrency(p.total) + '</span>';
+    const senaSaldo = (p.deposito != null && p.saldo != null) ? cancelado
+      ? '<span class="tachado">' + formatCurrency(p.deposito) + ' / ' + formatCurrency(p.saldo) + '</span>'
+      : '<div>Sena: ' + formatCurrency(p.deposito) + '</div><div class="small-muted">Saldo: ' + formatCurrency(p.saldo) + '</div>'
+      : '<span class="small-muted">-</span>';
+    const estadoCell = p._cat
+      ? '<span style="display:inline-block;background:#ecfdf5;color:#065f46;padding:5px 12px;border-radius:999px;font-weight:700;font-size:12px;">Pagado</span>'
+      : '<select class="estado-select ' + p.estado + '" data-id="' + p.id + '">' + ['Nuevo','Confirmado','Entregado','Pagado','Cancelado'].map(e => '<option value="' + e + '"' + (p.estado===e?' selected':'') + '>' + e + '</option>').join('') + '</select>';
+    return '<tr class="' + (cancelado ? 'cancelado' : '') + '"><td><span class="small-muted">' + formatDate(p.created_date) + '</span></td><td><span class="badge ' + p.tipo + '">' + (p.tipo === 'consejera' ? 'Consejera' : 'Cliente') + '</span></td><td>' + nombreLine + '</td><td><span class="items-toggle" data-id="' + p.id + '">' + itemsCount + ' producto(s)</span><div class="items-detail" id="items-' + p.id + '">' + itemsDetail + '</div></td><td>' + totalDisplay + '</td><td>' + senaSaldo + '</td><td>' + estadoCell + '</td></tr>';
+  }).join('');
+  tbody.querySelectorAll('.items-toggle').forEach(el => { el.addEventListener('click', () => { document.getElementById('items-' + el.dataset.id).classList.toggle('open'); }); });
+  tbody.querySelectorAll('.estado-select').forEach(el => {
+    el.addEventListener('change', async () => {
+      const id = el.dataset.id; const nuevoEstado = el.value; el.disabled = true;
+      if (nuevoEstado === 'Cancelado') {
+        if (!confirm('Confirmar: cancelar y ELIMINAR este pedido?')) { el.disabled = false; var p = pedidos.find(x => x.id === id); el.value = p ? p.estado : 'Nuevo'; return; }
+        try {
+          const res = await fetch(DELETE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+          const data = await res.json();
+          if (data.success) { pedidos = pedidos.filter(x => x.id !== id); renderStats(); renderTable(); } else { alert('No se pudo eliminar.'); el.disabled = false; }
+        } catch(err) { alert('Error de conexion.'); el.disabled = false; }
+        return;
+      }
+      try {
+        const res = await fetch(UPDATE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, estado: nuevoEstado }) });
+        const data = await res.json();
+        if (data.success) { const p = pedidos.find(x => x.id === id); if (p) p.estado = nuevoEstado; el.className = 'estado-select ' + nuevoEstado; renderStats(); renderTable(); }
+      } catch(err) { alert('Error de conexion.'); }
+      el.disabled = false;
+    });
+  });
+}
+
+let _entregadosMap = {};
+function _esEntregado(o) {
+  if (!o) return false;
+  return !!_entregadosMap['ENTREGADO-' + String(o.consejeraCode || '') + '-' + String(o.orderNumber || '')];
+}
+async function loadPedidosConsejeras() {
+  const tbody = document.getElementById('tbody-consejeras');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="8" class="loading">Cargando...</td></tr>';
+  document.getElementById('consejeras-count').textContent = 'Cargando...';
+  try {
+    const res = await fetch(FUNC_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'getAllOrders' }) });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Error');
+    const orders = data.orders || [];
+    pedidosConsejeras = orders;
+    _entregadosMap = await contarEntregados();
+    document.getElementById('consejeras-count').textContent = orders.length + ' pedido(s)';
+    document.getElementById('stats-consejeras').innerHTML =
+      '<div class="stat-card"><div class="num">' + orders.length + '</div><div class="lbl">Totales</div></div>' +
+      '<div class="stat-card"><div class="num">' + orders.filter(o => o.status === 'finalizado').length + '</div><div class="lbl">Finalizados</div></div>' +
+      '<div class="stat-card"><div class="num">' + orders.filter(o => o.status === 'borrador').length + '</div><div class="lbl">Borradores</div></div>' +
+      '<div class="stat-card"><div class="num" style="color:#0ea5e9">' + orders.filter(o => _esEntregado(o)).length + '</div><div class="lbl">Entregados</div></div>' +
+      '<div class="stat-card"><div class="num" style="color:#059669">' + formatCurrency(orders.reduce((s, o) => s + (o.cartData || []).reduce((ss, item) => ss + (item.subtotal || 0), 0), 0)) + '</div><div class="lbl">Total acumulado</div></div>';
+    if (orders.length === 0) { tbody.innerHTML = '<tr><td colspan="8" class="empty">No hay pedidos.</td></tr>'; return; }
+    tbody.innerHTML = orders.map(o => {
+      const items = Array.isArray(o.cartData) ? o.cartData : [];
+      const total = items.reduce((s, i) => s + (i.subtotal || 0), 0);
+      const itemsStr = items.map(i => i.cantidad + 'x ' + i.descripcion).join(', ');
+      const statusColor = o.status === 'entregado' ? '#0ea5e9' : o.status === 'finalizado' ? '#059669' : o.status === 'editado' ? '#d97706' : '#6366f1';
+      return '<tr><td><b>' + (o.orderNumber || '-') + '</b></td><td><span class="small-muted">' + formatDate(o.orderDate || o.created_date) + '</span></td><td><b>' + (o.consejeraName || '-') + '</b></td><td><span class="small-muted">' + (o.consejeraCode || '-') + '</span></td><td><span class="items-toggle-c" title="' + itemsStr + '">' + items.length + ' prod(s)</span><div class="items-detail" style="display:none;">' + items.map(i => '<div>' + i.cantidad + 'x ' + i.descripcion + ' - ' + formatCurrency(i.subtotal) + '</div>').join('') + '</div></td><td><span class="money">' + formatCurrency(total) + '</span></td><td><span style="color:' + statusColor + ';font-weight:600;">' + (o.status || '-') + '</span>' + (_esEntregado(o) ? '<div style="color:#0ea5e9;font-weight:700;font-size:0.75rem;">ENTREGADO</div>' : '') + '</td><td><button style="padding:4px 10px;font-size:0.75rem;border:none;border-radius:6px;cursor:pointer;font-weight:600;margin-right:6px;background:' + (_esEntregado(o) ? '#6b7280' : '#059669') + ';color:#fff;" data-code="' + (o.consejeraCode || '') + '" data-num="' + (o.orderNumber || '') + '" data-status="' + (_esEntregado(o) ? 'entregado' : 'finalizado') + '" onclick="setPedidoConsejeraStatus(this.dataset.code, this.dataset.num, this.dataset.status)">' + (_esEntregado(o) ? 'Volver a finalizado' : 'Entregado') + '</button><button style="padding:4px 10px;font-size:0.75rem;border:none;border-radius:6px;cursor:pointer;font-weight:600;margin-right:6px;background:#7c3aed;color:#fff;" data-id="' + o.id + '" onclick="etiquetasPedido(this.dataset.id)">🏷️ Etiquetas</button><button class="btn btn-red" style="padding:4px 10px;font-size:0.75rem;" data-id="' + o.id + '" data-name="' + (o.consejeraName || '').replace(/"/g, '') + '" data-num="' + (o.orderNumber || '') + '" onclick="rejectOrder(this.dataset.id, this.dataset.name, this.dataset.num)">Rechazar</button></td></tr>';
+    }).join('');
+    tbody.querySelectorAll('.items-toggle-c').forEach(el => { el.addEventListener('click', () => { el.nextElementSibling.style.display = el.nextElementSibling.style.display === 'none' ? 'block' : 'none'; }); });
+  } catch(e) { tbody.innerHTML = '<tr><td colspan="8" class="empty">Error: ' + e.message + '</td></tr>'; document.getElementById('consejeras-count').textContent = 'Error'; }
+}
+
+
+// ===== Etiquetas de un pedido ya guardado =====
+window.etiquetasPedido = function(orderId) {
+  var o = (pedidosConsejeras || []).find(function(x){ return String(x.id) === String(orderId); });
+  if (!o) { alert('No se encontro el pedido.'); return; }
+  var items = (o.cartData || []).map(function(i){
+    return {
+      cod: i.cod,
+      descripcion: i.descripcion,
+      cantidad: i.cantidad || 1,
+      precio: i.precio_unitario || i.precio || 0
+    };
+  }).filter(function(i){ return i.cod && i.descripcion; });
+  if (!items.length) { alert('Este pedido no tiene productos.'); return; }
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ action: 'order-labels', orderNumber: o.orderNumber, consejera: o.consejeraName, items: items }, '*');
+  } else {
+    alert('Abri esta seccion desde la app para generar las etiquetas.');
+  }
+};
+
+async function contarEntregados() {
+  try {
+    const res = await fetch(CONSEJERAS_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'getAll' }) });
+    const data = await res.json();
+    const set = {};
+    ((data && data.consejeras) || []).forEach(c => {
+      const cod = String(c.codigo || '');
+      if (cod.indexOf('ENTREGADO-') === 0) set[cod] = true;
+    });
+    return set;
+  } catch (e) { return {}; }
+}
+async function setPedidoConsejeraStatus(consejeraCode, orderNumber, currentStatus) {
+  const codigo = 'ENTREGADO-' + String(consejeraCode) + '-' + String(orderNumber);
+  const entregado = (currentStatus === 'entregado');
+  try {
+    const body = entregado
+      ? { action: 'deleteByCodigo', codigo: codigo }
+      : { action: 'create', codigo: codigo, nombre: 'ENTREGADO', telefono: '', telefonoContacto: '', fechaIngreso: '' };
+    const res = await fetch(CONSEJERAS_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (data && (data.ok || /No encontrada/.test(String(data.error || '')))) { loadPedidosConsejeras(); }
+    else { alert('No se pudo cambiar el estado: ' + ((data && data.error) || 'error desconocido')); }
+  } catch (e) { alert('Error de conexion al cambiar el estado del pedido.'); }
+}
+async function rejectOrder(orderId, consejeraName, orderNumber) {
+  if (!confirm('Rechazar el pedido N ' + orderNumber + ' de ' + consejeraName + '?')) return;
+  try {
+    const res = await fetch(FUNC_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'rejectOrder', orderId }) });
+    const data = await res.json();
+    if (data.ok) {
+      let msg = 'Hola ' + consejeraName + ', tu pedido N ' + orderNumber + ' ha sido RECHAZADO. Contactate con tu supervisora.';
+      let waNumber = data.phone; let waLink = '';
+      if (waNumber) { waNumber = String(waNumber).replace(/[^0-9]/g, ''); if (waNumber.length < 12) waNumber = '54' + waNumber; waLink = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(msg); }
+      else { waLink = 'https://wa.me/?text=' + encodeURIComponent(msg); }
+      window.open(waLink, '_blank');
+      alert('Pedido rechazado.');
+      loadPedidosConsejeras();
+    } else { alert('Error: ' + (data.error || '')); }
+  } catch(e) { alert('Error: ' + e.message); }
+}
+
+// EXCEL
+document.getElementById('btn-excel').addEventListener('click', () => {
+  const filtered = getFiltered();
+  if (filtered.length === 0) { alert('No hay pedidos.'); return; }
+  const rows = filtered.map(p => { const itemsCount = (p.items || []).reduce((s, i) => s + (Number(i.cantidad) || 0), 0); return [formatDate(p.created_date), p.tipo === 'consejera' ? 'Consejera' : 'Cliente', p.nombre || '', p.numero_consejera || '', itemsCount, Number(p.total) || 0, Number(p.deposito) || 0, Number(p.saldo) || 0, p.estado || '']; });
+  const ws = XLSX.utils.aoa_to_sheet([['Fecha','Tipo','Nombre','N Consejera','Cant','Total','Sena','Saldo','Estado'], ...rows]);
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Pedidos'); XLSX.writeFile(wb, 'pedidos_monique.xlsx');
+});
+
+// FILTERS
+['f-estado','f-campana','f-buscar'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('change', () => { renderStats(); renderTable(); }); });
+const fb = document.getElementById('f-buscar'); if (fb) fb.addEventListener('input', renderTable);
+
+// FECHA CIERRE
+function openFechaCierre() {
+  document.getElementById('fecha-cierre-modal').classList.add('show');
+  document.getElementById('fecha-cierre-estado').textContent = 'Cargando...';
+  fetch(FUNC_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'getConfig' }) })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok && data.closingDate) {
+        document.getElementById('fecha-cierre-input').value = data.closingDate;
+        document.getElementById('fecha-cierre-nota').value = data.closingDateNote || '';
+        document.getElementById('fecha-cierre-estado').textContent = 'Fecha actual: ' + data.closingDate;
+      } else { document.getElementById('fecha-cierre-input').value = ''; document.getElementById('fecha-cierre-nota').value = ''; document.getElementById('fecha-cierre-estado').textContent = 'No hay fecha configurada'; }
+    })
+    .catch(e => { document.getElementById('fecha-cierre-estado').textContent = 'Error: ' + e.message; });
+}
+document.getElementById('fecha-cierre-cancelar').addEventListener('click', () => { document.getElementById('fecha-cierre-modal').classList.remove('show'); });
+document.getElementById('fecha-cierre-guardar').addEventListener('click', () => {
+  const fecha = document.getElementById('fecha-cierre-input').value; const nota = document.getElementById('fecha-cierre-nota').value;
+  if (!fecha) { document.getElementById('fecha-cierre-estado').textContent = 'Selecciona una fecha'; return; }
+  fetch(FUNC_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'saveConfig', closingDate: fecha, closingDateNote: nota }) })
+    .then(r => r.json())
+    .then(data => { if (data.ok) { try { window.parent.postMessage({ action: 'config-updated' }, '*'); } catch(e) {} document.getElementById('fecha-cierre-estado').textContent = 'Guardado: ' + fecha; setTimeout(() => { document.getElementById('fecha-cierre-modal').classList.remove('show'); }, 1500); } })
+    .catch(e => { document.getElementById('fecha-cierre-estado').textContent = 'Error: ' + e.message; });
+});
+document.getElementById('fecha-cierre-quitar').addEventListener('click', () => {
+  fetch(FUNC_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'saveConfig', closingDate: '', closingDateNote: '' }) })
+    .then(r => r.json())
+    .then(data => { if (data.ok) { try { window.parent.postMessage({ action: 'config-updated' }, '*'); } catch(e) {} document.getElementById('fecha-cierre-input').value = ''; document.getElementById('fecha-cierre-nota').value = ''; document.getElementById('fecha-cierre-estado').textContent = 'Fecha eliminada'; setTimeout(() => { document.getElementById('fecha-cierre-modal').classList.remove('show'); }, 1500); } })
+    .catch(e => { document.getElementById('fecha-cierre-estado').textContent = 'Error: ' + e.message; });
+});
+
+// INIT
+(async function init() {
+  const cloudCodes = await fetchConsejerasFromCloud();
+  if (cloudCodes && cloudCodes.length > 0) { consejeraCodes = cloudCodes; }
+  else { try { const saved = localStorage.getItem('monique_consejera_codes'); if (saved) consejeraCodes = JSON.parse(saved); } catch(e) {} }
+  renderConsejeraCodes();
+  try { const saved = localStorage.getItem('monique_contact_link'); if (saved) contactLink = saved; document.getElementById('contact-link-input').value = contactLink; } catch(e) {}
+})();
+
+// Listen for parent requests to switch tabs
+window.addEventListener('message', function(e) {
+  if (e.data && e.data.action === 'switch-admin-tab' && e.data.tab) {
+    if (typeof switchTab === 'function') {
+      var btn = document.querySelector('.tab-btn[onclick="switchTab(\'' + e.data.tab + '\', this)"]');
+      switchTab(e.data.tab, btn);
+    }
+  }
+});
+
+// ===== SYNC IMAGES TO BACKEND =====
+document.getElementById('sync-images-btn').addEventListener('click', async function() {
+  const btn = this;
+  const statusEl = document.getElementById('sync-status');
+  const barEl = document.getElementById('sync-progress-bar');
+  const fillEl = document.getElementById('sync-progress-fill');
+  const textEl = document.getElementById('sync-progress-text');
+  
+  btn.disabled = true;
+  btn.textContent = 'Sincronizando...';
+  statusEl.textContent = 'Leyendo fotos del teléfono...';
+  statusEl.style.color = '#374151';
+  barEl.style.display = 'block';
+  
+  try {
+    // Open IndexedDB (same as catalog)
+    const DB_NAME = 'monique_catalog_db';
+    const dbReq = indexedDB.open(DB_NAME, 1);
+    dbReq.onupgradeneeded = () => { dbReq.result.createObjectStore('images', { keyPath: 'cod' }); };
+    
+    const db = await new Promise((resolve, reject) => {
+      dbReq.onsuccess = () => resolve(dbReq.result);
+      dbReq.onerror = () => reject(dbReq.error);
+      setTimeout(() => reject(new Error('Timeout abriendo base de datos')), 5000);
+    });
+    
+    // Read all images
+    const tx = db.transaction('images', 'readonly');
+    const store = tx.objectStore('images');
+    const allReq = store.getAll();
+    
+    const allImages = await new Promise((resolve, reject) => {
+      allReq.onsuccess = () => resolve(allReq.result || []);
+      allReq.onerror = () => reject(allReq.error);
+      setTimeout(() => reject(new Error('Timeout leyendo fotos')), 5000);
+    });
+    
+    if (allImages.length === 0) {
+      statusEl.textContent = 'No hay fotos guardadas en este teléfono para sincronizar.';
+      statusEl.style.color = '#d97706';
+      btn.disabled = false;
+      btn.textContent = 'Subir Fotos al Backend';
+      barEl.style.display = 'none';
+      return;
+    }
+    
+    statusEl.textContent = `Encontradas ${allImages.length} fotos. Subiendo...`;
+    let uploaded = 0;
+    let failed = 0;
+    let skipped = 0;
+    
+    const FUNC_URL = 'https://solene-aa3bc6a5.base44.app/functions/imageManager';
+    
+    for (let i = 0; i < allImages.length; i++) {
+      const img = allImages[i];
+      const cod = String(img.cod);
+      const dataUrl = img.dataUrl;
+      
+      textEl.textContent = `Subiendo ${i + 1} de ${allImages.length}: código ${cod}`;
+      fillEl.style.width = `${((i + 1) / allImages.length) * 100}%`;
+      
+      if (!dataUrl || !dataUrl.startsWith('data:')) {
+        skipped++;
+        continue;
+      }
+      
+      try {
+        const resp = await fetch(FUNC_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'save',
+            cod: cod,
+            dataUrl: dataUrl
+          })
+        });
+        const data = await resp.json();
+        if (data.ok) {
+          uploaded++;
+        } else {
+          console.warn('Failed for', cod, data.error);
+          failed++;
+        }
+      } catch (e) {
+        console.warn('Error for', cod, e.message);
+        failed++;
+      }
+      
+      // Small delay to not overwhelm the server
+      if (i % 10 === 9) await new Promise(r => setTimeout(r, 200));
+    }
+    
+    db.close();
+    
+    fillEl.style.width = '100%';
+    statusEl.innerHTML = `✅ Sincronización completa.<br>Subidas: ${uploaded} | Fallidas: ${failed} | Saltadas: ${skipped}`;
+    statusEl.style.color = '#059669';
+    textEl.textContent = 'Las fotos ahora se ven en todos los dispositivos.';
+    btn.disabled = false;
+    btn.textContent = 'Subir Fotos al Backend';
+    
+  } catch (e) {
+    statusEl.textContent = 'Error: ' + e.message;
+    statusEl.style.color = '#dc2626';
+    btn.disabled = false;
+    btn.textContent = 'Subir Fotos al Backend';
+    barEl.style.display = 'none';
+  }
+});
+
+</script>
+
+
+
+
+<script>
+var CHEQUEO_ITEMS = {};
+function renderChequeoList() {
+  var cont = document.getElementById('chequeo-scan-list');
+  var codes = Object.keys(CHEQUEO_ITEMS);
+  if (!codes.length) { cont.innerHTML = ''; document.getElementById('chequeo-scan-finish').style.display = 'none'; return; }
+  var html = '';
+  codes.forEach(function(code) {
+    var it = CHEQUEO_ITEMS[code];
+    html += '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;margin-bottom:6px;font-size:0.82rem;">'
+      + '<span style="flex:1;"><b>' + (it.name || code) + '</b> <span style="color:#6b7280;">(' + code + ')</span></span>'
+      + '<span>x' + it.qty + '</span>'
+      + '<button onclick="removeChequeoItem(\'' + code + '\')" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:4px 8px;cursor:pointer;">✕</button>'
+      + '</div>';
+  });
+  cont.innerHTML = html;
+  document.getElementById('chequeo-scan-finish').style.display = 'block';
+}
+function removeChequeoItem(code) { delete CHEQUEO_ITEMS[code]; renderChequeoList(); }
+function startChequeoScan() {
+  CHEQUEO_ITEMS = {};
+  renderChequeoList();
+  document.getElementById('chequeo-scan-status').textContent = 'Escaneá cada producto que tengas. Cerrá la cámara con la ✕ cuando termines.';
+  document.getElementById('chequeo-scan-result').innerHTML = '';
+  window.parent.postMessage({ action: 'open-quick-scan-chequeo' }, '*');
+}
+function addManualChequeo() {
+  var inp = document.getElementById('chequeo-manual-code');
+  var code = String(inp.value || '').trim();
+  if (!code) { alert('Escribí el código del producto'); return; }
+  var qty = CHEQUEO_ITEMS[code] ? CHEQUEO_ITEMS[code].qty : 0;
+  CHEQUEO_ITEMS[code] = { code: code, name: CHEQUEO_ITEMS[code] ? CHEQUEO_ITEMS[code].name : '', qty: qty + 1 };
+  inp.value = '';
+  renderChequeoList();
+}
+function finishChequeoScan() {
+  var st = document.getElementById('chequeo-scan-status');
+  var res = document.getElementById('chequeo-scan-result');
+  st.textContent = 'Comparando con el sistema...';
+  res.innerHTML = '';
+  Promise.all([
+    fetch('https://solene-3c64045a.base44.app/functions/stockSync').then(function(r){ return r.json(); }),
+    fetch('https://elio-7bf23562.base44.app/functions/gestionCatalogoV2', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'get' }) }).then(function(r){ return r.json(); }).catch(function(){ return { products: [] }; })
+  ]).then(function(datos) {
+    var stock = (datos[0] && datos[0].stock) || {};
+    var nombres = {};
+    ((datos[1] && datos[1].products) || []).forEach(function(p) { nombres[String(p.cod)] = String(p.descripcion || ''); });
+    var faltan = [], sobran = [], ok = 0;
+    var vistos = {};
+    Object.keys(stock).forEach(function(code) {
+      var sys = Number(stock[code]) || 0;
+      var fis = CHEQUEO_ITEMS[code] ? Number(CHEQUEO_ITEMS[code].qty) || 0 : null;
+      if (sys > 0 || fis !== null) {
+        vistos[code] = true;
+        if (fis === null) {
+          faltan.push('• ' + (nombres[code] || code) + ' (' + code + '): sistema ' + sys + ', no lo escaneaste → falta registrar');
+        } else if (fis < sys) {
+          faltan.push('• ' + (nombres[code] || (CHEQUEO_ITEMS[code].name || code)) + ' (' + code + '): sistema ' + sys + ', tenés ' + fis + ' → ' + (sys - fis) + ' u. sin registrar');
+        } else if (fis > sys) {
+          sobran.push('• ' + (nombres[code] || code) + ' (' + code + '): tenés ' + fis + ', sistema ' + sys + ' → ' + (fis - sys) + ' u. de más');
+        } else { ok++; }
+      }
+    });
+    Object.keys(CHEQUEO_ITEMS).forEach(function(code) {
+      if (!vistos[code] && Number(CHEQUEO_ITEMS[code].qty) > 0) {
+        sobran.push('• ' + (CHEQUEO_ITEMS[code].name || nombres[code] || code) + ' (' + code + '): tenés ' + CHEQUEO_ITEMS[code].qty + ', el sistema no lo tiene → producto no cargado');
+      }
+    });
+    var html = '<pre style="white-space:pre-wrap;font-size:0.78rem;background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin-top:8px;color:#111;font-family:inherit;">';
+    html += '📋 CHEQUEO POR ESCANEO\n';
+    html += 'Escaneados: ' + Object.keys(CHEQUEO_ITEMS).length + ' códigos\n\n';
+    html += '⚠️ FALTAN (posible venta sin registrar):\n' + (faltan.length ? faltan.join('\n') : '(nada 👍)') + '\n\n';
+    html += '📥 SOBRAN / SIN CARGAR:\n' + (sobran.length ? sobran.join('\n') : '(nada)') + '\n\n';
+    html += '✔ Coinciden: ' + ok + ' productos';
+    html += '</pre>';
+    res.innerHTML = html;
+    st.textContent = 'Chequeo terminado.';
+  }).catch(function(e) {
+    st.textContent = '⚠️ Error de conexión, probá de nuevo.';
+  });
+}
+window.addEventListener('message', function(e) {
+  if (e.data && e.data.action === 'chequeo-scan-result' && e.data.product) {
+    var p = e.data.product;
+    CHEQUEO_ITEMS[String(p.code)] = { code: String(p.code), name: p.name || '', qty: Number(p.qty) || 0 };
+    renderChequeoList();
+  }
+});
+
+function runChequeoVentas() {
+  var btn = document.getElementById('chequeo-ventas-btn');
+  var st = document.getElementById('chequeo-status');
+  btn.disabled = true; btn.textContent = '⏳ Revisando...';
+  st.textContent = 'Comparando stock y ventas...';
+  fetch('https://solene-3c64045a.base44.app/functions/chequeoVentas', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}'
+  }).then(function(r){ return r.json(); }).then(function(d) {
+    btn.disabled = false; btn.textContent = '🔍 Chequear ahora';
+    if (d && d.ok) {
+      st.textContent = '';
+      var pre = document.createElement('pre');
+      pre.style.cssText = 'white-space:pre-wrap;font-size:0.78rem;background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin-top:8px;color:#111;font-family:inherit;';
+      pre.textContent = d.report;
+      st.appendChild(pre);
+    } else {
+      st.textContent = '⚠️ No se pudo hacer el chequeo: ' + ((d && d.error) || 'error desconocido');
+    }
+  }).catch(function(e) {
+    btn.disabled = false; btn.textContent = '🔍 Chequear ahora';
+    st.textContent = '⚠️ Error de conexión, probá de nuevo.';
+  });
+}
+</script>
+<script>try{var _n="admin";var _b=function(){try{parent.postMessage({action:"mq-alive",name:_n},"*");}catch(e){}};_b();setInterval(_b,2500);document.addEventListener("visibilitychange",_b);}catch(e){}</script></body>
+</html>
