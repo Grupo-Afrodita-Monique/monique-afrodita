@@ -1635,6 +1635,29 @@ const modal = document.getElementById('cart-modal');
 if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
         }
 
+        // v232: el link de pago se genera en el servidor con el monto ya cargado.
+        // Si el servidor no responde, se usa el link fijo de siempre (nunca se rompe el checkout).
+        window.abrirPagoMP = function(monto, nombre) {
+            var FN = 'https://superagent-648475d4.base44.app/functions/mpLink';
+            var fijo = MP_LINK + (MP_LINK.indexOf('?') >= 0 ? '&' : '?') + 'amount=' + monto;
+            var ventana = null;
+            try { ventana = window.open('', '_blank'); } catch (e) {}
+            var abrir = function(url) {
+                try {
+                    if (ventana && !ventana.closed) { ventana.location.href = url; return; }
+                } catch (e) {}
+                window.location.href = url;
+            };
+            fetch(FN, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ amount: monto, nombre: nombre || '', descripcion: 'Seña pedido Monique' })
+            }).then(function(r) { return r.json(); }).then(function(d) {
+                if (d && d.ok && d.init_point) abrir(d.init_point);
+                else abrir(fijo);
+            }).catch(function() { abrir(fijo); });
+        };
+
         window.checkoutMP = function() {
 if (cart.length === 0) return;
 var nombre = prompt('Ingresá tu nombre para completar el pedido:');
@@ -1664,7 +1687,7 @@ const orderText = buildOrderText(nombre, true) + '\n\n💳 Pago por MercadoPago 
 const waText = encodeURIComponent(orderText);
 const footer = document.querySelector('.modal-footer');
 if (footer) {
-    footer.innerHTML = '<button onclick="window.open(\''+mpLink+'\', \'_blank\');" style="width:100%;padding:15px;background:#00B1EA;color:#fff;border:none;border-radius:12px;font-weight:700;font-size:1rem;cursor:pointer;margin-bottom:10px;">Ir a MercadoPago ('+formatCurrency(señaConRecargo)+') →</button><button onclick="checkoutMPTransfer()" style="width:100%;padding:14px;background:#3b82f6;color:#fff;border:none;border-radius:12px;font-weight:700;font-size:0.95rem;cursor:pointer;margin-bottom:10px;">🏦 Transferencia +0% (1ra: '+formatCurrency(señaConRecargo)+')</button><button onclick="window.open(\'https://wa.me/'+WA_NUMBER+'?text='+waText+'\', \'_blank\');" style="width:100%;padding:14px;background:#25D366;color:#fff;border:none;border-radius:12px;font-weight:700;font-size:0.95rem;cursor:pointer;margin-bottom:10px;">💬 Enviar pedido por WhatsApp</button><button onclick="restoreCartView();" style="width:100%;padding:12px;background:#f3f4f6;color:#374151;border:1px solid #d1d5db;border-radius:12px;font-weight:600;font-size:0.9rem;cursor:pointer;">← Elegir otro método de pago</button><button onclick="confirmarPago(\'mp\')" style="width:100%;padding:15px;background:#059669;color:#fff;border:none;border-radius:12px;font-weight:700;font-size:1rem;cursor:pointer;margin-top:10px;">\u2705 Ya pag\u00e9 - Confirmar pago</button>';
+    footer.innerHTML = '<button onclick="abrirPagoMP('+señaConRecargo+', \''+String(nombre).replace(/'/g, '')+'\')" style="width:100%;padding:15px;background:#00B1EA;color:#fff;border:none;border-radius:12px;font-weight:700;font-size:1rem;cursor:pointer;margin-bottom:10px;">Ir a MercadoPago ('+formatCurrency(señaConRecargo)+') →</button><button onclick="checkoutMPTransfer()" style="width:100%;padding:14px;background:#3b82f6;color:#fff;border:none;border-radius:12px;font-weight:700;font-size:0.95rem;cursor:pointer;margin-bottom:10px;">🏦 Transferencia +0% (1ra: '+formatCurrency(señaConRecargo)+')</button><button onclick="window.open(\'https://wa.me/'+WA_NUMBER+'?text='+waText+'\', \'_blank\');" style="width:100%;padding:14px;background:#25D366;color:#fff;border:none;border-radius:12px;font-weight:700;font-size:0.95rem;cursor:pointer;margin-bottom:10px;">💬 Enviar pedido por WhatsApp</button><button onclick="restoreCartView();" style="width:100%;padding:12px;background:#f3f4f6;color:#374151;border:1px solid #d1d5db;border-radius:12px;font-weight:600;font-size:0.9rem;cursor:pointer;">← Elegir otro método de pago</button><button onclick="confirmarPago(\'mp\')" style="width:100%;padding:15px;background:#059669;color:#fff;border:none;border-radius:12px;font-weight:700;font-size:1rem;cursor:pointer;margin-top:10px;">\u2705 Ya pag\u00e9 - Confirmar pago</button>';
 }
         }
 
