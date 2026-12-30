@@ -122,6 +122,12 @@
   </div>
 
   <div id="tab-general" class="tab-content active">
+    <div class="section-card" style="border:2px solid #00b1ea;">
+      <h2>💳 Pagos acreditados</h2>
+      <p style="font-size:0.82rem;color:#6b7280;margin:0 0 10px;">Los pagos de Mercado Pago aparecen aca solos, apenas se acreditan.</p>
+      <div id="pagos-lista" style="font-size:0.85rem;color:#374151;">Cargando...</div>
+      <button onclick="cargarPagosMonique()" style="margin-top:10px;padding:10px 14px;background:#00b1ea;color:#fff;border:none;border-radius:10px;font-weight:700;cursor:pointer;">Actualizar</button>
+    </div>
     <div class="section-card" style="border:2px solid #059669;">
       <h2>📸 Sincronizar Fotos al Backend</h2>
       <p style="font-size:0.82rem;color:#6b7280;margin:0 0 12px;">Sube todas las fotos cargadas en este teléfono al servidor (backend). Una vez sincronizadas, se verán en todos los dispositivos y dominios.</p>
@@ -1696,5 +1702,39 @@ function runChequeoVentas() {
   });
 }
 </script>
-<script>try{var _n="admin";var _b=function(){try{parent.postMessage({action:"mq-alive",name:_n},"*");}catch(e){}};_b();setInterval(_b,2500);document.addEventListener("visibilitychange",_b);}catch(e){}</script></body>
+<script>try{var _n="admin";var _b=function(){try{parent.postMessage({action:"mq-alive",name:_n},"*");}catch(e){}};_b();setInterval(_b,2500);document.addEventListener("visibilitychange",_b);}catch(e){}</script>
+<script>
+// v236: lista de pagos acreditados de Mercado Pago (los carga el aviso automatico)
+async function cargarPagosMonique() {
+  var el = document.getElementById('pagos-lista');
+  if (!el) return;
+  el.textContent = 'Cargando...';
+  try {
+    var r = await fetch('https://superagent-648475d4.base44.app/functions/mpPagos');
+    var d = await r.json();
+    if (!d || !d.ok) throw new Error(d && d.error ? d.error : 'error');
+    if (!d.pagos || !d.pagos.length) {
+      el.innerHTML = '<div style="color:#6b7280;">Todavia no hay pagos acreditados.</div>';
+      return;
+    }
+    el.innerHTML = d.pagos.map(function (p) {
+      var ok = String(p.estado) === 'approved';
+      var color = ok ? '#065f46' : '#92400e';
+      var fondo = ok ? '#ecfdf5' : '#fffbeb';
+      var fecha = p.fecha ? String(p.fecha).slice(0, 16).replace('T', ' ') : '';
+      var monto = '$' + Number(p.monto || 0).toLocaleString('es-AR');
+      return '<div style="background:' + fondo + ';border:1px solid #e5e7eb;border-radius:10px;padding:10px;margin-bottom:8px;">' +
+        '<div style="display:flex;justify-content:space-between;font-weight:800;color:' + color + ';">' +
+        '<span>' + (p.cliente || 'Sin nombre') + '</span><span>' + monto + '</span></div>' +
+        '<div style="font-size:0.75rem;color:#6b7280;margin-top:3px;">' + (p.estado || '') + ' · ' + (p.medio || '') + ' · ' + fecha + '</div>' +
+        (p.detalle ? '<div style="font-size:0.75rem;color:#6b7280;">' + p.detalle + '</div>' : '') +
+        '</div>';
+    }).join('');
+  } catch (e) {
+    el.innerHTML = '<div style="color:#dc2626;">No se pudieron cargar los pagos.</div>';
+  }
+}
+document.addEventListener('DOMContentLoaded', function () { try { cargarPagosMonique(); } catch (e) {} });
+</script>
+</body>
 </html>

@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-30-v235-stock-sin-trabas';
+  var SITE_VERSION = 'sv-2026-12-30-v236-pagos-en-la-app';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -3902,7 +3902,7 @@ window.addEventListener('error', function(e){
     home: './home.html?v=232',
     catalogo: './catalogo.html?v=232',
     buscador: './buscador.html?v=232',
-    admin: './admin.html?v=232',
+    admin: './admin.html?v=236',
     registro: './registro.html?v=232',
     pedidos: './pedidos.html?v=232',
     cuotas: './cuotas.html?v=232'
