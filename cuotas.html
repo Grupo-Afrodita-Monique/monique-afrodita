@@ -2369,7 +2369,7 @@ function renderClientProducts() {
     // Cuotas (los gestiona la empresaria; los clientas no los compran)
     if (String(p.marker || '').toLowerCase() === 'm') return false;
     if (!p.v || p.v <= 0) return false; // Excluir productos con precio de lista 0
-    if (String(p.c) === '2088') return true; // Kit Homenaje 30: entrega inmediata, siempre visible
+    // v237: el Kit Homenaje 30 (2088) ya no es una excepcion: se muestra solo si tiene stock, igual que el resto
     const s = availableProducts[String(p.c)];
     return s !== undefined && s > 0;
   });
@@ -2433,7 +2433,7 @@ function renderClientProducts() {
   container.innerHTML = filtered.map(p => {
     const img = fotoProducto(p.c) || BAKED_PRODUCT_IMAGES[String(p.c)] || mqNewProductImg(p.c);
     const stock = availableProducts[String(p.c)] !== undefined ? availableProducts[String(p.c)] : 0;
-    const _kitStock = (String(p.c) === '2088' && stock <= 0) ? 10 : stock; // Kit Homenaje 30: entrega inmediata
+    const _kitStock = stock; // v237: stock real, sin excepciones
     const existing = cart.find(item => String(item.c) === String(p.c)); const inCart = existing ? existing.qty : 0;
     const stockLeft = _kitStock - inCart;
     const detalle = getCuotasDetalle(p.v, selectedCuotas);
@@ -4378,7 +4378,7 @@ function openProductDetail(code) {
   if (!p) return;
   const img = productImages[p.c] || null;
   const stock = availableProducts[String(p.c)] !== undefined ? availableProducts[String(p.c)] : 0;
-  const _kitStock2 = (String(p.c) === '2088' && stock <= 0) ? 10 : stock; // Kit Homenaje 30: entrega inmediata
+  const _kitStock2 = stock; // v237: stock real, sin excepciones
   const existing = cart.find(item => String(item.c) === String(p.c));
   const inCart = existing ? existing.qty : 0;
   const stockLeft = _kitStock2 - inCart;
