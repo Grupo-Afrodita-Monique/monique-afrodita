@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-31-v238-fichas-y-404';
+  var SITE_VERSION = 'sv-2026-12-31-v239-ficha-en-app';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -6001,11 +6001,12 @@ window.addEventListener('error', function(e){
         _intentosFicha++;
         var listo = false;
         try {
-          var _f = frames['catalogo'];
-          if (_f && _f.contentWindow) {
-            _f.contentWindow.postMessage({ action: 'open-product', code: _codProd }, '*');
+          var _el = document.getElementById('frame-catalogo');
+          var _w = _el ? (_el.contentWindow || null) : null;
+          if (_w) {
+            _w.postMessage({ action: 'open-product', code: _codProd }, '*');
             try {
-              var _m = _f.document.getElementById('product-modal');
+              var _m = _w.document.getElementById('product-modal');
               if (_m && getComputedStyle(_m).display !== 'none') listo = true;
             } catch (_e2) {}
           }
