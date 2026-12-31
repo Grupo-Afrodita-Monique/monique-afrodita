@@ -160,11 +160,10 @@
 
   <a href="#" class="sorteo" id="banner-sorteo" onclick="abrirSorteo(event)" aria-label="Sorteo 40 aniversario">
     <div class="foto">
-      <span class="sello">40 Aniversario</span>
       <picture><source type="image/webp" srcset="img/webp/sorteo-auto.webp"><img src="img/sorteo-auto.jpg" alt="Sorteo 40 aniversario Monique: 2 autos 0 km" loading="lazy" decoding="async" width="640" height="337"></picture>
     </div>
     <div class="cuerpo">
-      <p class="t1">Sorteos todo el año</p>
+      <p class="t1">40 Aniversario · Sorteos todo el año</p>
       <h3 class="brand">Con tu compra de <b>$40.000 o más</b> participás por <b>40 premios</b></h3>
       <p class="det">2 autos 0 km, heladeras, televisores, lavarropas y aires acondicionados. Participación de enero a noviembre 2027.</p>
       <span class="mas">Ver premios y fechas →</span>
@@ -719,7 +718,7 @@ window.addEventListener('load', function(){
   // v113: el catalogo en PDF vive en Google Drive (archivo de la campana)
   function descargarCatalogoPDF(ev){
     if (ev) ev.preventDefault();
-    var url = 'https://drive.google.com/file/d/16CJ4cjogCRqOQCPDxKCNR7N_8g5KmfFR/view?usp=drivesdk';
+    var url = 'https://share.google/j2PfvRuQLd8mEq5oc';
     try {
       var w = window.open(url, '_blank');
       if (!w) { (window.top || window).location.href = url; }
