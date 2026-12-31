@@ -140,7 +140,7 @@
         <div class="marca" style="font-size:.52rem;margin-top:3px">Grupo Afrodita</div>
       </div>
     </div>
-    <button id="btn-pdf-catalogo" class="btn-pdf" onclick="return descargarCatalogoPDF(event)">📄 Catálogo PDF</button>
+    <button id="btn-escaner" class="btn-pdf" onclick="return abrirEscaner(event)" aria-label="Escáner">📷 Escáner</button>
   </div>
 
   <section class="hero">
@@ -716,6 +716,18 @@ window.addEventListener('load', function(){
     </script>
 <script>
   // v113: el catalogo en PDF vive en Google Drive (archivo de la campana)
+  // v244: el boton de arriba abre el escaner con sus cuatro modos (consulta, venta, stock y sumar)
+  function abrirEscaner(ev){
+    if (ev) ev.preventDefault();
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ action: 'open-scan-modes' }, '*');
+        return false;
+      }
+    } catch (e) {}
+    window.location.href = './';
+    return false;
+  }
   function descargarCatalogoPDF(ev){
     if (ev) ev.preventDefault();
     var url = 'https://share.google/j2PfvRuQLd8mEq5oc';
