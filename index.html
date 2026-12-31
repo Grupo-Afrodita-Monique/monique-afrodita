@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-30-v237-2088-sin-excepcion';
+  var SITE_VERSION = 'sv-2026-12-31-v238-fichas-y-404';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -3900,12 +3900,12 @@ window.addEventListener('error', function(e){
   // v220: secciones que viven como archivo aparte (la app baja mucho menos al abrir)
   var SECCIONES_EXTERNAS = {
     home: './home.html?v=232',
-    catalogo: './catalogo.html?v=232',
-    buscador: './buscador.html?v=232',
+    catalogo: './catalogo.html?v=238',
+    buscador: './buscador.html?v=238',
     admin: './admin.html?v=236',
     registro: './registro.html?v=232',
     pedidos: './pedidos.html?v=232',
-    cuotas: './cuotas.html?v=237'
+    cuotas: './cuotas.html?v=238'
   };
   function loadFrame(name, onReady) {
     if (loaded[name]) {
@@ -5990,6 +5990,28 @@ window.addEventListener('error', function(e){
     }
     if (e.data && e.data.action === 'open-quick-scan-cuotas') {
       openQuickScanForCuotas();
+    }
+    // v238: la portada pide abrir un producto puntual del catalogo (ficha)
+    if (e.data && e.data.action === 'goto-product') {
+      var _codProd = String(e.data.code || '');
+      if (!_codProd) return;
+      showSection('catalogo');
+      var _intentosFicha = 0;
+      (function _mandarFicha() {
+        _intentosFicha++;
+        var listo = false;
+        try {
+          var _f = frames['catalogo'];
+          if (_f && _f.contentWindow) {
+            _f.contentWindow.postMessage({ action: 'open-product', code: _codProd }, '*');
+            try {
+              var _m = _f.document.getElementById('product-modal');
+              if (_m && getComputedStyle(_m).display !== 'none') listo = true;
+            } catch (_e2) {}
+          }
+        } catch (_e) {}
+        if (!listo && _intentosFicha < 20) setTimeout(_mandarFicha, 500);
+      })();
     }
     if (e.data && e.data.action === 'open-quick-scan-faltantes') {
       openFaltantesScanner();

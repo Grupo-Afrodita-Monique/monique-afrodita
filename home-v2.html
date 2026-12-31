@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#7a0349">
 <title>Monique · Grupo Afrodita</title>
+<link rel="icon" type="image/png" href="icon-192.png">
 <script src="https://grupo-afrodita-monique.github.io/monique-afrodita/tailwind.js"></script>
 <link href="https://fonts.cdnfonts.com/css/itc-avant-garde-gothic-std-book" rel="stylesheet" />
 <style>
@@ -182,6 +183,15 @@ var SEL_CATS = [
   {t:'Cuidado capilar', s:'Shampoo y tratamientos', c:'1432'}
 ];
 
+// v2: abre la ficha del producto (como se veia antes), no la lista pelada
+function verProducto(e, cod){
+  if (e) e.preventDefault();
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ action: 'goto-product', code: String(cod) }, '*');
+  } else {
+    window.location.href = 'catalogo.html?producto=' + encodeURIComponent(cod);
+  }
+}
 function irCatalogo(e){
   if (e) e.preventDefault();
   if (window.parent && window.parent !== window) { window.parent.postMessage({ action: 'goto', target: 'catalogo' }, '*'); }
@@ -205,7 +215,7 @@ function tarjeta(p, etiqueta, clase){
       '<div class="info">' +
         '<div class="nomb">' + nom + '</div>' +
         '<div class="precio">' + plata(p.precio) + '</div>' +
-        '<a href="#" class="cta" onclick="irCatalogo(event)">Ver en el catálogo</a>' +
+        '<a href="#" class="cta" onclick="verProducto(event, \'' + p.cod + '\')">Ver en el catálogo</a>' +
       '</div>' +
     '</div>';
 }
@@ -431,7 +441,7 @@ window.addEventListener('load', function(){
                 if (window.parent && window.parent !== window) {
                     window.parent.postMessage({ action: 'goto', target: 'buscador', consejeraCode: matchedCode, consejeraName: consejeraName }, '*');
                 } else {
-                    window.location.href = 'buscador_monique.html?code=' + encodeURIComponent(matchedCode) + '&name=' + encodeURIComponent(consejeraName);
+                    window.location.href = 'buscador.html?code=' + encodeURIComponent(matchedCode) + '&name=' + encodeURIComponent(consejeraName);
                 }
             } else {
                 consejeraError.classList.remove('hidden');
