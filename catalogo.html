@@ -51,6 +51,24 @@ function getEnrichedInfo(cod) {
         .quick-add-btn.added { background:#dcfce8; color:#16a34a; }
         .pm-add-btn { width:100%; margin-top:14px; padding:14px; background:#ae056c; color:#fff; border:none; border-radius:12px; font-weight:700; font-size:1rem; cursor:pointer; box-shadow:0 2px 8px rgba(174,5,108,0.3); }
         .pm-add-btn.added { background:#16a34a; }
+        /* v241: banner sorteo 40 aniversario */
+        .sorteo-cat{display:block;max-width:600px;margin:0 auto 14px;border-radius:16px;overflow:hidden;text-decoration:none;color:#fff;background:linear-gradient(135deg,#1c1030 0%,#3b0a52 45%,#ae056c 100%);border:1px solid rgba(243,217,139,.6);box-shadow:0 8px 22px rgba(59,10,82,.3);cursor:pointer}
+        .sorteo-cat .sc-foto{position:relative;aspect-ratio:640/337;background:#2a1240}
+        .sorteo-cat .sc-foto img{width:100%;height:100%;object-fit:cover;display:block}
+        .sorteo-cat .sc-foto::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(28,16,48,0) 45%,rgba(28,16,48,.9) 100%)}
+        .sorteo-cat .sc-sello{position:absolute;top:8px;left:8px;z-index:2;background:linear-gradient(135deg,#f3d98b,#d4af37);color:#3d2a06;font-size:.58rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase;padding:4px 9px;border-radius:999px}
+        .sorteo-cat .sc-txt{padding:0 14px 13px;margin-top:-4px;position:relative}
+        .sorteo-cat .sc-t1{font-size:.58rem;letter-spacing:.22em;text-transform:uppercase;color:#f3d98b;margin:0}
+        .sorteo-cat .sc-h{margin:3px 0 0;font-size:1.05rem;line-height:1.15;font-weight:800}
+        .sorteo-cat .sc-h b{color:#f3d98b}
+        .sorteo-cat .sc-p{margin:6px 0 0;font-size:.72rem;line-height:1.4;color:rgba(255,255,255,.88)}
+        .sorteo-cat .sc-b{display:inline-block;margin-top:9px;padding:8px 12px;border-radius:10px;font-size:.72rem;font-weight:800;background:linear-gradient(135deg,#f3d98b,#d4af37);color:#3d2a06}
+        #sorteo-visor{position:fixed;inset:0;z-index:70;background:rgba(14,6,22,.93);display:none;overflow-y:auto;padding:14px;justify-content:center;align-items:flex-start}
+        #sorteo-visor.abierto{display:flex}
+        #sorteo-visor .sv-caja{position:relative;max-width:460px;width:100%}
+        #sorteo-visor img{width:100%;border-radius:14px;display:block}
+        #sorteo-visor .sv-x{position:sticky;top:0;float:right;margin:0 0 8px;z-index:3;width:38px;height:38px;border-radius:50%;border:none;background:#fff;color:#1b1420;font-size:1.2rem;font-weight:900;cursor:pointer}
+        #sorteo-visor .sv-n{color:rgba(255,255,255,.78);font-size:.66rem;text-align:center;margin:10px 0 18px}
     </style>
 </head>
 <body class="bg-gray-100 min-h-screen">
@@ -85,7 +103,20 @@ function getEnrichedInfo(cod) {
                     </select>
                 </div>
         
-            </div>
+            
+                <a href="#" class="sorteo-cat" id="banner-sorteo-cat" onclick="abrirSorteoCat(event)" aria-label="Sorteo 40 aniversario" style="width:100%">
+                    <div class="sc-foto">
+                        <span class="sc-sello">40 Aniversario</span>
+                        <picture><source type="image/webp" srcset="img/webp/sorteo-auto.webp"><img src="img/sorteo-auto.jpg" alt="Sorteo 40 aniversario Monique: 2 autos 0 km" loading="lazy" decoding="async" width="640" height="337"></picture>
+                    </div>
+                    <div class="sc-txt">
+                        <p class="sc-t1">Sorteos todo el año</p>
+                        <p class="sc-h">Con tu compra de <b>$40.000 o más</b> participás por <b>40 premios</b></p>
+                        <p class="sc-p">2 autos 0 km, heladeras, televisores, lavarropas y aires acondicionados. Enero a noviembre 2027.</p>
+                        <span class="sc-b">Ver premios y fechas →</span>
+                    </div>
+                </a>
+</div>
         </header>
 
         <div id="catalog-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2"></div>
@@ -2342,5 +2373,17 @@ function irABuscadorCuotas() {
     });
     </script>
 
-<script>try{var _n="catalogo";var _b=function(){try{parent.postMessage({action:"mq-alive",name:_n},"*");}catch(e){}};_b();setInterval(_b,2500);document.addEventListener("visibilitychange",_b);}catch(e){}</script></body>
+<script>try{var _n="catalogo";var _b=function(){try{parent.postMessage({action:"mq-alive",name:_n},"*");}catch(e){}};_b();setInterval(_b,2500);document.addEventListener("visibilitychange",_b);}catch(e){}</script>
+<div id="sorteo-visor" onclick="cerrarSorteoCat(event)">
+  <div class="sv-caja">
+    <button class="sv-x" onclick="cerrarSorteoCat(event)" aria-label="Cerrar">✕</button>
+    <picture><source type="image/webp" srcset="img/webp/sorteo-40.webp"><img src="img/sorteo-40.jpg" alt="Sorteos 40 aniversario Monique: premios y fechas" loading="lazy" decoding="async"></picture>
+    <p class="sv-n">Bases y condiciones en www.moniquearnold.com.ar</p>
+  </div>
+</div>
+<script>
+function abrirSorteoCat(e){ if(e) e.preventDefault(); var v=document.getElementById('sorteo-visor'); if(v){ v.classList.add('abierto'); document.body.style.overflow='hidden'; } }
+function cerrarSorteoCat(e){ if(e && e.target && e.target.tagName==='IMG') return; if(e){ e.preventDefault(); e.stopPropagation(); } var v=document.getElementById('sorteo-visor'); if(v){ v.classList.remove('abierto'); document.body.style.overflow=''; } }
+</script>
+</body>
 </html>
