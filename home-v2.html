@@ -112,8 +112,8 @@
     <div style="display:flex;align-items:center;gap:9px">
       <img class="logo" src="logo-home.jpg" alt="Monique - Grupo Afrodita" width="38" height="38">
       <div>
-        <div class="brand" style="font-size:.86rem;color:var(--fucsia-osc);line-height:1">MONIQUE</div>
-        <div class="marca">Grupo Afrodita</div>
+        <div class="brand" style="font-size:1.45rem;color:var(--fucsia-osc);line-height:1;letter-spacing:.08em">MONIQUE</div>
+        <div class="marca" style="font-size:.52rem;margin-top:3px">Grupo Afrodita</div>
       </div>
     </div>
     <button id="btn-pdf-catalogo" class="btn-pdf" onclick="return descargarCatalogoPDF(event)">📄 Catálogo PDF</button>
@@ -152,7 +152,7 @@
   <section class="sec">
     <div class="sec-head">
       <div><h2>Ofertas y combos</h2><div class="raya"></div></div>
-      <a href="#" class="ver" onclick="irCatalogo(event)">Ver más →</a>
+      <a href="#" class="ver" onclick="verCategoria(event, 'OFERTAS')">Ver más →</a>
     </div>
     <div class="fila" id="ofertas"></div>
   </section>
@@ -177,10 +177,12 @@
 var SEL_DESTACADOS = ['1229','329','170','2963','153','1242'];
 var SEL_OFERTAS = ['8435','8448','422','425','1109'];
 var SEL_CATS = [
-  {t:'Perfumes', s:'Fragancias femeninas y masculinas', c:'1229'},
-  {t:'Maquillaje', s:'Labiales, delineadores y más', c:'3415'},
-  {t:'Cuidado facial', s:'Limpieza e hidratación', c:'1007'},
-  {t:'Cuidado capilar', s:'Shampoo y tratamientos', c:'1432'}
+  {t:'Fragancias femeninas', s:'Ver todas', c:'1229', f:'FRAG. FEMENINAS'},
+  {t:'Fragancias masculinas', s:'Ver todas', c:'153', f:'FRAG. MASCULINAS'},
+  {t:'Maquillaje', s:'Labiales, delineadores y más', c:'3415', f:'MAQUILLAJE'},
+  {t:'Cuidado facial', s:'Limpieza e hidratación', c:'1007', f:'FACIAL'},
+  {t:'Cuidado capilar', s:'Shampoo y tratamientos', c:'1432', f:'CABELLO'},
+  {t:'Ofertas', s:'Combos y promociones', c:'8435', f:'OFERTAS'}
 ];
 
 // v2: abre la ficha del producto (como se veia antes), no la lista pelada
@@ -190,6 +192,41 @@ function verProducto(e, cod){
     window.parent.postMessage({ action: 'goto-product', code: String(cod) }, '*');
   } else {
     window.location.href = 'catalogo.html?producto=' + encodeURIComponent(cod);
+  }
+}
+// agrega el producto al pedido (mismo carrito que usa el catalogo) y avisa
+function agregarAlPedido(e, cod){
+  if (e) e.preventDefault();
+  var btn = e && (e.currentTarget || e.target);
+  var p = buscar(cod);
+  if (!p) return;
+  try {
+    var cart = JSON.parse(localStorage.getItem('monique_cart_catalogo') || '[]');
+    if (!Array.isArray(cart)) cart = [];
+    var ex = null;
+    for (var i = 0; i < cart.length; i++) { if (String(cart[i].cod) === String(cod)) { ex = cart[i]; break; } }
+    if (ex) ex.cantidad = (ex.cantidad || 1) + 1;
+    else cart.push({ cod: p.cod, descripcion: p.descripcion, precio: p.precio, cantidad: 1 });
+    localStorage.setItem('monique_cart_catalogo', JSON.stringify(cart));
+    var cnt = cart.reduce(function(t, x){ return t + (x.cantidad || 1); }, 0);
+    try { window.parent.postMessage({ action: 'cart-count', count: cnt }, '*'); } catch (e1) {}
+    try { window.parent.postMessage({ action: 'cart-updated' }, '*'); } catch (e2) {}
+    try { var bd = window.parent.document.getElementById('bar-cart-badge'); if (bd) { bd.textContent = cnt; bd.style.display = 'flex'; } } catch (e3) {}
+  } catch (err) {}
+  if (btn) {
+    var ant = btn.textContent;
+    btn.textContent = '✓ Agregado';
+    btn.style.background = '#16a34a';
+    setTimeout(function(){ btn.textContent = ant; btn.style.background = ''; }, 1400);
+  }
+}
+// abre el catalogo ya filtrado por la categoria elegida (ej. fragancias femeninas)
+function verCategoria(e, cat){
+  if (e) e.preventDefault();
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ action: 'goto-categoria', categoria: cat }, '*');
+  } else {
+    window.location.href = 'catalogo.html?categoria=' + encodeURIComponent(cat);
   }
 }
 function irCatalogo(e){
@@ -215,7 +252,7 @@ function tarjeta(p, etiqueta, clase){
       '<div class="info">' +
         '<div class="nomb">' + nom + '</div>' +
         '<div class="precio">' + plata(p.precio) + '</div>' +
-        '<a href="#" class="cta" onclick="verProducto(event, \'' + p.cod + '\')">Ver en el catálogo</a>' +
+        '<a href="#" class="cta" onclick="agregarAlPedido(event, \'' + p.cod + '\')">Agregar al pedido</a>' +
       '</div>' +
     '</div>';
 }
@@ -240,7 +277,7 @@ function pintar(){
   var htmlC = '';
   for (var k = 0; k < SEL_CATS.length; k++) {
     var cat = SEL_CATS[k];
-    htmlC += '<a class="cat" href="#" onclick="irCatalogo(event)">' +
+    htmlC += '<a class="cat" href="#" onclick="verCategoria(event, \'' + cat.f + '\')">' +
         foto(cat.c, cat.t) +
         '<span class="velo"></span>' +
         '<span class="txt"><b>' + cat.t + '</b><span>' + cat.s + '</span></span>' +
@@ -628,7 +665,7 @@ window.addEventListener('load', function(){
   // v113: el catalogo en PDF vive en Google Drive (archivo de la campana)
   function descargarCatalogoPDF(ev){
     if (ev) ev.preventDefault();
-    var url = 'https://drive.google.com/file/d/1Dpg9eR77kgvueB47AXpTm-dc72QPnSdA/view';
+    var url = 'https://drive.google.com/file/d/16CJ4cjogCRqOQCPDxKCNR7N_8g5KmfFR/view?usp=drivesdk';
     try {
       var w = window.open(url, '_blank');
       if (!w) { (window.top || window).location.href = url; }

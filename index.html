@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-31-v239-ficha-en-app';
+  var SITE_VERSION = 'sv-2026-12-31-v240-enero-categorias';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -3900,7 +3900,7 @@ window.addEventListener('error', function(e){
   // v220: secciones que viven como archivo aparte (la app baja mucho menos al abrir)
   var SECCIONES_EXTERNAS = {
     home: './home.html?v=232',
-    catalogo: './catalogo.html?v=238',
+    catalogo: './catalogo.html?v=240',
     buscador: './buscador.html?v=238',
     admin: './admin.html?v=236',
     registro: './registro.html?v=232',
@@ -5990,6 +5990,29 @@ window.addEventListener('error', function(e){
     }
     if (e.data && e.data.action === 'open-quick-scan-cuotas') {
       openQuickScanForCuotas();
+    }
+    // v240: la portada pide ver una categoria completa del catalogo
+    if (e.data && e.data.action === 'goto-categoria') {
+      var _catSel = String(e.data.categoria || '');
+      if (!_catSel) return;
+      showSection('catalogo');
+      var _intCat = 0;
+      (function _mandarCat() {
+        _intCat++;
+        var okCat = false;
+        try {
+          var _elc = document.getElementById('frame-catalogo');
+          var _wc = _elc ? (_elc.contentWindow || null) : null;
+          if (_wc) {
+            _wc.postMessage({ action: 'filter-categoria', categoria: _catSel }, '*');
+            try {
+              var _sc = _wc.document.getElementById('filter-select');
+              if (_sc && _sc.value === _catSel) okCat = true;
+            } catch (_e3) {}
+          }
+        } catch (_e4) {}
+        if (!okCat && _intCat < 20) setTimeout(_mandarCat, 500);
+      })();
     }
     // v238: la portada pide abrir un producto puntual del catalogo (ficha)
     if (e.data && e.data.action === 'goto-product') {
