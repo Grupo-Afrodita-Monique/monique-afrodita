@@ -140,7 +140,7 @@
         <div class="marca" style="font-size:.52rem;margin-top:3px">Grupo Afrodita</div>
       </div>
     </div>
-    <button id="btn-escaner" class="btn-pdf" onclick="return abrirEscaner(event)" aria-label="Escáner">📷 Escáner</button>
+    <button id="btn-pdf-catalogo" class="btn-pdf" onclick="return descargarCatalogoPDF(event)">📄 Catálogo PDF</button>
   </div>
 
   <section class="hero">
@@ -153,7 +153,7 @@
       <figure><picture><source type="image/webp" srcset="img/webp/3415.webp"><img src="img/3415.jpg" alt="Iluminador" loading="eager" width="220" height="293"></picture></figure>
     </div>
     <div class="hero-cta">
-      <a href="#" id="btn-clienta" class="btn btn-oro">🛍️ Ver catálogo</a>
+      <a href="#" id="btn-escaner" class="btn btn-oro" onclick="return abrirEscaner(event)">📷 Escáner</a>
       <a href="https://wa.me/5491173733800" target="_blank" rel="noopener" class="btn btn-fantasma">💬 WhatsApp</a>
     </div>
   </section>
@@ -680,14 +680,9 @@ window.addEventListener('load', function(){
         });
     
         // ============ BOTÓN SOY CLIENTA (unificado) ============
-        document.getElementById('btn-clienta').addEventListener('click', (e) => {
-            e.preventDefault();
-            if (window.parent && window.parent !== window) {
-                window.parent.postMessage({ action: 'goto', target: 'catalogo' }, '*');
-            } else {
-                window.location.href = 'monique_catalogo.html';
-            }
-        });
+        // v245: el boton junto a WhatsApp abre el escaner (el de arriba baja el catalogo)
+        var _btnEsc = document.getElementById('btn-escaner');
+        if (_btnEsc) _btnEsc.addEventListener('click', function (e) { abrirEscaner(e); });
 
         // ============ BOTÓN ADMINISTRACIÓN: CARGAR PDF (unificado) ============
         var _pdfBtn = document.getElementById('admin-pdf-btn'); if (_pdfBtn) _pdfBtn.addEventListener('click', () => {
@@ -730,7 +725,7 @@ window.addEventListener('load', function(){
   }
   function descargarCatalogoPDF(ev){
     if (ev) ev.preventDefault();
-    var url = 'https://share.google/j2PfvRuQLd8mEq5oc';
+    var url = 'https://drive.google.com/file/d/16CJ4cjogCRqOQCPDxKCNR7N_8g5KmfFR/view?usp=drivesdk';
     try {
       var w = window.open(url, '_blank');
       if (!w) { (window.top || window).location.href = url; }
