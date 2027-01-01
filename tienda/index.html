@@ -187,6 +187,17 @@ img{display:block;max-width:100%}
 .ficha h4{font-size:1.02rem;color:var(--nx);margin-top:14px;line-height:1.3}
 .ficha .p{font-size:1.5rem;font-weight:800;color:var(--fu-o);margin:6px 0}
 .ficha .k{font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gr)}
+
+/* v3: casita en cada hoja, cierre de sesion visible, checkout por total en consejera */
+.hh-btns{display:flex;gap:6px;flex-shrink:0}
+.hh-btns .x{width:34px;height:34px;font-size:.98rem}
+#sesion-cons{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.ses-chip{display:inline-block;background:#ae056c;color:#fff;font-size:.66rem;font-weight:800;padding:5px 9px;border-radius:999px;white-space:nowrap;max-width:92px;overflow:hidden;text-overflow:ellipsis}
+#sesion-salir{border:1.5px solid #ae056c;background:#fff;color:#ae056c;border-radius:999px;padding:5px 9px;font-size:.66rem;font-weight:800;white-space:nowrap}
+.saluda{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.salir-top{border:none;background:#ae056c;color:#fff;border-radius:999px;padding:8px 12px;font-size:.72rem;font-weight:800;white-space:nowrap;flex-shrink:0}
+.saluda.marino .salir-top{background:#f3d98b;color:#101c42}
+.logo{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 </style>
 </head>
 <body>
@@ -248,39 +259,39 @@ img{display:block;max-width:100%}
 
 <!-- hoja: pedido + pago -->
 <div class="ov" id="ov-ped"><div class="hoja">
-  <div class="hoja-h"><h3 id="ped-tit">Tu pedido</h3><button class="x" data-cerrar="ov-ped" aria-label="Cerrar">✕</button></div>
+  <div class="hoja-h"><h3 id="ped-tit">Tu pedido</h3><div class="hh-btns"><button class="x" data-home="1" aria-label="Ir al inicio" title="Ir al inicio">🏠</button><button class="x" data-cerrar="ov-ped" aria-label="Cerrar">✕</button></div></div>
   <div class="hoja-b" id="ped-b"></div>
   <div class="hoja-f" id="ped-f"></div>
 </div></div>
 
 <!-- hoja: ficha -->
 <div class="ov" id="ov-fic"><div class="hoja">
-  <div class="hoja-h"><h3>Producto</h3><button class="x" data-cerrar="ov-fic" aria-label="Cerrar">✕</button></div>
+  <div class="hoja-h"><h3>Producto</h3><div class="hh-btns"><button class="x" data-home="1" aria-label="Ir al inicio" title="Ir al inicio">🏠</button><button class="x" data-cerrar="ov-fic" aria-label="Cerrar">✕</button></div></div>
   <div class="hoja-b ficha" id="fic-b"></div>
   <div class="hoja-f" id="fic-f"></div>
 </div></div>
 
 <!-- hoja: sorteo -->
 <div class="ov" id="ov-sor"><div class="hoja">
-  <div class="hoja-h"><h3>Sorteos 40 aniversario</h3><button class="x" data-cerrar="ov-sor" aria-label="Cerrar">✕</button></div>
+  <div class="hoja-h"><h3>Sorteos 40 aniversario</h3><div class="hh-btns"><button class="x" data-home="1" aria-label="Ir al inicio" title="Ir al inicio">🏠</button><button class="x" data-cerrar="ov-sor" aria-label="Cerrar">✕</button></div></div>
   <div class="hoja-b visor"><picture><source type="image/webp" srcset="../img/webp/sorteo-40.webp"><img src="../img/sorteo-40.jpg" alt="Premios y fechas de los sorteos" loading="lazy"></picture><p class="nota">Bases y condiciones en www.moniquearnold.com.ar</p></div>
 </div></div>
 
 <!-- hoja: consejera -->
 <div class="ov" id="ov-cons"><div class="hoja">
-  <div class="hoja-h"><h3>Acceso consejera</h3><button class="x" data-cerrar="ov-cons" aria-label="Cerrar">✕</button></div>
+  <div class="hoja-h"><h3>Acceso consejera</h3><div class="hh-btns"><button class="x" data-home="1" aria-label="Ir al inicio" title="Ir al inicio">🏠</button><button class="x" data-cerrar="ov-cons" aria-label="Cerrar">✕</button></div></div>
   <div class="hoja-b" id="cons-b"></div>
 </div></div>
 
 <!-- hoja: administracion -->
 <div class="ov" id="ov-adm"><div class="hoja">
-  <div class="hoja-h"><h3>Administración</h3><button class="x" data-cerrar="ov-adm" aria-label="Cerrar">✕</button></div>
+  <div class="hoja-h"><h3>Administración</h3><div class="hh-btns"><button class="x" data-home="1" aria-label="Ir al inicio" title="Ir al inicio">🏠</button><button class="x" data-cerrar="ov-adm" aria-label="Cerrar">✕</button></div></div>
   <div class="hoja-b" id="adm-b"></div>
 </div></div>
 
 <!-- hoja: escaner -->
 <div class="ov" id="ov-esc"><div class="hoja">
-  <div class="hoja-h"><h3 id="esc-tit">Escáner</h3><button class="x" data-cerrar="ov-esc" aria-label="Cerrar">✕</button></div>
+  <div class="hoja-h"><h3 id="esc-tit">Escáner</h3><div class="hh-btns"><button class="x" data-home="1" aria-label="Ir al inicio" title="Ir al inicio">🏠</button><button class="x" data-cerrar="ov-esc" aria-label="Cerrar">✕</button></div></div>
   <div class="hoja-b" id="esc-b"></div>
 </div></div>
 
@@ -350,10 +361,13 @@ function precioHtml(p){
 function pintarSesionCons(){
   var b=document.getElementById('sesion-cons'); if(!b) return;
   var c=consActual();
+  var pdf=document.getElementById('pdf');
   if(c){
     b.style.display='';
-    b.innerHTML='<span style="display:inline-block;background:#ae056c;color:#fff;font-size:.68rem;font-weight:800;padding:5px 10px;border-radius:999px;white-space:nowrap">Sesión: '+esc(c.nombre)+' · vendedora</span>';
-  } else { b.style.display='none'; b.innerHTML=''; }
+    b.innerHTML='<span class="ses-chip" title="Sesión: '+esc(c.nombre)+' · vendedora">'+esc(String(c.nombre).split(' ')[0])+'</span>'
+      +'<button id="sesion-salir" type="button" aria-label="Cerrar sesión">Salir</button>';
+    if(pdf) pdf.innerHTML='📄 PDF';
+  } else { b.style.display='none'; b.innerHTML=''; if(pdf) pdf.innerHTML='📄 Catálogo PDF'; }
 }
 
 /* ===================== categorias + filtrado ===================== */
@@ -442,24 +456,30 @@ function pintarPedido(){
   });
   $('ped-b').innerHTML=h;
   var sena=Math.round(T.t*CFG.SENA), saldo=T.t-sena;
-  var f='<div class="tot"><span>Total del pedido</span><span>'+plata(T.t)+'</span></div>'
-       +'<div class="tot s"><span>Seña ahora (50%)</span><span>'+plata(sena)+'</span></div>'
-       +'<div class="tot"><span>Saldo al entregar</span><span>'+plata(saldo)+'</span></div>'
-       +'<button class="go" id="ir-pago" type="button">Continuar con el pago</button>'
-       +'<button class="link" data-vaciar="1" type="button">Vaciar pedido</button>';
+  var f='<div class="tot"><span>Total del pedido</span><span>'+plata(T.t)+'</span></div>';
+  if(consActual()){
+    f+='<div class="tot s"><span>Total a pagar (precio consejera)</span><span>'+plata(T.t)+'</span></div>'
+      +'<p class="nota" style="text-align:left;margin:8px 0 0">Sesión de consejera: se paga el total, sin seña del 50%. El precio ya incluye tu ganancia.</p>';
+  } else {
+    f+='<div class="tot s"><span>Seña ahora (50%)</span><span>'+plata(sena)+'</span></div>'
+      +'<div class="tot"><span>Saldo al entregar</span><span>'+plata(saldo)+'</span></div>';
+  }
+  f+='<button class="go" id="ir-pago" type="button">Continuar con el pago</button>'
+    +'<button class="link" data-vaciar="1" type="button">Vaciar pedido</button>';
   $('ped-f').innerHTML=f;
 }
 function pintarPago(){
-  var T=totales(), sena=Math.round(T.t*CFG.SENA), saldo=T.t-sena, recargo=Math.round(sena*CFG.RECARGO_MP);
+  var T=totales(), sena=Math.round(T.t*CFG.SENA), saldo=T.t-sena;
+  var esCons=!!consActual(), monto=esCons?T.t:sena, recargo=Math.round(monto*CFG.RECARGO_MP);
   $('ped-tit').textContent='Datos y pago';
   var prev = leerDatos();
   var h='<label class="lbl" for="d-nom">Tu nombre</label><input class="inp" id="d-nom" autocomplete="name" placeholder="Nombre y apellido" value="'+esc(prev.nom)+'">'
        +'<label class="lbl" for="d-wa">Tu WhatsApp (te enviamos el comprobante)</label><input class="inp" id="d-wa" type="tel" inputmode="tel" autocomplete="tel" placeholder="11 2345 6789" value="'+esc(prev.wa)+'">'
-       +'<span class="lbl">Cómo querés pagar la seña</span><div class="pagos">'
-       +'<button class="pago on" data-medio="transferencia" type="button"><span class="e">🏦</span><span><b>Transferencia · '+plata(sena)+'</b><small>Sin recargo</small></span></button>'
-       +'<button class="pago" data-medio="mp" type="button"><span class="e">💳</span><span><b>Mercado Pago · '+plata(sena+recargo)+'</b><small>Incluye 10% de recargo</small></span></button></div>';
+       +'<span class="lbl">'+(esCons?'Cómo querés pagar el total':'Cómo querés pagar la seña')+'</span><div class="pagos">'
+       +'<button class="pago on" data-medio="transferencia" type="button"><span class="e">🏦</span><span><b>Transferencia · '+plata(monto)+'</b><small>Sin recargo</small></span></button>'
+       +'<button class="pago" data-medio="mp" type="button"><span class="e">💳</span><span><b>Mercado Pago · '+plata(monto+recargo)+'</b><small>Incluye 10% de recargo</small></span></button></div>';
   $('ped-b').innerHTML=h; medio='transferencia';
-  $('ped-f').innerHTML='<div class="tot g"><span>Total</span><span>'+plata(T.t)+'</span></div>'
+  $('ped-f').innerHTML='<div class="tot g"><span>'+(esCons?'Total a pagar':'Total')+'</span><span>'+plata(T.t)+'</span></div>'
     +'<button class="go" id="confirmar" type="button">Confirmar pedido</button>'
     +'<button class="link" id="volver" type="button">← Volver al pedido</button>';
 }
@@ -475,11 +495,17 @@ function confirmar(){
   if(!nom){ alert('Necesitás ingresar tu nombre para registrar el pedido.'); $('d-nom').focus(); return; }
   if(waRaw.replace(/[^0-9]/g,'').length<8){ alert('Necesitás ingresar tu WhatsApp para enviarte el comprobante del pedido.'); $('d-wa').focus(); return; }
   try{localStorage.setItem('monique_tienda_datos',JSON.stringify({nom:nom,wa:waRaw}));}catch(e){}
-  var waCli=waNormal(waRaw), T=totales(), sena=Math.round(T.t*CFG.SENA), saldo=T.t-sena;
-  var mp=(medio==='mp'), senaPago=mp ? sena+Math.round(sena*CFG.RECARGO_MP) : sena;
+  var cons=consActual();
+  var waCli=waNormal(waRaw), T=totales(), sena=Math.round(T.t*CFG.SENA);
+  var monto=cons?T.t:sena, saldo=T.t-monto;
+  var mp=(medio==='mp'), montoPago=mp ? monto+Math.round(monto*CFG.RECARGO_MP) : monto;
   var items=pedido.map(function(x){var pu=precioItem(x);return {cod:x.c,descripcion:x.n,cantidad:x.q,precio_unitario:pu,subtotal:pu*x.q};});
   var msg='*NUEVO PEDIDO CONFIRMADO*\n*Cliente:* '+nom+'\n*Método de pago:* '+(mp?'MercadoPago Link (+10%)':'Transferencia')
-    +'\n*Cargado desde:* tienda nueva\n*Total:* '+plata(T.t)+'\n*Seña (50%):* '+plata(senaPago)+'\n*Saldo (50% al entregar):* '+plata(saldo)+'\n\n*Productos:*\n';
+    +'\n*Cargado desde:* tienda nueva'+(cons?'\n*Consejera:* '+cons.nombre+' (cód. '+cons.codigo+')':'')
+    +'\n*Total:* '+plata(T.t)
+    +(cons ? '\n*Total a pagar (precio consejera):* '+plata(montoPago)
+           : '\n*Seña (50%):* '+plata(montoPago)+'\n*Saldo (50% al entregar):* '+plata(saldo))
+    +'\n\n*Productos:*\n';
   pedido.forEach(function(x,i){msg+=(i+1)+'. '+x.n+' (Cód: '+x.c+') x'+x.q+' = '+plata(precioItem(x)*x.q)+'\n';});
   var btn=$('confirmar'); btn.disabled=true; btn.textContent='Guardando tu pedido…';
   // ventana abierta en el mismo toque (si no, el celular bloquea el pago)
@@ -487,10 +513,11 @@ function confirmar(){
   var ya=false;
   function exito(guardado){
     if(ya) return; ya=true;
-    pantallaExito(nom,waCli,msg,senaPago,mp,guardado,ventana);
+    pantallaExito(nom,waCli,msg,montoPago,mp,guardado,ventana,!!cons);
   }
   fetch(CFG.CREAR_PEDIDO,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-      tipo:'cliente',nombre:nom,items:items,total:T.t,deposito:sena,saldo:saldo,campaign:CFG.CAMPANIA,
+      tipo:'cliente',nombre:nom,items:items,total:T.t,deposito:monto,saldo:saldo,campaign:CFG.CAMPANIA,
+      consejera:cons?cons.codigo:'',consejera_nombre:cons?cons.nombre:'',
       mensaje_whatsapp:msg,metodo_pago:mp?'MercadoPago':'Transferencia'})})
     .then(function(r){return r.json();})
     .then(function(d){ exito(!(d&&d.success===false)); })
@@ -498,16 +525,16 @@ function confirmar(){
   // si el servidor tarda, no dejamos al cliente esperando: seguimos igual
   setTimeout(function(){ exito(false); },9000);
 }
-function pantallaExito(nom,waCli,msg,senaPago,mp,guardado,ventana){
+function pantallaExito(nom,waCli,msg,senaPago,mp,guardado,ventana,esCons){
   $('ped-tit').textContent='¡Pedido enviado!';
   var waTienda='https://wa.me/'+CFG.WA_TIENDA+'?text='+encodeURIComponent(msg);
   var waCopia ='https://wa.me/'+waCli+'?text='+encodeURIComponent(msg);
   var h='<div class="ok-box"><div class="e">✅</div><h4>Gracias, '+esc(nom.split(' ')[0])+'</h4>'
     +'<p>'+(guardado?'Tu pedido quedó registrado.':'Tu pedido está listo para enviar por WhatsApp.')+' Enviá el mensaje a la tienda para confirmarlo.</p></div>';
   if(!mp){
-    h+='<div class="tr"><b>Transferí la seña de '+plata(senaPago)+'</b><br>Alias: <b>'+CFG.ALIAS+'</b><br>Titular: '+CFG.TITULAR+'<br>CUIT: '+CFG.CUIT+'<br>Después mandanos el comprobante por WhatsApp.</div>';
+    h+='<div class="tr"><b>Transferí '+(esCons?'el total de ':'la seña de ')+plata(senaPago)+'</b><br>Alias: <b>'+CFG.ALIAS+'</b><br>Titular: '+CFG.TITULAR+'<br>CUIT: '+CFG.CUIT+'<br>Después mandanos el comprobante por WhatsApp.</div>';
   } else {
-    h+='<div class="tr"><b>Seña con Mercado Pago: '+plata(senaPago)+'</b><br>Se abre el pago en otra pestaña. Si no se abrió, tocá el botón de abajo.</div>'
+    h+='<div class="tr"><b>'+(esCons?'Total':'Seña')+' con Mercado Pago: '+plata(senaPago)+'</b><br>Se abre el pago en otra pestaña. Si no se abrió, tocá el botón de abajo.</div>'
       +'<button class="go" id="pagar-mp" type="button" style="margin-top:12px">💳 Pagar '+plata(senaPago)+' con Mercado Pago</button>';
   }
   h+='<a class="wa" href="'+waTienda+'" target="_blank" rel="noopener">💬 Enviar pedido a la tienda</a>'
@@ -516,12 +543,12 @@ function pantallaExito(nom,waCli,msg,senaPago,mp,guardado,ventana){
   $('ped-f').innerHTML='<button class="go" id="fin" type="button" style="background:#1f2937;box-shadow:none">Listo</button>';
   pedido=[]; guardar(); actualizarBarra(false);
   document.querySelectorAll('.card.en').forEach(function(c){c.classList.remove('en');});
-  if(mp){ abrirMP(senaPago,nom,ventana); }
+  if(mp){ abrirMP(senaPago,nom,ventana,esCons); }
 }
-function abrirMP(monto,nombre,ventana){
+function abrirMP(monto,nombre,ventana,esCons){
   var fijo=CFG.MP_FIJO+(CFG.MP_FIJO.indexOf('?')>=0?'&':'?')+'amount='+monto;
   function ir(u){ try{ if(ventana&&!ventana.closed){ventana.location.href=u;return;} }catch(e){} window.location.href=u; }
-  fetch(CFG.MP_LINK_FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:monto,nombre:nombre||'',descripcion:'Seña pedido Monique'})})
+  fetch(CFG.MP_LINK_FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:monto,nombre:nombre||'',descripcion:(esCons?'Pedido Monique (total)':'Seña pedido Monique')})})
     .then(function(r){return r.json();}).then(function(d){ window._mpUrl=(d&&d.ok&&d.init_point)?d.init_point:fijo; ir(window._mpUrl); })
     .catch(function(){ window._mpUrl=fijo; ir(fijo); });
 }
@@ -562,6 +589,15 @@ async function validarCodigo(cod){
   return f?{codigo:cod,nombre:f.nombre}:null;
 }
 
+// --- volver al inicio: cierra todo, limpia filtros y muestra el catalogo principal ---
+function irHome(){
+  try{ cerrarCamara(); }catch(e){}
+  document.querySelectorAll('.ov.a').forEach(function(o){cerrar(o.id);});
+  grupo=0; busca=''; pagina=1; if($('q')) $('q').value='';
+  pintarCats(); filtrar(); window.scrollTo({top:0,behavior:'smooth'});
+  document.querySelectorAll('.navb button').forEach(function(b){ b.classList.toggle('on', b.id==='nv-home'); });
+}
+
 // --- pantalla de consejera ---
 function pantallaConsejera(){
   var c=consActual();
@@ -571,7 +607,7 @@ function pantallaConsejera(){
       +'<p class="cuenta" id="cons-msg"></p>';
     return;
   }
-  $('cons-b').innerHTML='<div class="saluda">Hola, '+esc(c.nombre)+' 👋</div>'
+  $('cons-b').innerHTML='<div class="saluda"><b>Hola, '+esc(c.nombre)+' 👋</b><button class="salir-top" id="cons-salir" type="button">Cerrar sesión</button></div>'
     +'<div class="ops">'
     +'<button class="op" data-esc="consulta" type="button"><span class="e">🔎</span><span><b>Consultar precio</b><small>Escaneá o escribí un código</small></span></button>'
     +'<button class="op" data-esc="venta" type="button"><span class="e">💰</span><span><b>Venta</b><small>Cargá productos al pedido</small></span></button>'
@@ -579,7 +615,7 @@ function pantallaConsejera(){
     +'<button class="op" data-esc="stockmas" type="button"><span class="e">➕</span><span><b>Agregar stock</b><small>Sumá unidades a un código</small></span></button>'
     +'</div>'
     +'<button class="go" data-mod="../buscador.html" type="button" style="margin-top:12px;padding:12px">🔎 Abrir buscador de precios</button>'
-    +'<button class="volver" id="cons-salir" type="button">Salir de la sesión de consejera</button>';
+    +'<button class="volver" data-home="1" type="button">🏠 Ir al inicio</button>';
 }
 
 // --- administracion (doble toque en el titulo) ---
@@ -710,7 +746,9 @@ document.addEventListener('click',function(e){
   if(el=t.closest('[data-mod]')){ window.location.href=el.getAttribute('data-mod'); return; }
   if(el=t.closest('[data-cerrar]') && el.getAttribute('data-cerrar')==='ov-esc'){ cerrarCamara(); }
   var id=t.id||(t.closest('button')||{}).id;
-  if(id==='nv-home'||t.closest('#nv-home')){ document.querySelectorAll('.ov.a').forEach(function(o){cerrar(o.id);}); grupo=0; busca=''; $('q').value=''; pintarCats(); filtrar(); window.scrollTo({top:0,behavior:'smooth'}); return; }
+  if((el=t.closest('[data-home]'))){ irHome(); return; }
+  if(id==='nv-home'||t.closest('#nv-home')){ irHome(); return; }
+  if(id==='sesion-salir'){ salirCons(); irHome(); return; }
   if(id==='nv-cart'||t.closest('#nv-cart')){ pintarPedido(); abrir('ov-ped'); return; }
   if(id==='nv-cons'||t.closest('#nv-cons')){ pantallaConsejera(); abrir('ov-cons'); return; }
   if(id==='cons-ir'){ validarCodigo($('cons-cod').value).then(function(c){ if(c){ guardarCons(c); pantallaConsejera(); } else { $('cons-msg').textContent='Ese código no está habilitado. Revisalo o pedíselo a la tienda.'; } }); return; }
@@ -729,13 +767,16 @@ document.addEventListener('click',function(e){
   else if(id==='pagar-mp'){ window.open(window._mpUrl||CFG.MP_FIJO,'_blank'); }
   else if(t.closest('#sorteo')){ abrir('ov-sor'); }
 });
-// doble toque en el titulo: abre administracion
-var tUlt=0;
-document.querySelector('.logo').addEventListener('click',function(){
-  var ahora=Date.now();
-  if(ahora-tUlt<420){ tUlt=0; pantallaAdmin(); abrir('ov-adm'); }
-  else { tUlt=ahora; }
-});
+// doble toque en el titulo MONIQUE: abre administracion
+(function(){
+  var logo=document.querySelector('.logo'); if(!logo) return;
+  var tUlt=0;
+  logo.addEventListener('click',function(){
+    var ahora=Date.now();
+    if(tUlt && ahora-tUlt<650){ tUlt=0; pantallaAdmin(); abrir('ov-adm'); }
+    else { tUlt=ahora; }
+  });
+})();
 
 var tq=null;
 $('q').addEventListener('input',function(){ clearTimeout(tq); var v=this.value; tq=setTimeout(function(){busca=v; filtrar();},180); });
@@ -745,7 +786,7 @@ window.addEventListener('storage',function(e){ if(e.key===CFG.CLAVE_PEDIDO){ ped
 /* ===================== PWA ===================== */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js?v=2', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('./sw.js?v=3', { updateViaCache: 'none' }).then(function (reg) {
       try { reg.update(); } catch (e) {}
     }).catch(function () {});
   });
