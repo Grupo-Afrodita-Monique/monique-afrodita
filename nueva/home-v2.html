@@ -255,6 +255,7 @@ function agregarAlPedido(e, cod){
     var cnt = cart.reduce(function(t, x){ return t + (x.cantidad || 1); }, 0);
     try { window.parent.postMessage({ action: 'cart-count', count: cnt }, '*'); } catch (e1) {}
     try { window.parent.postMessage({ action: 'cart-updated' }, '*'); } catch (e2) {}
+    try { if (window.parent && window.parent.mqPintarPedido) window.parent.mqPintarPedido(true); } catch (e2b) {}
     try { var bd = window.parent.document.getElementById('bar-cart-badge'); if (bd) { bd.textContent = cnt; bd.style.display = 'flex'; } } catch (e3) {}
   } catch (err) {}
   if (btn) {

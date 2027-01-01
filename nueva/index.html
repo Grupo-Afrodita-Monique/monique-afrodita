@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2027-01-01-v247-nueva-inicio';
+  var SITE_VERSION = 'sv-2027-01-01-v247-nueva-barra-pedido';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -110,6 +110,33 @@ window.addEventListener('error', function(e){
   }
   #bottom-bar .bar-btn-wrap { position:relative; }
   #bottom-bar .bar-btn[disabled] { opacity:.4; }
+
+  /* v247: barra del pedido abajo (como Mercado Libre): cantidad, total y boton para verlo */
+  #mq-pedido-bar {
+    position:fixed; left:0; right:0; bottom:0; z-index:9996;
+    display:none; align-items:center; gap:12px;
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    background:#fff; border-top:1px solid #f0d3e4;
+    box-shadow:0 -6px 22px rgba(120,10,70,.16);
+    transform:translateY(110%); transition:transform .28s ease;
+  }
+  #mq-pedido-bar.visible { display:flex; transform:translateY(0); }
+  #mq-pedido-bar .pb-info { flex:1; min-width:0; line-height:1.15; }
+  #mq-pedido-bar .pb-cant { font-size:.72rem; color:#6b7280; font-weight:600; }
+  #mq-pedido-bar .pb-total { font-size:1.35rem; font-weight:800; color:#1b1420; letter-spacing:-.01em; }
+  #mq-pedido-bar .pb-aviso { font-size:.66rem; color:#16a34a; font-weight:700; margin-top:1px; display:none; }
+  #mq-pedido-bar .pb-aviso.on { display:block; }
+  #mq-pedido-bar .pb-btn {
+    flex-shrink:0; border:none; cursor:pointer; padding:14px 22px; border-radius:12px;
+    background:#ae056c; color:#fff; font-size:.95rem; font-weight:800;
+    box-shadow:0 6px 16px rgba(174,5,108,.35); display:flex; align-items:center; gap:8px;
+  }
+  #mq-pedido-bar .pb-btn:active { transform:scale(.97); }
+  #mq-pedido-bar .pb-n { background:#fff; color:#ae056c; border-radius:999px; min-width:22px; height:22px; padding:0 6px; font-size:.78rem; display:flex; align-items:center; justify-content:center; }
+  #mq-pedido-bar.pulso { animation:mqPulso .5s ease; }
+  @keyframes mqPulso { 0%{transform:translateY(0)} 30%{transform:translateY(-8px)} 100%{transform:translateY(0)} }
+  /* el contenido de las secciones deja lugar a la barra para que no tape nada */
+  body.mq-con-pedido .frame-wrap { height:calc(100dvh - 64px - 78px) !important; }
   @media print {
     body * { visibility: hidden; }
     #print-grid, #print-grid * { visibility: visible; }
@@ -296,6 +323,15 @@ window.addEventListener('error', function(e){
 <div id="error-banner"></div>
 
 <!-- Fixed Fuchsia Bottom Bar -->
+<div id="mq-pedido-bar" role="region" aria-label="Tu pedido">
+  <div class="pb-info">
+    <div class="pb-cant" id="pb-cant">0 productos</div>
+    <div class="pb-total" id="pb-total">$0</div>
+    <div class="pb-aviso" id="pb-aviso">✓ Agregado a tu pedido</div>
+  </div>
+  <button type="button" class="pb-btn" id="pb-ver"><span>Ver mi pedido</span><span class="pb-n" id="pb-n">0</span></button>
+</div>
+
 <div id="bottom-bar">
   <div class="bar-btn-wrap">
     <button class="bar-btn" id="bar-scan">
@@ -1103,6 +1139,55 @@ window.addEventListener('error', function(e){
       } catch(e) {}
     }
   });
+
+  // v247: barra del pedido abajo. Lee el MISMO pedido que usa el catalogo y se actualiza sola.
+  (function () {
+    var KEY = 'monique_cart_catalogo';
+    var barra = document.getElementById('mq-pedido-bar');
+    var ultimo = -1, tAviso = null;
+    function leer() {
+      try { var c = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(c) ? c : []; } catch (e) { return []; }
+    }
+    function plata(n) {
+      try { return '$' + Math.round(n).toLocaleString('es-AR'); } catch (e) { return '$' + Math.round(n); }
+    }
+    function pintar(avisar) {
+      if (!barra) return;
+      var c = leer();
+      var n = c.reduce(function (t, x) { return t + (parseInt(x.cantidad, 10) || 1); }, 0);
+      var total = c.reduce(function (t, x) { return t + (Number(x.precio) || 0) * (parseInt(x.cantidad, 10) || 1); }, 0);
+      document.getElementById('pb-cant').textContent = n + (n === 1 ? ' producto' : ' productos');
+      document.getElementById('pb-total').textContent = plata(total);
+      document.getElementById('pb-n').textContent = n;
+      if (n > 0) {
+        barra.classList.add('visible');
+        document.body.classList.add('mq-con-pedido');
+      } else {
+        barra.classList.remove('visible');
+        document.body.classList.remove('mq-con-pedido');
+      }
+      if (avisar && n > ultimo && ultimo >= 0) {
+        var av = document.getElementById('pb-aviso');
+        av.classList.add('on');
+        barra.classList.remove('pulso'); void barra.offsetWidth; barra.classList.add('pulso');
+        clearTimeout(tAviso); tAviso = setTimeout(function () { av.classList.remove('on'); }, 1800);
+        try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
+      }
+      ultimo = n;
+    }
+    window.mqPintarPedido = pintar;
+    // se actualiza cuando cualquier seccion agrega, saca o cambia algo
+    window.addEventListener('message', function (e) {
+      if (e.data && (e.data.action === 'cart-updated' || e.data.action === 'cart-count')) setTimeout(function () { pintar(true); }, 60);
+    });
+    window.addEventListener('storage', function (e) { if (e.key === KEY) pintar(true); });
+    setInterval(function () { pintar(true); }, 1200);   // respaldo por si algun aviso no llega
+    // el boton abre el pedido (mismo panel que el carrito de siempre)
+    document.getElementById('pb-ver').addEventListener('click', function () {
+      var b = document.getElementById('bar-cart'); if (b) b.click();
+    });
+    setTimeout(function () { pintar(false); }, 400);
+  })();
 
   function updateCartBadge() {
     const frameName = currentFrame();
