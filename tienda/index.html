@@ -674,9 +674,50 @@ window.addEventListener('storage',function(e){ if(e.key===CFG.CLAVE_PEDIDO){ ped
 /* ===================== PWA ===================== */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js').catch(function () {});
+    navigator.serviceWorker.register('./sw.js?v=2', { updateViaCache: 'none' }).then(function (reg) {
+      try { reg.update(); } catch (e) {}
+    }).catch(function () {});
   });
 }
+
+/* ===================== red de seguridad ===================== */
+/* Si por lo que sea la tienda no llega a pintar el catálogo, mostramos un aviso
+   con botón de recargar. Nunca más una pantalla negra sin salida. */
+(function () {
+  var mostrado = false;
+  function aviso(msg) {
+    if (mostrado) return;
+    mostrado = true;
+    var d = document.createElement('div');
+    d.setAttribute('id', 'aviso-red');
+    d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#fff8fc;display:flex;flex-direction:column;' +
+      'align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;' +
+      'font-family:system-ui,-apple-system,sans-serif;color:#2a2230';
+    d.innerHTML = '<div style="font-size:2.4rem">&#128260;</div>' +
+      '<h2 style="font-family:Georgia,serif;font-weight:400;font-size:1.3rem;margin:0">No pudimos cargar la tienda</h2>' +
+      '<p style="font-size:.9rem;color:#6b6273;max-width:320px;line-height:1.5;margin:0">' + msg + '</p>' +
+      '<button type="button" id="aviso-recargar" style="background:#ae056c;color:#fff;border:0;border-radius:12px;' +
+      'padding:14px 26px;font-size:1rem;font-weight:700;cursor:pointer">Recargar</button>';
+    document.body.appendChild(d);
+    var b = document.getElementById('aviso-recargar');
+    if (b) b.addEventListener('click', function () {
+      location.replace('./index.html?pwa=1&r=' + Date.now());
+    });
+  }
+  window.__tiendaAviso = aviso;
+  window.addEventListener('error', function () {
+    setTimeout(function () {
+      var g = document.getElementById('grid');
+      if (!g || g.children.length === 0) aviso('Hubo un error al abrir la p&aacute;gina. Prob&aacute; recargar.');
+    }, 400);
+  });
+  setTimeout(function () {
+    var g = document.getElementById('grid');
+    if (!g || g.children.length === 0) {
+      aviso('La conexi&oacute;n tard&oacute; demasiado. Revis&aacute; tu internet y recarg&aacute;.');
+    }
+  }, 9000);
+})();
 
 /* ===================== arranque ===================== */
 fetch('productos.json?v=1').then(function(r){return r.json();}).then(function(d){
