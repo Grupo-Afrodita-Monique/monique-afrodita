@@ -195,6 +195,7 @@ img{display:block;max-width:100%}
   <div class="top-in">
     <div class="logo"><b>MONIQUE</b><span>Grupo Afrodita</span></div>
     <a class="ib" id="pdf" href="https://drive.google.com/file/d/16CJ4cjogCRqOQCPDxKCNR7N_8g5KmfFR/view?usp=drivesdk" target="_blank" rel="noopener">📄 Catálogo PDF</a>
+    <div id="sesion-cons" style="display:none"></div>
   </div>
   <div class="buscar"><input id="q" type="search" placeholder="Buscar perfume, labial, crema o código" autocomplete="off" enterkeyhint="search"></div>
 </header>
@@ -337,6 +338,23 @@ function cantDe(c){for(var i=0;i<pedido.length;i++) if(pedido[i].c===String(c)) 
 /* precio segun quien esta logueado: la consejera paga el precio preferencial */
 function precioDe(p){ if(!p) return 0; var c=consActual(); if(c && p.pc) return p.pc; return p.p; }
 function precioItem(x){ var p=porCod(x.c); return p ? precioDe(p) : x.p; }
+function precioHtml(p){
+  if(!consActual() || !p.pc) return plata(p.p);
+  var h='<div style="display:flex;flex-direction:column;gap:3px;align-items:flex-start">'
+    +'<span style="font-size:.64rem;font-weight:800;letter-spacing:.05em;color:#6b6273">COSTO</span>'
+    +'<span style="font-size:1.02rem;font-weight:800;color:#ae056c">'+plata(p.pc)+'</span>';
+  if(p.p>p.pc) h+='<span style="background:#e8f5e9;color:#2e7d32;font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:999px">Ganás '+plata(p.p-p.pc)+'</span>';
+  h+='<span style="font-size:.7rem;color:#9b93a3;text-decoration:line-through">Revista '+plata(p.p)+'</span></div>';
+  return h;
+}
+function pintarSesionCons(){
+  var b=document.getElementById('sesion-cons'); if(!b) return;
+  var c=consActual();
+  if(c){
+    b.style.display='';
+    b.innerHTML='<span style="display:inline-block;background:#ae056c;color:#fff;font-size:.68rem;font-weight:800;padding:5px 10px;border-radius:999px;white-space:nowrap">Sesión: '+esc(c.nombre)+' · vendedora</span>';
+  } else { b.style.display='none'; b.innerHTML=''; }
+}
 
 /* ===================== categorias + filtrado ===================== */
 function pintarCats(){
@@ -346,7 +364,9 @@ function pintarCats(){
 }
 function filtrar(){
   var g=GRUPOS[grupo], q=norm(busca).trim();
+  var _esCons=!!consActual();
   filtrado=PROD.filter(function(p){
+    if(p.t==='m' && !_esCons) return false;   // miscelaneos y muestras: solo con sesion de consejera
     if(grupo>0 && p.g!==grupo) return false;
     if(q && norm(p.n).indexOf(q)<0 && p.c.toLowerCase().indexOf(q)<0) return false;
     return true;
@@ -364,7 +384,7 @@ function tarjeta(p){
   var q=cantDe(p.c);
   return '<article class="card'+(q?' en':'')+'" data-c="'+p.c+'">'
    +'<div class="ph" data-ver="'+p.c+'">'+(p.f?foto(p):'<span class="sf">M</span>')+(/OFERTA/i.test(p.k)?'<span class="tag">Oferta</span>':'')+'</div>'
-   +'<div class="ci"><div class="ck">'+esc(p.k.toLowerCase())+'</div><div class="cn" data-ver="'+p.c+'">'+esc(p.n)+'</div><div class="cp">'+plata(precioDe(p))+(consActual()&&p.pc?' <span style="font-size:.7rem;color:#6b6273;text-decoration:line-through;font-weight:400">'+plata(p.p)+'</span>':'')+'</div>'
+   +'<div class="ci"><div class="ck">'+esc(p.k.toLowerCase())+'</div><div class="cn" data-ver="'+p.c+'">'+esc(p.n)+'</div><div class="cp">'+precioHtml(p)+'</div>'
    +'<button class="add" data-add="'+p.c+'" type="button">Agregar al pedido</button>'
    +'<div class="qty"><button data-menos="'+p.c+'" type="button" aria-label="Quitar uno">−</button><span>'+(q||1)+'</span><button data-mas="'+p.c+'" type="button" aria-label="Sumar uno">+</button></div>'
    +'</div></article>';
@@ -524,8 +544,8 @@ var CLAVE_CONS='monique_tienda_consejera';
 var CLAVE_ADMIN='monique_tienda_admin_clave';
 
 function consActual(){ try{ return JSON.parse(localStorage.getItem(CLAVE_CONS)||'null'); }catch(e){ return null; } }
-function guardarCons(c){ try{ localStorage.setItem(CLAVE_CONS,JSON.stringify(c)); }catch(e){} }
-function salirCons(){ try{ localStorage.removeItem(CLAVE_CONS); }catch(e){} }
+function guardarCons(c){ try{ localStorage.setItem(CLAVE_CONS,JSON.stringify(c)); }catch(e){} if(typeof pintarSesionCons==='function'){pintarSesionCons();} if(typeof filtrar==='function'){filtrar();} }
+function salirCons(){ try{ localStorage.removeItem(CLAVE_CONS); }catch(e){} if(typeof pintarSesionCons==='function'){pintarSesionCons();} if(typeof filtrar==='function'){filtrar();} }
 
 async function validarCodigo(cod){
   cod=String(cod||'').replace(/\s+/g,'');
@@ -785,7 +805,7 @@ fetch('productos.json?v=1').then(function(r){return r.json();}).then(function(d)
   $('hero-fotos').innerHTML=h;
   var waH=$('wa-hero');
   if(waH) waH.href='https://wa.me/'+CFG.WA_TIENDA+'?text='+encodeURIComponent('¡Hola Monique! Quiero hacer una consulta sobre el catálogo de enero.');
-  pintarCats(); filtrar(); actualizarBarra(false);
+  pintarCats(); pintarSesionCons(); filtrar(); actualizarBarra(false);
   // enlaces directos: tienda/?cat=2  y  tienda/?producto=1229
   try{ var u=new URLSearchParams(location.search); var g=parseInt(u.get('cat'),10); if(g>0&&g<GRUPOS.length){grupo=g;pintarCats();filtrar();} var pr=u.get('producto'); if(pr) ficha(pr); }catch(e){}
 }).catch(function(){ $('vacio').style.display=''; $('vacio').textContent='No se pudo cargar el catálogo. Revisá tu conexión y recargá.'; });
