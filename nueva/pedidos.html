@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pedidos de catálogo</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f6f5f7;color:#1f2937;padding-bottom:28px;}
+  .wrap{max-width:640px;margin:0 auto;padding:12px;}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 12px;}
+  .head h1{font-size:1.05rem;margin:0;font-weight:800;color:#C20070;}
+  .badge-admin{background:#C20070;color:#fff;font-size:0.62rem;font-weight:800;letter-spacing:.6px;padding:4px 8px;border-radius:999px;text-transform:uppercase;}
+  .card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.05);}
+  .card h2{font-size:0.82rem;margin:0 0 10px;font-weight:800;color:#374151;text-transform:uppercase;letter-spacing:.5px;}
+  input[type=text],input[type=number],textarea,select{width:100%;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;font-size:0.92rem;font-family:inherit;background:#fbfbfc;}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:#C20070;background:#fff;}
+  .row{display:flex;gap:8px;}
+  .row>*{flex:1;}
+  .lbl{font-size:0.72rem;font-weight:700;color:#6b7280;margin:10px 0 4px;display:block;}
+  #results{max-height:260px;overflow-y:auto;margin-top:8px;}
+  .res{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border:1px solid #f0eef1;border-radius:10px;margin-bottom:6px;cursor:pointer;background:#fff;}
+  .res:active{background:#fdf2f8;}
+  .res .cod{font-size:0.66rem;font-weight:800;color:#C20070;}
+  .res .nom{font-size:0.8rem;line-height:1.25;}
+  .res .pr{font-size:0.82rem;font-weight:800;white-space:nowrap;}
+  .empty{font-size:0.78rem;color:#9ca3af;text-align:center;padding:14px;}
+  .item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed #eee;}
+  .item:last-child{border-bottom:none;}
+  .item .nom{flex:1;font-size:0.78rem;line-height:1.25;}
+  .item .cod{font-size:0.64rem;color:#9ca3af;font-weight:700;}
+  .qty{display:flex;align-items:center;gap:6px;}
+  .qty button{width:26px;height:26px;border-radius:8px;border:1px solid #e5e7eb;background:#fff;font-weight:800;color:#C20070;font-size:0.95rem;line-height:1;}
+  .qty span{min-width:18px;text-align:center;font-weight:800;font-size:0.85rem;}
+  .sub{font-size:0.78rem;font-weight:800;min-width:70px;text-align:right;}
+  .del{border:none;background:#fee2e2;color:#b91c1c;border-radius:8px;padding:5px 7px;font-size:0.7rem;font-weight:700;}
+  .totales{display:flex;justify-content:space-between;font-size:0.85rem;font-weight:800;margin-top:10px;padding-top:10px;border-top:2px solid #f3f4f6;}
+  .estados{display:flex;gap:8px;margin-top:6px;}
+  .estado-btn{flex:1;padding:12px 8px;border-radius:12px;border:2px solid #e5e7eb;background:#fff;font-weight:800;font-size:0.78rem;line-height:1.25;color:#4b5563;text-align:center;}
+  .estado-btn.on-pagado{border-color:#059669;background:#ecfdf5;color:#065f46;}
+  .estado-btn.on-palabra{border-color:#d97706;background:#fffbeb;color:#92400e;}
+  .estado-btn.on-sena{border-color:#0891b2;background:#ecfeff;color:#155e75;}
+  .tag.sena{background:#ecfeff;color:#155e75;}
+  .monto-box{margin-top:10px;padding:10px;border:1px dashed #a5f3fc;border-radius:10px;background:#f0fdff;}
+  .saldo-info{font-size:0.74rem;font-weight:700;color:#155e75;margin-top:6px;}
+  .guardar{width:100%;margin-top:12px;padding:14px;border:none;border-radius:12px;background:#C20070;color:#fff;font-weight:800;font-size:0.95rem;letter-spacing:.3px;box-shadow:0 6px 16px rgba(194,0,112,.25);}
+  .guardar:disabled{background:#e5e7eb;color:#9ca3af;box-shadow:none;}
+  .pedido{border:1px solid #f0eef1;border-radius:12px;padding:10px 12px;margin-bottom:8px;}
+  .pedido-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+  .pedido-num{font-size:0.72rem;font-weight:800;color:#C20070;}
+  .pedido-cli{font-size:0.86rem;font-weight:700;line-height:1.2;}
+  .pedido-fecha{font-size:0.66rem;color:#9ca3af;}
+  .pedido-total{font-size:0.95rem;font-weight:900;white-space:nowrap;}
+  .tag{display:inline-block;font-size:0.62rem;font-weight:800;padding:3px 8px;border-radius:999px;margin-top:6px;text-transform:uppercase;letter-spacing:.4px;}
+  .tag.pagado{background:#ecfdf5;color:#065f46;}
+  .tag.palabra{background:#fffbeb;color:#92400e;}
+  .tot-lbl{font-size:0.6rem;font-weight:800;letter-spacing:.5px;}
+  .tot-lbl.saldo{color:#dc2626;}
+  .tot-lbl.pagado{color:#059669;}
+  .pago-line{font-size:0.68rem;font-weight:700;color:#155e75;margin-top:5px;line-height:1.35;}
+  .pago-line .neg{color:#dc2626;}
+  .nota{font-size:0.7rem;color:#6b7280;line-height:1.35;margin:0 0 10px;}
+  .items{margin-top:8px;border-top:1px dashed #e5e7eb;padding-top:7px;}
+  .it{display:flex;align-items:baseline;gap:6px;font-size:0.72rem;line-height:1.3;padding:2px 0;}
+  .it .q{font-weight:900;color:#C20070;min-width:24px;}
+  .it .n{flex:1;color:#374151;font-weight:600;word-break:break-word;}
+  .it .c{font-size:0.62rem;color:#9ca3af;font-weight:700;white-space:nowrap;}
+  .it .s{font-weight:800;color:#111827;white-space:nowrap;}
+  .items .vacio{font-size:0.7rem;color:#9ca3af;font-weight:600;}
+  .pedido-acc{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+  .pedido-acc button{flex:1;padding:7px;border-radius:8px;border:1px solid #e5e7eb;background:#fff;font-size:0.7rem;font-weight:700;color:#374151;}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#111827;color:#fff;padding:11px 18px;border-radius:999px;font-size:0.82rem;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99;}
+  .toast.show{opacity:1;}
+  .filtros{display:flex;gap:6px;margin-bottom:10px;}
+  .filtros button{flex:1;padding:7px;border-radius:9px;border:1px solid #e5e7eb;background:#fff;font-size:0.7rem;font-weight:700;color:#4b5563;}
+  .filtros button.on{background:#C20070;border-color:#C20070;color:#fff;}
+</style>
+</head>
+<body>
+<!-- VERSION: pedidos-catalogo-v3 -->
+<div class="wrap">
+  <div class="head">
+    <h1>Pedidos de catálogo</h1>
+    <span class="badge-admin">Administrador</span>
+  </div>
+
+  <div class="card">
+    <h2>1. Cargar productos</h2>
+    <input type="text" id="buscar" placeholder="Buscar por código o nombre..." autocomplete="off">
+    <div id="results"><div class="empty">Escribí para buscar un producto del catálogo</div></div>
+  </div>
+
+  <div class="card">
+    <h2>2. Pedido</h2>
+    <div id="cart"><div class="empty">Todavía no agregaste productos</div></div>
+    <div class="totales"><span id="tot-unid">0 unidades</span><span id="tot-monto">$0</span></div>
+  </div>
+
+  <div class="card">
+    <h2>3. Datos y forma de pago</h2>
+    <span class="lbl">Cliente</span>
+    <input type="text" id="cliente" placeholder="Nombre y teléfono del cliente">
+    <span class="lbl">Consejera (opcional)</span>
+    <input type="text" id="consejera" placeholder="Quién lo tomó">
+    <span class="lbl">Forma de pago</span>
+    <div class="estados">
+      <button class="estado-btn" id="btn-pagado" onclick="setEstado('pagado_total')">Señado<br>en su totalidad</button>
+      <button class="estado-btn" id="btn-sena" onclick="setEstado('senado_parcial')">Señado<br>parcial</button>
+      <button class="estado-btn" id="btn-palabra" onclick="setEstado('solo_palabra')">De palabra<br>sin seña</button>
+    </div>
+    <div class="monto-box" id="monto-box" style="display:none;">
+      <span class="lbl" style="margin-top:0;">¿Cuánto abonó?</span>
+      <input type="number" id="monto-abonado" placeholder="Monto de la seña" oninput="actualizarSaldo()">
+      <div class="saldo-info" id="saldo-info"></div>
+    </div>
+    <span class="lbl">Notas (opcional)</span>
+    <textarea id="notas" rows="2" placeholder="Aclaraciones del pedido"></textarea>
+    <button class="guardar" id="btn-guardar" onclick="guardarPedido()" disabled>Guardar pedido</button>
+  </div>
+
+  <div class="card">
+    <h2>Pedidos guardados</h2>
+    <div class="nota">Los pedidos pagados en su totalidad pasan solos a Administración → Pedidos → Pedidos Clientes.</div>
+    <div class="filtros">
+      <button id="f-todos" class="on" onclick="setFiltro('todos')">Todos</button>
+      <button id="f-sena" onclick="setFiltro('senado_parcial')">Seña parcial</button>
+      <button id="f-palabra" onclick="setFiltro('solo_palabra')">De palabra</button>
+    </div>
+    <div id="lista"><div class="empty">Cargando...</div></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const VENTAS_API = 'https://elio-7bf23562.base44.app/functions/gestionVentas';
+const PRODUCTOS = [{"cod":"269","descripcion":"GEL LIMPIADOR 200g","precio":15900.0,"categoria":"LIMPIEZA"},{"cod":"212","descripcion":"EMULSION DE LIMPIEZA 200ml","precio":15900.0,"categoria":"LIMPIEZA"},{"cod":"211","descripcion":"CREMA DE LIMPIEZA 100g","precio":15900.0,"categoria":"LIMPIEZA"},{"cod":"214","descripcion":"ANNELETS MASCARA EXFOLIANTE 50g","precio":17500.0,"categoria":"ALMENDRAS"},{"cod":"2260","descripcion":"EMBLICA x2 15g","precio":25700.0,"categoria":"EMBLICA"},{"cod":"221","descripcion":"LOCION TONICA 200ml","precio":12100.0,"categoria":"ESTIMULACION"},{"cod":"222","descripcion":"LOCION ASTRINGENTE 200ml","precio":12100.0,"categoria":"ESTIMULACION"},{"cod":"223","descripcion":"MASC. VEGETAL C/MANZANILLA Y LUPULO 100g","precio":14700.0,"categoria":"ESTIMULACION"},{"cod":"224","descripcion":"GEL RELAJANTE CON ALGAS 100g","precio":14700.0,"categoria":"ESTIMULACION"},{"cod":"342","descripcion":"CREMA HIDRATANTE 24HS 100g","precio":13300.0,"categoria":"HUMECTACION"},{"cod":"231","descripcion":"CREMA HUMECTANTE COLLAGEN PLUS 100g","precio":18700.0,"categoria":"HUMECTACION"},{"cod":"232","descripcion":"CREMA HUMECTANTE CON VITAMINA A 100g","precio":19100.0,"categoria":"HUMECTACION"},{"cod":"234","descripcion":"EMULSION DE PEPINOS 200ml","precio":17100.0,"categoria":"HUMECTACION"},{"cod":"235","descripcion":"CREMA DE DIA 100g","precio":18300.0,"categoria":"HUMECTACION"},{"cod":"1475","descripcion":"BOMBA DE VITAMINAS A, C Y E 100g","precio":14700.0,"categoria":"NUTRICION"},{"cod":"295","descripcion":"BOMBA VITAMINA C 100g","precio":14700.0,"categoria":"NUTRICION"},{"cod":"723","descripcion":"CREMA DE NOCHE C/ACIDO HIALURONICO 100g","precio":18100.0,"categoria":"NUTRICION"},{"cod":"241","descripcion":"CREMA NUTRITIVA CON ELASTINA 100g","precio":18100.0,"categoria":"NUTRICION"},{"cod":"2252","descripcion":"CREMA REDUCTORA DE ARRUGAS C/Q10 50g","precio":21300.0,"categoria":"COSMECEUTICA"},{"cod":"2255","descripcion":"GEL CON ACIDO MANDELICO 20ml","precio":14900.0,"categoria":"COSMECEUTICA"},{"cod":"2254","descripcion":"LOCION TONICA AGUA DE ROSAS 70ml","precio":11400.0,"categoria":"COSMECEUTICA"},{"cod":"210","descripcion":"BABA DE CARACOL Y ACIDO GLICOLICO 50g","precio":20500.0,"categoria":"BABA CARACOL"},{"cod":"825","descripcion":"PROTECTOR SOLAR FACIAL FPS40 50g","precio":21700.0,"categoria":"SOLARES"},{"cod":"695","descripcion":"PROTECTOR SOLAR FACIAL FPS50 COLOR 50g","precio":22000.0,"categoria":"SOLARES"},{"cod":"438","descripcion":"BIO LIMPIEZA PROFUNDA 90g","precio":13600.0,"categoria":"REVOLUCION"},{"cod":"1038","descripcion":"DESMAQ. 3 EN 1 X 100 ml","precio":10800.0,"categoria":"REVOLUCION"},{"cod":"636","descripcion":"GEL DE LIMPIEZA 100g","precio":10500.0,"categoria":"REVOLUCION"},{"cod":"1490","descripcion":"HIDRATACION 72HS 90g","precio":17600.0,"categoria":"REVOLUCION"},{"cod":"822","descripcion":"EMULSION ULTRA SKIN 50ml","precio":10000.0,"categoria":"REVOLUCION"},{"cod":"824","descripcion":"SERUM REPARADOR DE LABIOS 10ml","precio":11300.0,"categoria":"REVOLUCION"},{"cod":"826","descripcion":"PEELING ENZIMATICO MASC. GEL 50g","precio":12800.0,"categoria":"REVOLUCION"},{"cod":"827","descripcion":"CREMA HUMECT. RETINOL + VIT. A 50g","precio":12800.0,"categoria":"REVOLUCION"},{"cod":"1428","descripcion":"PRO LIFT SPRAY REAFIRMANTE 125ml","precio":12900.0,"categoria":"REVOLUCION"},{"cod":"639","descripcion":"SERUM HUMECTANTE 30ml","precio":11900.0,"categoria":"REVOLUCION"},{"cod":"316","descripcion":"MASCARA PEEL OFF 8 SOBRES. X 7g c/u","precio":13300.0,"categoria":"REVOLUCION"},{"cod":"432","descripcion":"EXFOLIANTE PARA EL CUERPO 150g","precio":11900.0,"categoria":"REVOLUCION"},{"cod":"710","descripcion":"MASCARA EXFOLIANTE 90g","precio":15000.0,"categoria":"REVOLUCION"},{"cod":"685","descripcion":"CREMA PARA CONTORNO DE OJOS 15g","precio":10500.0,"categoria":"AGE PROTECT"},{"cod":"997","descripcion":"SERUM FACIAL 30ml","precio":12900.0,"categoria":"AGE PROTECT"},{"cod":"998","descripcion":"SERUM LUMIX FACIAL 30ml","precio":12900.0,"categoria":"AGE PROTECT"},{"cod":"684","descripcion":"CREMA HUMECTANTE 50g","precio":14000.0,"categoria":"AGE PROTECT"},{"cod":"676","descripcion":"CREMA NUTRITIVA 50g","precio":14400.0,"categoria":"AGE PROTECT"},{"cod":"686","descripcion":"SERUM ANTI STRESS 30g","precio":12700.0,"categoria":"S.O.S"},{"cod":"1558","descripcion":"PHOTO-LIFT- 33% SERUM RELLENADOR 50g","precio":12600.0,"categoria":"PHOTO-LIFT SERUM RELLENADOR 50g"},{"cod":"1564","descripcion":"SKIN-33% B5 ANTIAGING 90g","precio":17600.0,"categoria":"SKIN B5 ANTIAGING 90g"},{"cod":"1565","descripcion":"SKIN-33% ACIDO HIALURONICO 90g","precio":16100.0,"categoria":"SKIN ACIDO HIALURONICO 90g"},{"cod":"641","descripcion":"SKIN-33% ELIXIR SERUM 30ml","precio":11800.0,"categoria":"SKIN ELIXIR SERUM 30ml"},{"cod":"823","descripcion":"SKIN-33% COLAGENO EMULSION 50g","precio":11200.0,"categoria":"SKIN COLAGENO EMULSION 50g"},{"cod":"1468","descripcion":"NIA SKIN-33% TÓNICO EQUILIBRADOR 150ml","precio":13900.0,"categoria":"NIA SKIN TÓNICO EQUILIBRADOR 150ml"},{"cod":"1461","descripcion":"NIA SKIN-33% CREMA HIDRATANTE 50g","precio":13900.0,"categoria":"NIA SKIN CREMA HIDRATANTE 50g"},{"cod":"1462","descripcion":"NIA SKIN-33% ESPUMA DE LIMPIEZA 100ml","precio":12900.0,"categoria":"NIA SKIN ESPUMA DE LIMPIEZA 100ml"},{"cod":"755","descripcion":"DETOX-33% GEL EXFOLIANTE 100g","precio":11800.0,"categoria":"DETOX GEL EXFOLIANTE 100g"},{"cod":"757","descripcion":"DETOX-33% TONICO FACIAL 125ml","precio":10600.0,"categoria":"DETOX TONICO FACIAL 125ml"},{"cod":"754","descripcion":"DETOX-33% ESPUMA DE LIMPIEZA 100g","precio":10600.0,"categoria":"DETOX ESPUMA DE LIMPIEZA 100g"},{"cod":"756","descripcion":"DETOX-33% CREMA MATIFICANTE 90g","precio":14700.0,"categoria":"DETOX CREMA MATIFICANTE 90g"},{"cod":"759","descripcion":"DETOX-33% BARRA SECATIVA 4g","precio":5700.0,"categoria":"DETOX BARRA SECATIVA 4g"},{"cod":"3664","descripcion":"LOCION TONICA 150ml","precio":10200.0,"categoria":"GREEN SPA"},{"cod":"638","descripcion":"CREMA MANOS REP. INTENSIVA 100g","precio":10900.0,"categoria":"CUERPO"},{"cod":"871","descripcion":"CREMA MANOS REP. INTENSIVA CONC.70g","precio":9900.0,"categoria":"CUERPO"},{"cod":"267","descripcion":"DEO ANTITRANSPIRANTE 70g","precio":13300.0,"categoria":"CUERPO"},{"cod":"398","descripcion":"CREMAGEL CONTROL CELULITIS 100g","precio":13300.0,"categoria":"CUERPO"},{"cod":"399","descripcion":"JABON CONTROL CELULITIS 100g","precio":8900.0,"categoria":"CUERPO"},{"cod":"816","descripcion":"GEL MODELADOR EFECTO CALOR 100g","precio":10800.0,"categoria":"CUERPO"},{"cod":"820","descripcion":"CREMA CORPORAL EF. REAFIRMANTE 100g","precio":13100.0,"categoria":"CUERPO"},{"cod":"893","descripcion":"ACEITE DE ALMENDRAS MULTIFUNC. HIDRAT.20ml","precio":7400.0,"categoria":"CUERPO"},{"cod":"890","descripcion":"GEL CORPORAL C/ARNICA 100g","precio":11000.0,"categoria":"CUERPO"},{"cod":"898","descripcion":"UNGÜENTO CORPORAL EUCALIPTO Y MENTA 18g","precio":12900.0,"categoria":"CUERPO"},{"cod":"258","descripcion":"GLOW GOLD CREM CORP ILUMIN. 100g","precio":14900.0,"categoria":"CUERPO"},{"cod":"892","descripcion":"SILK ESSENCE CREMA CORP.NUTRI. 200g","precio":14300.0,"categoria":"CUERPO"},{"cod":"894","descripcion":"SILK ESSENCE EMULSIÓN CORP. EN SPRAY 200g","precio":14300.0,"categoria":"CUERPO"},{"cod":"897","descripcion":"SILK ESSENCE OLEO BIFASICO CORPORAL 100g","precio":14300.0,"categoria":"CUERPO"},{"cod":"3570","descripcion":"EMULSION LIMA Y FRESIAS 200g","precio":14700.0,"categoria":"EMULSION FRUTAL"},{"cod":"3573","descripcion":"EMULSION LIMON Y VIOLETA 200g","precio":14700.0,"categoria":"EMULSION FRUTAL"},{"cod":"2509","descripcion":"PIERNAS LIVIANAS B.P/MASAJES 200g","precio":14500.0,"categoria":"PIES"},{"cod":"2501","descripcion":"CREMA EXFOL. C/MALVA Y MANZANILLA 100g","precio":13200.0,"categoria":"PIES"},{"cod":"2504","descripcion":"EMULSION SUAVIZANTE PARA PIES 160g","precio":13300.0,"categoria":"PIES"},{"cod":"2506","descripcion":"DESOD. VAPORIZADOR BACTERICIDA 105ml","precio":12500.0,"categoria":"PIES"},{"cod":"818","descripcion":"CREMA PARA PIES RESECOS 100g","precio":12600.0,"categoria":"PIES"},{"cod":"637","descripcion":"BANDAS DEPIL. ROSTRO 6 BANDAS DOBLES","precio":12600.0,"categoria":"DEPILACION"},{"cod":"2735","descripcion":"SHAMPOO ORTIGA Y QUININA 100g","precio":11800.0,"categoria":"CAPILARES"},{"cod":"2736","descripcion":"ACONDICIONADOR ORTIGA Y QUININA 100g","precio":11800.0,"categoria":"CAPILARES"},{"cod":"1436","descripcion":"BLONDE PURE SHAMPOO NEUTRALIZADOR 100ml","precio":11600.0,"categoria":"CAPILARES"},{"cod":"860","descripcion":"ARGAN OLEO REPARADOR 35ml","precio":11900.0,"categoria":"CAPILARES"},{"cod":"693","descripcion":"ANTIFRIZZ SPRAY REPARADOR 125ml","precio":12100.0,"categoria":"CAPILARES"},{"cod":"2742","descripcion":"SPRAY TERMOPORTECTOR 70ml","precio":10800.0,"categoria":"CAPILARES"},{"cod":"694","descripcion":"CREMA PARA PEINAR 165g","precio":13700.0,"categoria":"CAPILARES"},{"cod":"802","descripcion":"MASC. ULTRA REPARACION 100g","precio":12200.0,"categoria":"CAPILARES"},{"cod":"437","descripcion":"ALMENDRAS OLEO CAPILAR 30ml","precio":10800.0,"categoria":"CAPILARES"},{"cod":"8620","descripcion":"CRISTAL OIL REPAIR 30ml","precio":15600.0,"categoria":"CAPILARES"},{"cod":"8621","descripcion":"CRISTAL OIL REPAIR MASC. CAPILAR 100g","precio":12300.0,"categoria":"CAPILARES"},{"cod":"1400","descripcion":"FRIZZ OFF HAIRSTICK CAPILAR 6g","precio":12900.0,"categoria":"CAPILARES"},{"cod":"2739","descripcion":"MULTIPROPOSITO 3 en 1 100g","precio":9900.0,"categoria":"KERATINA"},{"cod":"2754","descripcion":"CREMA PARA PEINAR 120g","precio":11800.0,"categoria":"KERATINA"},{"cod":"8651","descripcion":"SHAMPOO 200g","precio":13400.0,"categoria":"KERATINA"},{"cod":"8652","descripcion":"ACONDICIONADOR 200g","precio":13400.0,"categoria":"KERATINA"},{"cod":"1463","descripcion":"PERF. ALINA FOR HER 50ml","precio":25300.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"1424","descripcion":"PERF. LATIDO 60ml","precio":17900.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"169","descripcion":"PERF. NEO PINK 50ml","precio":18100.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"168","descripcion":"PERF. NEO ORANGE 50ml","precio":18100.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"166","descripcion":"PERF. BLISS 50ml","precio":17900.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"161","descripcion":"PERF. ROUGE DIVINE 50ml","precio":18900.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"1221","descripcion":"PERF.MONIQUE 5 50ml","precio":14600.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"154","descripcion":"PERF.INFINITY 50ml","precio":18000.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"129","descripcion":"PERF. LIMA Y FRESIAS 50ml","precio":15000.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"123","descripcion":"PERF.PINK FOR HER 50ml","precio":18100.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"171","descripcion":"PERF. CHERRY 50ml","precio":19900.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"158","descripcion":"PERF. PERSONNEL ILUSION 55ml","precio":21900.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"164","descripcion":"PERF. PERSONNEL FRENESÍ 55ml","precio":21900.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"314","descripcion":"PERF. ROSA NEGRA FEM. 115ml","precio":24900.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"758","descripcion":"PERF.EMMA 45ml","precio":18900.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"1225","descripcion":"PERF. CALA 50ml","precio":15900.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"1056","descripcion":"PERF. BELLA 50ml","precio":15900.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"1243","descripcion":"PERF. CONFIDENCE 80ml","precio":16900.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"1227","descripcion":"PERF. ECLIPSE 50ml","precio":17900.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"1059","descripcion":"PERF. NOVA 50ml","precio":17900.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"2916","descripcion":"PERF. ALMA 55ml","precio":20600.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"200","descripcion":"PERF.UNIQUE 55ml","precio":16100.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"140","descripcion":"PERF.EUFORIA DE SOL 50ml","precio":16000.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"141","descripcion":"PERF.EUFORIA DE AGUA 50ml","precio":16000.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"1580","descripcion":"PERF.LULU 50ml","precio":20200.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"1513","descripcion":"PERF.LAYLA 50ml","precio":20200.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"2947","descripcion":"PERF.LOLA 50ml","precio":20200.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"350","descripcion":"PERF. MONIQUE 11 45ml","precio":17300.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"293","descripcion":"PERF. MONIQUE 17 45ml","precio":17300.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"292","descripcion":"PERF. CHOCOLATE & VAINILLA 50ml","precio":15200.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"696","descripcion":"PERF. CARAMEL & VAINILLA 50ml","precio":15200.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"328","descripcion":"PERF. CHAMPAGNE & FRUTOS ROJOS 50ml","precio":15200.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"170","descripcion":"PERF. CHOCOLATE & PISTACHO 50ml","precio":15200.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"2963","descripcion":"PERF.SOY FUERZA 30ml","precio":15900.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"2971","descripcion":"PERF.SOY AMOR 30ml","precio":15900.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"424","descripcion":"PERF.SOY AMOR 100ml","precio":25700.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"2970","descripcion":"PERF.SOY EXITO 30ml","precio":15900.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"2969","descripcion":"PERF.SOY PASION 30ml","precio":15900.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"2976","descripcion":"PERF.SOY ELEGANCIA 30ml","precio":15900.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"1240","descripcion":"PERF.ROMA 50ml","precio":21100.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"533","descripcion":"PERF.DIAMOND 70ml","precio":23600.0,"categoria":"FRAGANCIAS FEMENINAS"},{"cod":"2909","descripcion":"COLONIA 150ml","precio":11800.0,"categoria":"VIOLETTE"},{"cod":"259","descripcion":"CREMA PERFUMADA PARA EL CUERPO 100g","precio":9500.0,"categoria":"VIOLETTE"},{"cod":"713","descripcion":"VIOLETTE AMOUR 60ml","precio":15600.0,"categoria":"VIOLETTE"},{"cod":"157","descripcion":"ARABIAN VIOLETTE 60ml","precio":18000.0,"categoria":"VIOLETTE"},{"cod":"299","descripcion":"VIOLETTE CRISTAL PLATA 60ml","precio":18200.0,"categoria":"VIOLETTE"},{"cod":"298","descripcion":"VIOLETTE CRISTAL ORO 60ml","precio":18200.0,"categoria":"VIOLETTE"},{"cod":"715","descripcion":"VIOLETTE PERF.FEMENINO 100ml","precio":25700.0,"categoria":"VIOLETTE"},{"cod":"294","descripcion":"VIOLETTE PERF. FEMENINO 60ml","precio":18200.0,"categoria":"VIOLETTE"},{"cod":"1007","descripcion":"ALMA CREMA PARA EL CUERPO 100g","precio":11900.0,"categoria":"CREMAS CORPORALES"},{"cod":"1055","descripcion":"ROSA NEGRA CREMA PARA EL CUERPO 100g","precio":11900.0,"categoria":"CREMAS CORPORALES"},{"cod":"704","descripcion":"DIAMOND CREMA PARA MANOS 80g","precio":9600.0,"categoria":"CREMA PARA MANOS"},{"cod":"422","descripcion":"PERF. HOMENAJE N02 FEM. 50ml","precio":15600.0,"categoria":"HOMENAJES"},{"cod":"425","descripcion":"PERF. HOMENAJE N05 FEM. 50ml","precio":15600.0,"categoria":"HOMENAJES"},{"cod":"427","descripcion":"PERF. HOMENAJE N07 FEM. 50ml","precio":15600.0,"categoria":"HOMENAJES"},{"cod":"428","descripcion":"PERF. HOMENAJE N08 FEM. 50ml","precio":15600.0,"categoria":"HOMENAJES"},{"cod":"435","descripcion":"PERF. HOMENAJE N15 FEM. 50ml","precio":15600.0,"categoria":"HOMENAJES"},{"cod":"1222","descripcion":"PERF. HOMENAJE N32 FEM. 50ml","precio":15600.0,"categoria":"HOMENAJES"},{"cod":"1234","descripcion":"PERF. HOMENAJE N33 FEM. 50ml","precio":15600.0,"categoria":"HOMENAJES"},{"cod":"1239","descripcion":"PERF. HOMENAJE N34 FEM. 50ml","precio":15600.0,"categoria":"HOMENAJES"},{"cod":"1235","descripcion":"PERF. HOMENAJE N35 FEM. 50ml","precio":15600.0,"categoria":"HOMENAJES"},{"cod":"410","descripcion":"PERF. HOMENAJE N75 UNISEX. 50ml","precio":15600.0,"categoria":"HOMENAJES"},{"cod":"441","descripcion":"PERF. HOMENAJE N41 MASC. 50ml","precio":15600.0,"categoria":"HOMENAJES"},{"cod":"751","descripcion":"PERF. HOMENAJE N50 MASC. 50ml","precio":15600.0,"categoria":"HOMENAJES"},{"cod":"1238","descripcion":"PERF. HOMENAJE N53 MASC. 50ml","precio":15600.0,"categoria":"HOMENAJES"},{"cod":"1516","descripcion":"PERF.306 100ml","precio":27600.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"382","descripcion":"FUGITIVE BLUE DEO ECOLOGICO 105ml","precio":9700.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"283","descripcion":"PERF.TELESCOPICO 90ml","precio":18900.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"153","descripcion":"PERF. ORIGEN 50ml","precio":17600.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"773","descripcion":"PERF. LEGEND 100ml","precio":20100.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"167","descripcion":"PERF. KHALIL 50ml","precio":18000.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"1450","descripcion":"PERF. ALINA FOR HIM 50ml","precio":25300.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"1453","descripcion":"PERF. MAGNO 50ml","precio":18100.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"128","descripcion":"PERF. WILD SOUL 50ml","precio":18100.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"159","descripcion":"PERF. PERSONNEL MISTERIO 55ml","precio":21900.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"363","descripcion":"PERF. ROSA NEGRA MASC. 115ml","precio":24900.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"337","descripcion":"PERF.CABALA 100ml","precio":28800.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"367","descripcion":"PERF. FUGITIVE BLUE 50ml","precio":17000.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"369","descripcion":"PERF. BABOR 50ml","precio":17000.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"370","descripcion":"PERF. ESTRIBOR 50ml","precio":17000.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"3711","descripcion":"PERF. RUTA 40 50ml","precio":16900.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"361","descripcion":"PERF. 10 HOMBRE 50ml","precio":16900.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"665","descripcion":"PERF. DANDY 60ml","precio":22900.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"660","descripcion":"PERF. DANDY INTENSE 60ml","precio":22900.0,"categoria":"FRAGANCIAS MASCULINAS"},{"cod":"332","descripcion":"EMULSION PARA DESP DE AFEITAR 80g","precio":10200.0,"categoria":"BLACK FIRE"},{"cod":"325","descripcion":"PERF. BLACK FIRE ROCK 100ml","precio":30800.0,"categoria":"BLACK FIRE"},{"cod":"415","descripcion":"PERF. BLACK FIRE SPORT 100ml","precio":30800.0,"categoria":"BLACK FIRE"},{"cod":"330","descripcion":"PERF. BLUE FIRE 100ml","precio":30800.0,"categoria":"BLACK FIRE"},{"cod":"329","descripcion":"PERF. RED FIRE 100ml","precio":30800.0,"categoria":"BLACK FIRE"},{"cod":"324","descripcion":"PERF. BLACK FIRE 100ml","precio":30800.0,"categoria":"BLACK FIRE"},{"cod":"1452","descripcion":"PERF. ERBA 100ml","precio":21200.0,"categoria":"FRAGANCIAS UNISEX"},{"cod":"160","descripcion":"PERF. PERSONNEL CONEXIÓN 55ml","precio":21900.0,"categoria":"FRAGANCIAS UNISEX"},{"cod":"296","descripcion":"PERF. UNISEX 30ml","precio":14200.0,"categoria":"FRAGANCIAS UNISEX"},{"cod":"1171","descripcion":"PERF. PINKY 50ml","precio":13700.0,"categoria":"FRAGANCIAS CHICOS"},{"cod":"1039","descripcion":"PERF. DIBU 50ml","precio":19100.0,"categoria":"FRAGANCIAS CHICOS"},{"cod":"1233","descripcion":"PERF.ENJOY 50ml","precio":13300.0,"categoria":"FRAGANCIAS CHICOS"},{"cod":"1232","descripcion":"PERF.CANDY 50ml","precio":13300.0,"categoria":"FRAGANCIAS CHICOS"},{"cod":"1067","descripcion":"PERF.BALLERINA 50ml","precio":11400.0,"categoria":"FRAGANCIAS CHICOS"},{"cod":"512","descripcion":"PERF.SIRENA 50ml","precio":12500.0,"categoria":"FRAGANCIAS CHICOS"},{"cod":"107","descripcion":"PERF. QUEENY 45ml","precio":11800.0,"categoria":"FRAGANCIAS CHICOS"},{"cod":"780","descripcion":"PERF. QUEENY LOVE 45ml","precio":11800.0,"categoria":"FRAGANCIAS CHICOS"},{"cod":"649","descripcion":"PERF. MUACK 30ml","precio":11500.0,"categoria":"FRAGANCIAS CHICOS"},{"cod":"1166","descripcion":"PERF. MONSTER 50ml","precio":12400.0,"categoria":"FRAGANCIAS CHICOS"},{"cod":"1170","descripcion":"PERF. MONSTER CHIPI 50ml","precio":12400.0,"categoria":"FRAGANCIAS CHICOS"},{"cod":"1047","descripcion":"PERF. M10 50ml","precio":13400.0,"categoria":"FRAGANCIAS CHICOS"},{"cod":"1062","descripcion":"PERF. M10 UNISEX 50ml","precio":13400.0,"categoria":"FRAGANCIAS CHICOS"},{"cod":"3512","descripcion":"PERF. PASION POR EL 10 BOCA","precio":14500.0,"categoria":"FRAGANCIAS CHICOS"},{"cod":"3513","descripcion":"PERF. PASION POR EL 10 RIVER","precio":14500.0,"categoria":"FRAGANCIAS CHICOS"},{"cod":"1323","descripcion":"LOCION REPELENTE DE PIOJOS 125ml","precio":12600.0,"categoria":"JUIRA BICHO"},{"cod":"1321","descripcion":"SHAMPOO 120g","precio":14300.0,"categoria":"JUIRA BICHO"},{"cod":"1322","descripcion":"ACONDICIONADOR 120g","precio":14300.0,"categoria":"JUIRA BICHO"},{"cod":"648","descripcion":"COLONIA 30ml","precio":10200.0,"categoria":"BEBE"},{"cod":"643","descripcion":"SHAMPOO 100g","precio":9800.0,"categoria":"BEBE"},{"cod":"646","descripcion":"JABON 70g","precio":9200.0,"categoria":"BEBE"},{"cod":"1527","descripcion":"COLONIA 150ml","precio":11500.0,"categoria":"BEBE"},{"cod":"2611","descripcion":"BOHEMIAN 150ml","precio":14900.0,"categoria":"DIFUSORES"},{"cod":"2613","descripcion":"VAINILLA 150ml","precio":14900.0,"categoria":"DIFUSORES"},{"cod":"2612","descripcion":"DELICIOUS 150ml","precio":14900.0,"categoria":"DIFUSORES"},{"cod":"2610","descripcion":"SWEET COTTON 150ml","precio":14900.0,"categoria":"DIFUSORES"},{"cod":"130","descripcion":"BASE DE MAQUILLAJE T.1 35g","precio":16900.0,"categoria":"SOFT TOUCH"},{"cod":"131","descripcion":"BASE DE MAQUILLAJE T.2 35g","precio":16900.0,"categoria":"SOFT TOUCH"},{"cod":"132","descripcion":"CORRECTOR DE OJERAS T1","precio":10500.0,"categoria":"SOFT TOUCH"},{"cod":"133","descripcion":"CORRECTOR DE OJERAS T2","precio":10500.0,"categoria":"SOFT TOUCH"},{"cod":"1417","descripcion":"CORREC.DE IMPERFECT. C/ÁCIDO FERULICO T1 8g","precio":12300.0,"categoria":"COVER & PERFECT"},{"cod":"1418","descripcion":"CORREC.DE IMPERFECT. C/ÁCIDO FERULICO T2 8g","precio":12300.0,"categoria":"COVER & PERFECT"},{"cod":"1421","descripcion":"SERUM BASE HIDRAT. C/ÁCIDO FERULICO T1 30ml","precio":18500.0,"categoria":"COVER & PERFECT"},{"cod":"1422","descripcion":"SERUM BASE HIDRAT. C/ÁCIDO FERULICO T2 30ml","precio":18500.0,"categoria":"COVER & PERFECT"},{"cod":"3415","descripcion":"MAQUILLAJE EN BARRA 33% ILUMINADOR 4.5g - T.1","precio":12100.0,"categoria":"MAQUILLAJE EN BARRA ILUMINADOR 4.5g - T.1"},{"cod":"3416","descripcion":"MAQUILLAJE EN BARRA 33% ILUMINADOR 4.5g - T.2","precio":12100.0,"categoria":"MAQUILLAJE EN BARRA ILUMINADOR 4.5g - T.2"},{"cod":"1396","descripcion":"MAQUILLAJE EN BARRA 33% CONTORNO 4,5g - T1 MOKA","precio":12100.0,"categoria":"MAQUILLAJE EN BARRA CONTORNO 4,5g - T1 MOKA"},{"cod":"1397","descripcion":"MAQUILLAJE EN BARRA 33% CONTORNO 4,5g - T2 MARFIL","precio":12100.0,"categoria":"MAQUILLAJE EN BARRA CONTORNO 4,5g - T2 MARFIL"},{"cod":"1398","descripcion":"MAQUILLAJE EN BARRA 33% RUBOR 4,5g - ROSA","precio":12100.0,"categoria":"MAQUILLAJE EN BARRA RUBOR 4,5g - ROSA"},{"cod":"1403","descripcion":"BRUNETTE PALETA X 12 COLORES","precio":23600.0,"categoria":"SOMBRAS"},{"cod":"1411","descripcion":"LOVE PINK PALETA X 12 COLORES","precio":23600.0,"categoria":"SOMBRAS"},{"cod":"1402","descripcion":"NUDE & PERFECT POLVO TRASLUCIDO 10g","precio":13700.0,"categoria":"MAQUILLAJE COMPACTO"},{"cod":"797","descripcion":"POLVO MULTIFUNCION 3 EN 1. 4.2g","precio":26400.0,"categoria":"MAQUILLAJE COMPACTO"},{"cod":"134","descripcion":"KOHOL HINDU DELINEADOR P/OJOS 2g","precio":6800.0,"categoria":"DELINEADORES"},{"cod":"7300","descripcion":"LIQUID PEN 0.5ml","precio":12900.0,"categoria":"DELINEADORES"},{"cod":"549","descripcion":"HD LARGA DURACION 3ml","precio":15600.0,"categoria":"DELINEADORES"},{"cod":"3510","descripcion":"DUO DELINEADOR PARA CEJAS","precio":14300.0,"categoria":"DELINEADORES"},{"cod":"3331","descripcion":"DELINEADOR EN GEL PARA OJOS 0,5g","precio":10100.0,"categoria":"DELINEADORES"},{"cod":"1099","descripcion":"DUO LAPIZ DEL.P/ OJOS AZUL- NEGRO 1.2g c/u","precio":11500.0,"categoria":"DELINEADORES"},{"cod":"1100","descripcion":"DUO LAPIZ DEL.P/ OJOS PLATA- NEGRO 1.2g c/u","precio":11500.0,"categoria":"DELINEADORES"},{"cod":"1524","descripcion":"SET DÚO DELIN. CON ESFUMINO 1g c/u","precio":15600.0,"categoria":"DELINEADORES"},{"cod":"3406","descripcion":"DEL. RETRACTIL P/OJOS MARRON 0.2g","precio":8600.0,"categoria":"DELINEADORES"},{"cod":"3405","descripcion":"DEL. RETRACTIL P/OJOS NEGRO 0.2g","precio":8600.0,"categoria":"DELINEADORES"},{"cod":"3407","descripcion":"DEL. RETRACTIL P/OJOS AZUL 0.2g","precio":8600.0,"categoria":"DELINEADORES"},{"cod":"3408","descripcion":"DEL. RETRACTIL P/LABIOS ROSA 0.2g","precio":8600.0,"categoria":"DELINEADORES"},{"cod":"3409","descripcion":"DEL. RETRACTIL P/LABIOS ROJO 0.2g","precio":8600.0,"categoria":"DELINEADORES"},{"cod":"3410","descripcion":"DEL. RETRACTIL P/LABIOS BORDO 0.2g","precio":8600.0,"categoria":"DELINEADORES"},{"cod":"3411","descripcion":"DEL. RETRACTIL P/LABIOS NUDE 0.2g","precio":8600.0,"categoria":"DELINEADORES"},{"cod":"1284","descripcion":"MASC. P/PEST. EXTRA DEFINICION 10g","precio":11900.0,"categoria":"MASCARAS PESTAÑAS"},{"cod":"1289","descripcion":"MASC. P/PEST. SUPER ALARGAD. 10g","precio":11900.0,"categoria":"MASCARAS PESTAÑAS"},{"cod":"1285","descripcion":"MASC. P/PEST. MEGA VOL 10g","precio":11900.0,"categoria":"MASCARAS PESTAÑAS"},{"cod":"1287","descripcion":"MASC. P/PEST. PESTAÑAS PERF 10g","precio":11900.0,"categoria":"MASCARAS PESTAÑAS"},{"cod":"1217","descripcion":"LAB.N.17:BRONCE DORADO 3.5g","precio":9800.0,"categoria":"LABIALES"},{"cod":"1224","descripcion":"LAB.N.24:DIVAS 3.5g","precio":9800.0,"categoria":"LABIALES"},{"cod":"3404","descripcion":"LAB.N.122:PURPURA 3.5g","precio":9800.0,"categoria":"LABIALES"},{"cod":"785","descripcion":"LAB.N.185:GLAM NUDE 3.5g","precio":9800.0,"categoria":"LABIALES"},{"cod":"625","descripcion":"LAB.N.190:ROSA VINTAGE 3.5g","precio":9800.0,"categoria":"LABIALES"},{"cod":"623","descripcion":"LAB.N.191:CEREZA SHINE 3.5g","precio":9800.0,"categoria":"LABIALES"},{"cod":"1218","descripcion":"LAB.N.193: ROJO INTENSO 3.5g","precio":9800.0,"categoria":"LABIALES"},{"cod":"1037","descripcion":"LAB.N.195: CIRUELA SHINE 3.5g","precio":9800.0,"categoria":"LABIALES"},{"cod":"139","descripcion":"LAB.MATE N.308:FUCSIA MATE 3.5g","precio":9800.0,"categoria":"LABIALES"},{"cod":"145","descripcion":"LAB.MATE N.312:ROSA INTENSO MATE 3.5g","precio":9800.0,"categoria":"LABIALES"},{"cod":"148","descripcion":"LAB.MATE N.315:GUINDA MATE 3.5g","precio":9800.0,"categoria":"LABIALES"},{"cod":"306","descripcion":"LAB.IND.N.1:FRUTILLA 1.9g","precio":8900.0,"categoria":"HD LABIALES INDELEBLES"},{"cod":"307","descripcion":"LAB.IND.N.2:CARMESI 1.9g","precio":8900.0,"categoria":"HD LABIALES INDELEBLES"},{"cod":"311","descripcion":"LAB.IND.N.3:CIRUELA 1.9g","precio":8900.0,"categoria":"HD LABIALES INDELEBLES"},{"cod":"320","descripcion":"LAB.IND.N.4:MALBEC 1.9g","precio":8900.0,"categoria":"HD LABIALES INDELEBLES"},{"cod":"321","descripcion":"LAB.IND.N.11:PÚRPURA 1.9g","precio":8900.0,"categoria":"HD LABIALES INDELEBLES"},{"cod":"322","descripcion":"LAB.IND.N.12:SYRAH 1.9g","precio":8900.0,"categoria":"HD LABIALES INDELEBLES"},{"cod":"419","descripcion":"LAB.IND.N.21:ROSA SUGAR 1.9g","precio":8900.0,"categoria":"HD LABIALES INDELEBLES"},{"cod":"420","descripcion":"LAB.IND.N.22:NUDE 1.9g","precio":8900.0,"categoria":"HD LABIALES INDELEBLES"},{"cod":"457","descripcion":"LAB.IND.N.24:SWEET CORAL 1.9g","precio":8900.0,"categoria":"HD LABIALES INDELEBLES"},{"cod":"305","descripcion":"LAB.IND.N.28:CHERRY 1.9g","precio":8900.0,"categoria":"HD LABIALES INDELEBLES"},{"cod":"460","descripcion":"LAB.LIQ. GLOSS. 0-CRYSTAL 1.9g","precio":8900.0,"categoria":"HD LABIALES BRILLO GLOSS"},{"cod":"461","descripcion":"LAB.LIQ. GLOSS. 1-ICE SHINE 1.9g","precio":8900.0,"categoria":"HD LABIALES BRILLO GLOSS"},{"cod":"462","descripcion":"LAB.LIQ. GLOSS. 2-KISS SHINE 1.9g","precio":8900.0,"categoria":"HD LABIALES BRILLO GLOSS"},{"cod":"463","descripcion":"LAB.LIQ. GLOSS. 3-CHERRY SHINE 1.9g","precio":8900.0,"categoria":"HD LABIALES BRILLO GLOSS"},{"cod":"464","descripcion":"LAB.LIQ. GLOSS. 4-PEACH SHINE 1.9g","precio":8900.0,"categoria":"HD LABIALES BRILLO GLOSS"},{"cod":"4797","descripcion":"LABIAL LIQUIDO VOLUMINIZADOR NUDE N.01 5g","precio":10100.0,"categoria":"VINYL LIPS"},{"cod":"4798","descripcion":"LABIAL LIQUIDO VOLUMINIZADOR ROSE N.02 5g","precio":10100.0,"categoria":"VINYL LIPS"},{"cod":"4799","descripcion":"LABIAL LIQUIDO VOLUMINIZADOR FUCSIA N.03 5g","precio":10100.0,"categoria":"VINYL LIPS"},{"cod":"4790","descripcion":"LABIAL LIQUIDO VOLUMINIZADOR ROJO N.04 5g","precio":10100.0,"categoria":"VINYL LIPS"},{"cod":"4781","descripcion":"LABIAL LIQUIDO VOLUMINIZADOR BORDO N.05 5g","precio":10100.0,"categoria":"VINYL LIPS"},{"cod":"4782","descripcion":"LABIAL LIQUIDO VOLUMINIZADOR MOKA N.06 5g","precio":10100.0,"categoria":"VINYL LIPS"},{"cod":"465","descripcion":"SPICY 33% LABIAL LIQUIDO EFECTO PLUMPING 10g","precio":12900.0,"categoria":"SPICY LABIAL LIQUIDO EFECTO PLUMPING 10g"},{"cod":"55","descripcion":"CLÁSICO C/AC. HIALURONICO 3g","precio":8500.0,"categoria":"BESO PERFECTO"},{"cod":"56","descripcion":"ROSÉ C/ACEITE DE ALMENDRAS 3g","precio":8500.0,"categoria":"BESO PERFECTO"},{"cod":"62","descripcion":"EDICION DUBAI 3g","precio":8500.0,"categoria":"BESO PERFECTO"},{"cod":"58","descripcion":"TINTA PARA LABIOS RED 3,5g","precio":12100.0,"categoria":"TINT"},{"cod":"59","descripcion":"TINTA PARA LABIOS ROSE 3,5g","precio":12100.0,"categoria":"TINT"},{"cod":"60","descripcion":"TINTA PARA LABIOS PURPLE 3,5g","precio":12100.0,"categoria":"TINT"},{"cod":"61","descripcion":"TINTA PARA LABIOS PRISMATIC 3,5g","precio":12100.0,"categoria":"TINT"},{"cod":"798","descripcion":"ESMA.G05:ROJO POWER 8ml","precio":7400.0,"categoria":"ESMALTES GEL"},{"cod":"799","descripcion":"ESMA.G06:NEGRO NIGHT 8ml","precio":7400.0,"categoria":"ESMALTES GEL"},{"cod":"627","descripcion":"ESMA.G10: LILA VINTAGE 8ml","precio":7400.0,"categoria":"ESMALTES GEL"},{"cod":"795","descripcion":"ESMA.G13: DARK BORDEAUX 8ml","precio":7400.0,"categoria":"ESMALTES GEL"},{"cod":"796","descripcion":"ESMA.G14: BLUE MOON 8ml","precio":7400.0,"categoria":"ESMALTES GEL"},{"cod":"1035","descripcion":"ESMA.G16: VERDE SAFARI 8ml","precio":7400.0,"categoria":"ESMALTES GEL"},{"cod":"555","descripcion":"ESMA.BELL.N.190:CAROLA 10ml","precio":6300.0,"categoria":"ESMALTES BELLISIMA"},{"cod":"556","descripcion":"ESMA.BELL.N.191:VICTORIA 10ml","precio":6300.0,"categoria":"ESMALTES BELLISIMA"},{"cod":"557","descripcion":"ESMA.BELL.N.192:LUISINA 10ml","precio":6300.0,"categoria":"ESMALTES BELLISIMA"},{"cod":"558","descripcion":"ESMA.BELL.N.193:AGOSTINA 10ml","precio":6300.0,"categoria":"ESMALTES BELLISIMA"},{"cod":"545","descripcion":"ESMA.BELL.N.202:ALLEGRA 10ml","precio":6300.0,"categoria":"ESMALTES BELLISIMA"},{"cod":"806","descripcion":"ESMA.BELL.N.205: GIADA 10ml","precio":6300.0,"categoria":"ESMALTES BELLISIMA"},{"cod":"809","descripcion":"ESMA.BELL.N.208: DONATA 10ml","precio":6300.0,"categoria":"ESMALTES BELLISIMA"},{"cod":"810","descripcion":"ESMA.BELL.N.209: ANTONELLA 10ml","precio":6300.0,"categoria":"ESMALTES BELLISIMA"},{"cod":"110","descripcion":"ESMA.BELL.N.214: AGATA 10ml","precio":6300.0,"categoria":"ESMALTES BELLISIMA"},{"cod":"114","descripcion":"ESMA.BELL.N.215: VITA 10ml","precio":6300.0,"categoria":"ESMALTES BELLISIMA"},{"cod":"116","descripcion":"ESMA.BELL.N.216: CARMINA 10ml","precio":6300.0,"categoria":"ESMALTES BELLISIMA"},{"cod":"117","descripcion":"ESMA.BELL.N.217: BELINA 10ml","precio":6300.0,"categoria":"ESMALTES BELLISIMA"},{"cod":"118","descripcion":"ESMA.BELL.N.218:SERENA 10ml","precio":6300.0,"categoria":"ESMALTES BELLISIMA"},{"cod":"580","descripcion":"ESMA.BELL.N.219: DURAZNO SOFT 10ml","precio":6300.0,"categoria":"ESMALTES BELLISIMA"},{"cod":"1393","descripcion":"ESMA.BELL.N.220: MOKA MOUSSE 10ml","precio":6300.0,"categoria":"ESMALTES BELLISIMA"},{"cod":"574","descripcion":"ESMA.BELL.N.303:FIORELLA NEON 10ml","precio":6300.0,"categoria":"ESMALTES BELLISIMA"},{"cod":"565","descripcion":"ESMA.BELL.N.305:DONNA NEON 10ml","precio":6300.0,"categoria":"ESMALTES BELLISIMA"},{"cod":"1200","descripcion":"SECADOR DE UÑAS 2 EN 1 160ml","precio":13700.0,"categoria":"MANICURIA"},{"cod":"1046","descripcion":"CREMA PARA MANOS VITAMINA A 100g","precio":11600.0,"categoria":"MANICURIA"},{"cod":"1196","descripcion":"QUITAESMALTE SIN ACETONA 85ml","precio":10800.0,"categoria":"MANICURIA"},{"cod":"1190","descripcion":"TRATAM. FORTALECEDOR 7 DIAS 8ml","precio":7300.0,"categoria":"MANICURIA"},{"cod":"1192","descripcion":"TRATAM. CALCIO + VITAMINA -ROSA 8ml","precio":7300.0,"categoria":"MANICURIA"},{"cod":"873","descripcion":"TRATAM. CALCIO + VITAMINA -NUDE 8ml","precio":7300.0,"categoria":"MANICURIA"},{"cod":"1193","descripcion":"TRATAM. DIAMANTE ENDURECEDOR 8ml","precio":7300.0,"categoria":"MANICURIA"},{"cod":"1194","descripcion":"TRATAM. PIEDRAS PRECIOSAS 8ml","precio":7300.0,"categoria":"MANICURIA"},{"cod":"1195","descripcion":"TRATAM. CRECIMIENTO ACTIVO 8ml","precio":7300.0,"categoria":"MANICURIA"},{"cod":"1199","descripcion":"TRATAM. HUMECTACION ANTIESTRIAS","precio":7300.0,"categoria":"MANICURIA"},{"cod":"2457","descripcion":"MANICURIA FRANCESA 9ml c/u","precio":12100.0,"categoria":"MANICURIA"},{"cod":"9806","descripcion":"S. DIET. CITRATO DE MAGNESIO X 30 COMP.","precio":19800.0,"categoria":"DIETARIOS"},{"cod":"9803","descripcion":"S. DIET. COLAGENO X 30 COMP.","precio":19800.0,"categoria":"DIETARIOS"},{"cod":"9801","descripcion":"S. DIET. SKINNY X 30 COMP.","precio":14500.0,"categoria":"DIETARIOS"},{"cod":"1429","descripcion":"S. DIET. VITAMINA C X30 CAPSULAS","precio":26900.0,"categoria":"DIETARIOS"},{"cod":"9805","descripcion":"S. DIET. BODY MATE X 50gr","precio":12300.0,"categoria":"DIETARIOS"},{"cod":"8622","descripcion":"ESPEJO P/CARTERA MNQ","precio":9100.0,"categoria":"ACCESORIOS"},{"cod":"680","descripcion":"BROCHAS BALNCAS P/OJOS X 3 UNI.","precio":14900.0,"categoria":"ACCESORIOS"},{"cod":"681","descripcion":"BROCHA BLANCA DOBLE 2 EN 1","precio":15900.0,"categoria":"ACCESORIOS"},{"cod":"7371","descripcion":"COLG. CRUZ ORO","precio":5100.0,"categoria":"BIJOU-COLGANTES"},{"cod":"7116","descripcion":"COLG. CRYSTAL GLAM","precio":8300.0,"categoria":"BIJOU-COLGANTES"},{"cod":"881","descripcion":"COLG. TRUE LOVE","precio":9900.0,"categoria":"BIJOU-COLGANTES"},{"cod":"1063","descripcion":"SPACE EXTENSIBLE","precio":6600.0,"categoria":"BIJOU-ANILLOS"},{"cod":"1065","descripcion":"MARGARITA EXTENSIBLE","precio":6600.0,"categoria":"BIJOU-ANILLOS"},{"cod":"7430","descripcion":"SELLO DE AMOR PLATA T.2","precio":6700.0,"categoria":"BIJOU-ANILLOS"},{"cod":"7431","descripcion":"SELLO DE AMOR PLATA T.3","precio":6700.0,"categoria":"BIJOU-ANILLOS"},{"cod":"7432","descripcion":"SELLO DE AMOR PLATA T.4","precio":6700.0,"categoria":"BIJOU-ANILLOS"},{"cod":"7140","descripcion":"PULS. VIDA","precio":7200.0,"categoria":"BIJOU-PULSERAS"},{"cod":"7144","descripcion":"PULS.MY LOVE","precio":7200.0,"categoria":"BIJOU-PULSERAS"},{"cod":"8413","descripcion":"PULS.DELFINES","precio":4600.0,"categoria":"BIJOU-PULSERAS"},{"cod":"7423","descripcion":"PERLAS CLASICAS","precio":5000.0,"categoria":"BIJOU-AROS"},{"cod":"7117","descripcion":"CRYSTAL GLAM","precio":8100.0,"categoria":"BIJOU-AROS"},{"cod":"7421","descripcion":"CUBE","precio":4600.0,"categoria":"BIJOU-AROS"},{"cod":"7102","descripcion":"MARYLAND","precio":3400.0,"categoria":"BIJOU-AROS"},{"cod":"7136","descripcion":"POPPY","precio":3000.0,"categoria":"BIJOU-AROS"},{"cod":"8177","descripcion":"BIJOU - DIJE 25% INFANT EL","precio":3800.0,"categoria":"BIJOU - DIJE INFANT EL"},{"cod":"8176","descripcion":"BIJOU - DIJE 25% INFANT ELLA","precio":3800.0,"categoria":"BIJOU - DIJE INFANT ELLA"},{"cod":"4022","descripcion":"SET PRINCESA","precio":73700.0,"categoria":"SETS"},{"cod":"14568","descripcion":"INGRESO KIT INICIAL(SOLO PATROCINIO)","precio":32900.0,"categoria":"KIT"},{"cod":"505","descripcion":"VADEMECUM DE BELLEZA","precio":4600.0,"categoria":"MISCELANEA"},{"cod":"503","descripcion":"ORDEN DE CLIENTE x 25","precio":2300.0,"categoria":"MISCELANEA"},{"cod":"504","descripcion":"FICHA DE CLIENTES x 15","precio":2300.0,"categoria":"MISCELANEA"},{"cod":"506","descripcion":"ESPEJO","precio":4100.0,"categoria":"MISCELANEA"},{"cod":"509","descripcion":"INDIVIDUALES","precio":2200.0,"categoria":"MISCELANEA"},{"cod":"510","descripcion":"ESPATULA x 20","precio":2200.0,"categoria":"MISCELANEA"},{"cod":"511","descripcion":"CARTERA DE FIELTRO FUCSIA GRANDE","precio":7200.0,"categoria":"MISCELANEA"},{"cod":"514","descripcion":"BOLSO FUCSIA","precio":13100.0,"categoria":"MISCELANEA"},{"cod":"5140","descripcion":"BOLSO AZUL","precio":13100.0,"categoria":"MISCELANEA"},{"cod":"515","descripcion":"BABERO x 1","precio":2200.0,"categoria":"MISCELANEA"},{"cod":"516","descripcion":"BATA PARA CONSEJERA","precio":8700.0,"categoria":"MISCELANEA"},{"cod":"521","descripcion":"INVITACIONES TRATAMIENTO GRATIS x 100","precio":1600.0,"categoria":"MISCELANEA"},{"cod":"526","descripcion":"GUIA DE ANFITRIONAS X 10","precio":3700.0,"categoria":"MISCELANEA"},{"cod":"527","descripcion":"BOLSITAS CHICAS x 20","precio":5600.0,"categoria":"MISCELANEA"},{"cod":"601","descripcion":"URNA PATROCINIO","precio":2800.0,"categoria":"MISCELANEA"},{"cod":"546","descripcion":"PRESENTACION DE NEGOCIOS X 10","precio":3800.0,"categoria":"MISCELANEA"},{"cod":"530","descripcion":"CARTEL PUBLICITARIO","precio":3100.0,"categoria":"MISCELANEA"},{"cod":"5302","descripcion":"CARTEL PATROCINIO","precio":2900.0,"categoria":"MISCELANEA"},{"cod":"3220","descripcion":"ANFITRIONAS-GELEE ROYALE 50g","precio":7900.0,"categoria":"MISCELANEA"},{"cod":"677","descripcion":"ANFITRIONAS-PERFUME MONIQUE 40g","precio":7300.0,"categoria":"MISCELANEA"},{"cod":"688","descripcion":"COLGANTE ANAT","precio":10600.0,"categoria":"MISCELANEA"},{"cod":"8627","descripcion":"NECESER ANFITRIONA","precio":5400.0,"categoria":"MISCELANEA"},{"cod":"5210","descripcion":"FOLLETO DIPTICO TRAT. DE BELLEZA X 10","precio":2200.0,"categoria":"MISCELANEA"},{"cod":"581","descripcion":"ROSA NEGRA M / LOVELY / VIOLETTE (1)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3313","descripcion":"ROSA NEGRA H. / RUTA 40 / BLACK FIRE (7)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3852","descripcion":"10 HOMBRE / RED FIRE/B.FIRE SPORT (8)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3833","descripcion":"BABOR / ESTRIBOR / LEGEND (9)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3316","descripcion":"FUGITIVE BLUE / PASION X EL 10 / CABALA (10)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3327","descripcion":"LOLA / LAYLA / LULU (19)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3343","descripcion":"SOY FUERZA / SOY PASION / SOY EXITO (26)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3858","descripcion":"SOY AMOR / BELLA / NOVA (68)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3861","descripcion":"IBIZA / LADY / UNISEX (70)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3862","descripcion":"ECLIPSE / EMPIRE / PRIVE ABSOLUT (71)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3843","descripcion":"MNQ11 / MNQ17 / UNIQUE (57)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3888","descripcion":"DIAMOND / 306 / FARAH (58)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3845","descripcion":"LOVELY INT / B. FIRE ROCK / MUACK! (59)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3847","descripcion":"MISS RED / EMMA / LOV. SWEET (61)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3848","descripcion":"ALMA / CHOCO VAINILLA / B. FIRE ADVENT. (62)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3849","descripcion":"ROMA / PRIVE / BLACK FOR HIM (63)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3901","descripcion":"SOY ELEGANCIA /CONFIDENCE/CHOC.&PISTA. (96)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3855","descripcion":"CAPRI / CARAMEL & VAINILLA / GOLD (66)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3866","descripcion":"DANDY/VIOLETTE AMOUR/DANDY INTENSE (75)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3871","descripcion":"UNICORNIO / HADAS NEON / SIRENA (79)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3872","descripcion":"TELESCOPICO / BLUE FIRE / BIG BEN (80)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3873","descripcion":"MISS MONIQUE/MAGNOLIA/CHAMP F.ROJOS (81)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3893","descripcion":"HADAS VIOLETAS / LITTLE DANDY/ UNIC.NEON (82)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3877","descripcion":"MONIQUE 5/CALA/FLORALIA (83)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3878","descripcion":"POSITIVA/PINK/WILD SOUL (84)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3882","descripcion":"EUF. DE SOL/ EUF. DE AGUA /FLORALIA CHARM (85)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3884","descripcion":"ORIGEN/ INFINITY/ARABIAN VIOLETTE(86)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3891","descripcion":"PURA PASIÓN /PURA ALEGRIA/ROUGE DIVINE (87)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3892","descripcion":"PERS. ILUSIÓN/PERS. MISTERIO/PERS.CONEX. (88)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3889","descripcion":"PURA EMOCION/PURA VIBRA/ZAHIR(90)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3895","descripcion":"HOMENAJE 02/HOMENAJE 07/HOMENAJE 08 (91)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3896","descripcion":"HOMENAJE 15/HOMENAJE 32/HOMENAJE 33 (92)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3897","descripcion":"HOMENAJE 75/HOMENAJE 05/HOMENAJE 41 (93)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3911","descripcion":"HOMENAJE 50/HOMENAJE 53/ SPICY(94)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3900","descripcion":"KHALIL/BLISS/FRENESI (95)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3903","descripcion":"CHERRY/HOM.Nº34/HOMEN.Nº35(97)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3904","descripcion":"NEO PINK/NEO ORANGE/LATIDO (98)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3906","descripcion":"PURA ESENCIA/PURA IDENTIDAD/ALINA FOR HIM(99)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"3910","descripcion":"ERBA/MAGNO/ALINA FOR HER (101)","precio":5900.0,"categoria":"MUESTRA"},{"cod":"8435","descripcion":"CHERRY COLGANTE + CHERRY AROS","precio":16200.0,"categoria":"OFERTA"},{"cod":"8448","descripcion":"LATIDO AROS + LATIDO PULSERA","precio":15100.0,"categoria":"OFERTA"},{"cod":"216","descripcion":"VINCHA + MUÑEQUERAS P/LIMP.FACIAL","precio":14900.0,"categoria":"OFERTA"},{"cod":"1082","descripcion":"ZAHIR + ARAB. VIOLETTE + FARAH 30ml c/u","precio":24900.0,"categoria":"OFERTA"},{"cod":"1504","descripcion":"SET1:RED+DIAMOND PERF. FEM 30ml c/u","precio":22900.0,"categoria":"OFERTA"},{"cod":"1505","descripcion":"SET2:GOLD+DIAMOND P. FEME.30ml c/u","precio":22900.0,"categoria":"OFERTA"},{"cod":"1506","descripcion":"SET3:MISS MONIQUE+DIAMOND P.FEM.30ml c/u","precio":22900.0,"categoria":"OFERTA"},{"cod":"1160","descripcion":"SET CAPIBARA PERF. NENES+NENAS 50ml c/u","precio":21600.0,"categoria":"OFERTA"},{"cod":"1109","descripcion":"GEL GLITTER PLATA + GEL GLITTER ROSA","precio":9500.0,"categoria":"OFERTA"},{"cod":"1254","descripcion":"SET 1 EXT. LOLA + UNISEX + VIOLETTE 15ml c/u","precio":19900.0,"categoria":"OFERTA"},{"cod":"1255","descripcion":"SET 2 EXT.EMMA + MONIQUE 5+SOY AMOR 15ml c/u","precio":19900.0,"categoria":"OFERTA"},{"cod":"1256","descripcion":"SET 3 EXT. R.NEGRA + INFINITY + LOVELY 15ml c/u","precio":19900.0,"categoria":"OFERTA"},{"cod":"1257","descripcion":"SET 4 EXT.R.NEGRA MASC+IBIZA+B.FIRE 15ml c/u","precio":19900.0,"categoria":"OFERTA"},{"cod":"1258","descripcion":"SET 5 EXT.ALMA+DIAMOND+FARAH 15ml c/u","precio":19900.0,"categoria":"OFERTA"},{"cod":"1259","descripcion":"SET 6 EXT. BIG BEN+DANDY+CÁBALA 15ml c/u","precio":19900.0,"categoria":"OFERTA"},{"cod":"1459","descripcion":"DETOX SENS C. HIDRAT.100g +DETOX SENS BARRA","precio":18500.0,"categoria":"OFERTA"},{"cod":"1415","descripcion":"F&P FIJ.MAQ.+S. FOCUS PRIMER","precio":15800.0,"categoria":"OFERTA"},{"cod":"2088","descripcion":"1PERF.50ML S/ELEC. + 3 PRODUCT (S/ELEC)","precio":19900.0,"categoria":"OFERTA"},{"cod":"1157","descripcion":"LOVELY INTENSE + LOVELY PERF. FEM 45ml c/u","precio":24900.0,"categoria":"OFERTA"},{"cod":"1472","descripcion":"PURA ALEGRA+PURA PASIÓN +PURA VIBRA","precio":27900.0,"categoria":"OFERTA"},{"cod":"1507","descripcion":"PREVE ABSOLUT+ PRIVE PERF. MASC 65ml c/u","precio":29900.0,"categoria":"OFERTA"},{"cod":"1181","descripcion":"IBIZA + CAPRI PERF. MASC. 50ml c/u","precio":23900.0,"categoria":"OFERTA"},{"cod":"1269","descripcion":"HADAS ROCKERAS+HADAS NEON 50ml c/u","precio":19900.0,"categoria":"OFERTA"},{"cod":"1271","descripcion":"HADAS VIOLETAS+HADAS MULTICOLOR 50ml c/u","precio":19900.0,"categoria":"OFERTA"},{"cod":"1267","descripcion":"LUCA + LITTLE FIRE PERF. NENES 50ml c/u","precio":19900.0,"categoria":"OFERTA"},{"cod":"1266","descripcion":"LITTLE DANDY + DINOS PERF. NENES 50ml c/u","precio":19900.0,"categoria":"OFERTA"},{"cod":"1444","descripcion":"REV CREMA CONT.OJOS + REV PRO SCULPT","precio":17900.0,"categoria":"OFERTA"},{"cod":"1185","descripcion":"STYLING GEL MODELADOR + 2 BROCHES","precio":17900.0,"categoria":"OFERTA"},{"cod":"1430","descripcion":"UNICORNIO+ UNICORNIO NEON 50ml c/u","precio":21900.0,"categoria":"OFERTA"},{"cod":"1449","descripcion":"PASION X EL 10 MUNDIAL + ARGENTINA BARRA","precio":19900.0,"categoria":"OFERTA"},{"cod":"1213","descripcion":"SET1:H.SYSTEM RETINOL SERUM+H.SYS. PANTEN.","precio":16900.0,"categoria":"OFERTA"},{"cod":"1214","descripcion":"SET2:H.SYSTEM PRO CER.SERUM+H.SYS. PANTEN.","precio":16900.0,"categoria":"OFERTA"},{"cod":"1473","descripcion":"SPICY PERF. FEM 50ml+SPICY EXTRAC.15ml","precio":19900.0,"categoria":"OFERTA"},{"cod":"1500","descripcion":"CUIDADO ACTIVO SHAMPOO+ACONDICIONADOR","precio":19900.0,"categoria":"OFERTA"}];
+
+let products = [];
+let cart = [];
+let estadoPago = 'pagado_total';
+let filtro = 'todos';
+let pedidos = [];
+
+function money(n){ return '$' + Math.round(Number(n)||0).toLocaleString('es-AR'); }
+function toast(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(window._tt); window._tt = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+function cargarProductos(){
+  var base = [];
+  try {
+    var saved = JSON.parse(localStorage.getItem('monique_buscador_products') || '[]');
+    if (Array.isArray(saved) && saved.length) base = saved;
+  } catch(e) {}
+  if (!base.length) base = PRODUCTOS;
+  products = base.filter(function(p){ return p && p.cod && p.descripcion; })
+    .map(function(p){ return { cod: String(p.cod), descripcion: String(p.descripcion), precio: Number(p.precio)||0, categoria: p.categoria||'' }; });
+}
+
+function buscar(){
+  var q = document.getElementById('buscar').value.trim().toLowerCase();
+  var box = document.getElementById('results');
+  if (q.length < 2) { box.innerHTML = '<div class="empty">Escribí para buscar un producto del catálogo</div>'; return; }
+  var hits = products.filter(function(p){
+    return p.cod.toLowerCase().indexOf(q) === 0 || p.descripcion.toLowerCase().indexOf(q) !== -1;
+  }).slice(0, 40);
+  if (!hits.length) { box.innerHTML = '<div class="empty">No encontré ese producto</div>'; return; }
+  box.innerHTML = hits.map(function(p){
+    return '<div class="res" onclick="addItem(\'' + p.cod + '\')">'
+      + '<div><div class="cod">' + esc(p.cod) + '</div><div class="nom">' + esc(p.descripcion) + '</div></div>'
+      + '<div class="pr">' + money(p.precio) + '</div></div>';
+  }).join('');
+}
+
+function addItem(cod){
+  var p = products.find(function(x){ return x.cod === String(cod); });
+  if (!p) return;
+  var it = cart.find(function(x){ return x.cod === p.cod; });
+  if (it) { it.cantidad++; }
+  else { cart.push({ cod: p.cod, descripcion: p.descripcion, precio: p.precio, cantidad: 1 }); }
+  renderCart(); toast('Agregado: ' + p.descripcion.slice(0, 28));
+}
+
+function cambiarQty(cod, delta){
+  var it = cart.find(function(x){ return x.cod === String(cod); });
+  if (!it) return;
+  it.cantidad += delta;
+  if (it.cantidad <= 0) cart = cart.filter(function(x){ return x.cod !== it.cod; });
+  renderCart();
+}
+function quitar(cod){ cart = cart.filter(function(x){ return x.cod !== String(cod); }); renderCart(); }
+
+function totales(){
+  return cart.reduce(function(acc, i){
+    acc.unid += i.cantidad;
+    acc.monto += i.precio * i.cantidad;
+    return acc;
+  }, { unid: 0, monto: 0 });
+}
+
+function renderCart(){
+  var box = document.getElementById('cart');
+  if (!cart.length) {
+    box.innerHTML = '<div class="empty">Todavía no agregaste productos</div>';
+  } else {
+    box.innerHTML = cart.map(function(i){
+      return '<div class="item"><div class="nom"><div class="cod">' + esc(i.cod) + '</div>' + esc(i.descripcion) + '</div>'
+        + '<div class="qty"><button onclick="cambiarQty(\'' + i.cod + '\',-1)">−</button><span>' + i.cantidad + '</span><button onclick="cambiarQty(\'' + i.cod + '\',1)">+</button></div>'
+        + '<div class="sub">' + money(i.precio * i.cantidad) + '</div>'
+        + '<button class="del" onclick="quitar(\'' + i.cod + '\')">✕</button></div>';
+    }).join('');
+  }
+  var t = totales();
+  document.getElementById('tot-unid').textContent = t.unid + (t.unid === 1 ? ' unidad' : ' unidades');
+  document.getElementById('tot-monto').textContent = money(t.monto);
+  document.getElementById('btn-guardar').disabled = !cart.length;
+  guardarBorrador();
+}
+
+function setEstado(e){
+  estadoPago = e;
+  document.getElementById('btn-pagado').className = 'estado-btn' + (e === 'pagado_total' ? ' on-pagado' : '');
+  document.getElementById('btn-sena').className = 'estado-btn' + (e === 'senado_parcial' ? ' on-sena' : '');
+  document.getElementById('btn-palabra').className = 'estado-btn' + (e === 'solo_palabra' ? ' on-palabra' : '');
+  var box = document.getElementById('monto-box');
+  if (box) box.style.display = (e === 'senado_parcial') ? 'block' : 'none';
+  actualizarSaldo();
+  guardarBorrador();
+}
+
+function montoAbonado(){
+  var el = document.getElementById('monto-abonado');
+  var v = el ? parseFloat(el.value) : 0;
+  return isNaN(v) || v < 0 ? 0 : v;
+}
+
+function actualizarSaldo(){
+  var info = document.getElementById('saldo-info');
+  if (!info) return;
+  if (estadoPago !== 'senado_parcial') { info.textContent = ''; return; }
+  var total = totales().monto;
+  var abono = montoAbonado();
+  if (!abono) { info.textContent = 'Poné cuánto abonó el cliente.'; return; }
+  if (abono >= total) { info.textContent = 'Abona el total: queda señado en su totalidad.'; return; }
+  info.textContent = 'Abonó ' + money(abono) + ' · Saldo pendiente ' + money(total - abono);
+}
+
+function guardarBorrador(){
+  try {
+    localStorage.setItem('monique_pedidos_borrador', JSON.stringify({
+      cart: cart, estado: estadoPago,
+      monto: (document.getElementById('monto-abonado') ? document.getElementById('monto-abonado').value : ''),
+      cliente: document.getElementById('cliente').value,
+      consejera: document.getElementById('consejera').value,
+      notas: document.getElementById('notas').value
+    }));
+  } catch(e) {}
+}
+function cargarBorrador(){
+  try {
+    var b = JSON.parse(localStorage.getItem('monique_pedidos_borrador') || '{}');
+    if (Array.isArray(b.cart)) cart = b.cart;
+    if (b.estado) estadoPago = b.estado;
+    if (b.monto && document.getElementById('monto-abonado')) document.getElementById('monto-abonado').value = b.monto;
+    if (b.cliente) document.getElementById('cliente').value = b.cliente;
+    if (b.consejera) document.getElementById('consejera').value = b.consejera;
+    if (b.notas) document.getElementById('notas').value = b.notas;
+  } catch(e) {}
+}
+
+async function guardarPedido(){
+  if (!cart.length) { toast('Agregá al menos un producto'); return; }
+  var t = totales();
+  var cliente = document.getElementById('cliente').value.trim();
+  var consejera = document.getElementById('consejera').value.trim();
+  if (!cliente) { toast('Poné el nombre del cliente'); document.getElementById('cliente').focus(); return; }
+  var pagado = estadoPago === 'pagado_total';
+  var abono = (estadoPago === 'senado_parcial') ? montoAbonado() : (pagado ? t.monto : 0);
+  if (estadoPago === 'senado_parcial' && abono <= 0) { toast('Poné cuánto abonó el cliente'); document.getElementById('monto-abonado').focus(); return; }
+  if (abono > t.monto) abono = t.monto;
+  var completo = pagado || abono >= t.monto;
+  var metodo = completo ? 'Señado en su totalidad' : (abono > 0 ? 'Señado parcial' : 'De palabra (sin seña)');
+  var btn = document.getElementById('btn-guardar');
+  btn.disabled = true; btn.textContent = 'Guardando...';
+
+  var sale = {
+    id: 'C' + Date.now().toString().slice(-6),
+    fecha: new Date().toISOString(),
+    tipo: 'catalogo',
+    cliente: cliente + (consejera ? ' | ' + consejera : ''),
+    items: cart.map(function(i){ return { code: i.cod, name: i.descripcion, price: i.precio, originalPrice: i.precio, cantidad: i.cantidad }; }),
+    total: t.monto,
+    metodoPago: metodo,
+    montoPagado: abono,
+    saldoPendiente: Math.max(0, t.monto - abono),
+    pagoCompleto: completo,
+    esEncargo: !completo,
+    estado: completo ? 'pagado' : 'activo'
+  };
+
+  try {
+    var r = await fetch(VENTAS_API, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'saveSale', sale: sale })
+    });
+    var j = await r.json();
+    if (!j || !j.ok) throw new Error((j && j.error) || 'No se pudo guardar');
+    cart = [];
+    document.getElementById('cliente').value = '';
+    document.getElementById('consejera').value = '';
+    document.getElementById('notas').value = '';
+    if (document.getElementById('monto-abonado')) document.getElementById('monto-abonado').value = '';
+    renderCart();
+    toast('Pedido guardado');
+    cargarPedidos();
+  } catch(e) {
+    toast('Error al guardar: ' + e.message);
+  } finally {
+    btn.disabled = cart.length === 0; btn.textContent = 'Guardar pedido';
+  }
+}
+
+function setFiltro(f){
+  filtro = f;
+  ['todos','pagado_total','senado_parcial','solo_palabra'].forEach(function(k){
+    var id = k === 'todos' ? 'f-todos' : (k === 'pagado_total' ? 'f-pagado' : (k === 'senado_parcial' ? 'f-sena' : 'f-palabra'));
+    var el = document.getElementById(id);
+    if (el) el.className = (k === f) ? 'on' : '';
+  });
+  renderLista();
+}
+
+async function cargarPedidos(){
+  try {
+    var r = await fetch(VENTAS_API, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'getSales' })
+    });
+    var j = await r.json();
+    var all = (j && (j.sales || j.ventas)) || [];
+    pedidos = all.filter(function(s){ return String(s.tipo || '').toLowerCase() === 'catalogo'; })
+      .sort(function(a,b){ return String(b.fecha||'').localeCompare(String(a.fecha||'')); });
+    renderLista();
+  } catch(e) {
+    document.getElementById('lista').innerHTML = '<div class="empty">No se pudo cargar la lista</div>';
+  }
+}
+
+function estadoDe(p){
+  var total = Number(p.total) || 0;
+  var abono = Number(p.montoPagado) || 0;
+  var saldo = Math.max(0, total - abono);
+  if (abono > 0 && saldo <= 0) return 'pagado_total';
+  if (abono > 0) return 'senado_parcial';
+  if (p.pagoCompleto && total > 0) return 'pagado_total';
+  return 'solo_palabra';
+}
+
+function renderLista(){
+  var box = document.getElementById('lista');
+  var list = pedidos.filter(function(p){
+    if (estadoDe(p) === 'pagado_total') return false;
+    if (filtro === 'todos') return true;
+    return estadoDe(p) === filtro;
+  });
+  if (!list.length) { box.innerHTML = '<div class="empty">Sin pedidos pendientes de pago</div>'; return; }
+  box.innerHTML = list.map(function(p){
+    var total = Number(p.total) || 0;
+    var est = estadoDe(p);
+    var pagado = est === 'pagado_total';
+    var abono = Number(p.montoPagado) || 0;
+    var saldo = Math.max(0, total - abono);
+    var tagCls = est === 'pagado_total' ? 'pagado' : (est === 'senado_parcial' ? 'sena' : 'palabra');
+    var tagTxt = est === 'pagado_total' ? 'Señado en su totalidad' : (est === 'senado_parcial' ? 'Señado parcial' : 'De palabra (sin seña)');
+    var items = [];
+    try { items = JSON.parse(p.items || '[]'); } catch(e) {}
+    var unid = items.reduce(function(s,i){ return s + (parseInt(i.cantidad)||0); }, 0);
+    var f = new Date(p.fecha);
+    var fecha = isNaN(f) ? '' : f.toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit' }) + ' ' + f.toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit' });
+    return '<div class="pedido">'
+      + '<div class="pedido-top"><div><div class="pedido-num">' + esc(p.id_venta || p.id) + '</div>'
+      + '<div class="pedido-cli">' + esc(p.cliente || 'Sin cliente') + '</div>'
+      + '<div class="pedido-fecha">' + fecha + ' · ' + unid + ' u</div></div>'
+      + '<div class="pedido-total">' + money(saldo > 0 ? saldo : total)
+      + (saldo > 0 && abono > 0 ? '<div class="tot-lbl saldo">SALDO</div>' : '')
+      + (saldo <= 0 && abono > 0 ? '<div class="tot-lbl pagado">PAGADO</div>' : '')
+      + '</div></div>'
+      + '<span class="tag ' + tagCls + '">' + tagTxt + '</span>'
+      + (abono > 0
+          ? '<div class="pago-line">Total ' + money(total) + ' · Abonó ' + money(abono)
+            + (saldo > 0 ? ' · <span class="neg">Saldo ' + money(saldo) + '</span>' : ' · <span style="color:#059669;">Sin saldo</span>') + '</div>'
+          : '<div class="pago-line">Todavía sin pagos · Total ' + money(total) + '</div>')
+      + '<div class="items">'
+      + (items.length
+          ? items.map(function(i){
+              var nom = i.name || i.descripcion || 'Producto';
+              var cod = i.code || i.cod || '';
+              var cant = parseInt(i.cantidad) || 1;
+              var sub = (Number(i.price) || 0) * cant;
+              return '<div class="it"><span class="q">' + cant + 'x</span>'
+                + '<span class="n">' + esc(nom) + '</span>'
+                + (cod ? '<span class="c">' + esc(cod) + '</span>' : '')
+                + '<span class="s">' + money(sub) + '</span></div>';
+            }).join('')
+          : '<div class="vacio">Sin detalle de productos</div>')
+      + '</div>'
+      + '<div class="pedido-acc">'
+      + (saldo > 0
+          ? '<button onclick="registrarPago(\'' + esc(p.id_venta || p.id) + '\',' + total + ',' + abono + ')">Registrar pago</button>'
+          : '')
+      + '<button onclick="editarTotal(\'' + esc(p.id_venta || p.id) + '\',' + total + ',' + abono + ')">Editar total</button>'
+      + (pagado
+          ? '<button onclick="cambiarPago(\'' + esc(p.id_venta || p.id) + '\',false,' + total + ')">Marcar de palabra</button>'
+          : '<button onclick="cambiarPago(\'' + esc(p.id_venta || p.id) + '\',true,' + total + ')">Marcar señado total</button>')
+      + '<button onclick="borrarPedido(\'' + esc(p.id_venta || p.id) + '\')">Eliminar</button>'
+      + '</div></div>';
+  }).join('');
+}
+
+
+async function editarTotal(idv, totalActual, abono){
+  var txt = prompt('Total del pedido', totalActual);
+  if (txt === null) return;
+  var limpio = String(txt).replace(/[^0-9.,]/g, '').replace(/\./g, '').replace(',', '.');
+  var nuevo = parseFloat(limpio);
+  if (isNaN(nuevo) || nuevo < 0) { toast('Monto invalido'); return; }
+  var ab = Number(abono) || 0;
+  var saldo = Math.max(0, nuevo - ab);
+  try {
+    var r = await fetch(VENTAS_API, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'updateSale', id_venta: idv, total: nuevo, saldoPendiente: saldo, montoPagado: Math.min(ab, nuevo), pagoCompleto: saldo <= 0, estado: saldo <= 0 ? 'pagado' : 'activo' })
+    });
+    var j = await r.json();
+    if (!j || !j.ok) throw new Error((j && j.error) || 'error');
+    toast('Total actualizado: ' + money(nuevo));
+    cargarPedidos();
+  } catch(e) { toast('No se pudo editar: ' + e.message); }
+}
+
+async function registrarPago(idv, total, abonoActual){
+  var t = Number(total) || 0;
+  var actual = Number(abonoActual) || 0;
+  var saldo = Math.max(0, t - actual);
+  if (saldo <= 0) { toast('Este pedido ya est\u00e1 pago en su totalidad'); return; }
+  var txt = prompt('\u00bfCu\u00e1nto pag\u00f3 ahora?\n\nTotal del pedido: ' + money(t)
+    + (actual > 0 ? '\nYa abon\u00f3: ' + money(actual) : '')
+    + '\nSaldo pendiente: ' + money(saldo), '');
+  if (txt === null) return;
+  var limpio = String(txt).replace(/[^0-9.,]/g, '').replace(/\./g, '').replace(',', '.');
+  var monto = parseFloat(limpio);
+  if (isNaN(monto) || monto <= 0) { toast('Pon\u00e9 un monto v\u00e1lido'); return; }
+  var nuevoAbono = Math.min(t, actual + monto);
+  var nuevoSaldo = Math.max(0, t - nuevoAbono);
+  var completo = nuevoSaldo <= 0;
+  var metodo = completo ? 'Se\u00f1ado en su totalidad' : (nuevoAbono > 0 ? 'Se\u00f1ado parcial' : 'De palabra (sin se\u00f1a)');
+  try {
+    var r = await fetch(VENTAS_API, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'updatePayment', id_venta: idv,
+        metodoPago: metodo, montoPagado: nuevoAbono, saldoPendiente: nuevoSaldo, pagoCompleto: completo,
+        estado: completo ? 'pagado' : 'activo'
+      })
+    });
+    var j = await r.json();
+    if (!j || !j.ok) throw new Error((j && j.error) || 'error');
+    toast(completo
+      ? 'Pago completo: ' + money(nuevoAbono) + ' \u2713 \u00b7 pas\u00f3 a Pedidos Clientes'
+      : 'Pago de ' + money(monto) + ' \u00b7 Saldo ' + money(nuevoSaldo));
+    cargarPedidos();
+  } catch(e) { toast('No se pudo registrar: ' + e.message); }
+}
+
+async function cambiarPago(idv, pagado, total){
+  if (!pagado) {
+    var pp = pedidos.find(function(x){ return String(x.id_venta || x.id) === String(idv); });
+    var ab = pp ? (Number(pp.montoPagado) || 0) : 0;
+    if (ab > 0 && !confirm('Se van a borrar los pagos registrados (' + money(ab) + ').\n\u00bfMarcar el pedido como de palabra sin se\u00f1a?')) return;
+  }
+  try {
+    var r = await fetch(VENTAS_API, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'updatePayment', id_venta: idv,
+        metodoPago: pagado ? 'Señado en su totalidad' : 'De palabra (sin seña)',
+        montoPagado: pagado ? total : 0,
+        saldoPendiente: pagado ? 0 : total,
+        pagoCompleto: !!pagado,
+        estado: pagado ? 'pagado' : 'activo'
+      })
+    });
+    var j = await r.json();
+    if (!j || !j.ok) throw new Error((j && j.error) || 'error');
+    toast(pagado ? 'Marcado como señado en su totalidad' : 'Marcado como de palabra');
+    cargarPedidos();
+  } catch(e) { toast('No se pudo cambiar: ' + e.message); }
+}
+
+async function borrarPedido(idv){
+  if (!confirm('¿Eliminar este pedido?')) return;
+  try {
+    var r = await fetch(VENTAS_API, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'deleteSale', id_venta: idv })
+    });
+    var j = await r.json();
+    if (!j || !j.ok) throw new Error((j && j.error) || 'error');
+    toast('Pedido eliminado');
+    cargarPedidos();
+  } catch(e) { toast('No se pudo eliminar: ' + e.message); }
+}
+
+document.getElementById('buscar').addEventListener('input', buscar);
+['cliente','consejera','notas'].forEach(function(id){
+  document.getElementById(id).addEventListener('input', guardarBorrador);
+});
+
+cargarProductos();
+cargarBorrador();
+setEstado(estadoPago);
+renderCart();
+cargarPedidos();
+</script>
+<script>try{var _n="pedidos";var _b=function(){try{parent.postMessage({action:"mq-alive",name:_n},"*");}catch(e){}};_b();setInterval(_b,2500);document.addEventListener("visibilitychange",_b);}catch(e){}</script></body>
+</html>

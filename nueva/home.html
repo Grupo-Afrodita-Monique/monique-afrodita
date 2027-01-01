@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monique - Grupo Afrodita</title>
+    <script src="https://grupo-afrodita-monique.github.io/monique-afrodita/tailwind.js"></script>
+    <link href="https://fonts.cdnfonts.com/css/itc-avant-garde-gothic-std-book" rel="stylesheet" />
+
+    <style>
+        .brand-font {
+            font-family: 'ITC Avant Garde Gothic Std Bold Condensed', 'ITC Avant Garde Gothic Std Demi Condensed', sans-serif;
+            letter-spacing: 0.04em;
+        }
+
+        .header-monique { border-top: 4px solid #1f2937; }
+        .btn-transition { transition: all 0.15s ease-in-out; }
+        html, body {
+            overscroll-behavior-y: none;
+            overscroll-behavior-x: none;
+        }
+        body {
+            background: #ffffff;
+        }
+        .logo-glow {
+            position: relative;
+        }
+        .logo-glow::after {
+            content: '';
+            position: absolute;
+            inset: -10px;
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0) 70%);
+            z-index: -1;
+        }
+        /* logo-float removed - static image */
+        .fade-in-up {
+            opacity: 0;
+            animation: fadeInUp 0.7s ease-out forwards;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .header-monique {
+            animation: cardPop 0.5s ease-out both;
+        }
+        @keyframes cardPop {
+            from { opacity: 0; transform: scale(0.94); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .title-shimmer {
+            background: linear-gradient(90deg, #1f2937, #9ca3af, #1f2937);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shimmer 3.5s linear infinite;
+        }
+        @keyframes shimmer {
+            to { background-position: 200% center; }
+        }
+    </style>
+</head>
+<body class="flex items-start justify-center" style="min-height:100%;padding:6px 12px 70px;">
+    <button id="btn-pdf-catalogo" onclick="return descargarCatalogoPDF(event)" style="position:absolute;top:6px;left:12px;z-index:60;display:flex;align-items:center;gap:7px;padding:4px 12px 4px 4px;background:#ffffff;border:2px solid #f472b6;border-radius:999px;box-shadow:0 3px 10px rgba(190,24,93,.25);cursor:pointer;animation:fadeInUp .5s ease-out;">
+      <img src="data:image/jpeg;base64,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" alt="Catálogo" style="width:24px;height:24px;object-fit:cover;border-radius:50%;">
+      <span style="font-size:0.75rem;font-weight:800;color:#be185d;white-space:nowrap;">Descargar catálogo en PDF</span>
+    </button>
+
+    <div class="header-monique max-w-md w-full bg-white rounded-3xl shadow-2xl p-4 text-center">
+        <div class="fade-in-up mb-2" style="animation-delay:0.05s;">
+        <div style="display:flex;justify-content:center;margin-bottom:4px;">
+            <div style="width:min(52vw,34dvh,230px);height:min(52vw,34dvh,230px);border-radius:50%;overflow:hidden;border:2px solid #e5e7eb;box-shadow:0 10px 34px rgba(0,0,0,0.14);">
+                <img src="https://grupo-afrodita-monique.github.io/monique-afrodita/logo-home.jpg"
+                     alt="Monique - Grupo Afrodita"
+                     style="width:100%;height:100%;object-fit:cover;">
+            </div>
+        </div>
+    </div>
+        <div class="fade-in-up space-y-2" style="animation-delay:0.45s">
+            <a href="#" id="btn-clienta"
+               class="btn-transition block w-full py-2.5 rounded-lg bg-[#ae056c] text-white font-medium hover:bg-[#ae056c]">
+               🛍️ Ver Catálogo Enero
+            </a>
+            <button id="btn-consejera" class="btn-transition block w-full py-2.5 rounded-lg border-2 border-gray-300 text-gray-800 font-medium hover:bg-gray-50">
+                💄 Soy Consejera
+            </button>
+            <button id="btn-quiero-consejera" class="btn-transition block w-full py-2.5 rounded-lg bg-gray-100 text-gray-700 font-medium hover:bg-gray-200">
+                ✨ Quiero ser Consejera
+            </button>
+        </div>
+<div class="fade-in-up mt-3 pt-3 border-t border-gray-200" style="animation-delay:0.6s">
+            <p style="font-size:0.7rem;font-weight:800;letter-spacing:0.08em;color:#6b7280;text-transform:uppercase;margin-bottom:6px;">Escribinos por WhatsApp</p>
+            <div class="space-y-2">
+                <a href="https://wa.me/5491173733800" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:9px 12px;border-radius:10px;background:#25D366;color:#fff;font-weight:800;font-size:0.95rem;letter-spacing:0.01em;text-decoration:none;box-shadow:0 3px 10px rgba(37,211,102,.35);"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm0 18.15c-1.5 0-2.97-.4-4.25-1.16l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.37c0-4.54 3.7-8.24 8.24-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.54-3.7 8.24-8.24 8.24zm4.52-6.17c-.25-.12-1.47-.72-1.7-.81-.23-.08-.4-.12-.56.12-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07s.89 2.4 1.02 2.57c.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.14-1.18-.06-.11-.23-.17-.48-.29z"/></svg> <span>11 7373 3800</span></a>
+                <a href="https://wa.me/5491123662860" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:9px 12px;border-radius:10px;background:#25D366;color:#fff;font-weight:800;font-size:0.95rem;letter-spacing:0.01em;text-decoration:none;box-shadow:0 3px 10px rgba(37,211,102,.35);"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm0 18.15c-1.5 0-2.97-.4-4.25-1.16l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.37c0-4.54 3.7-8.24 8.24-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.54-3.7 8.24-8.24 8.24zm4.52-6.17c-.25-.12-1.47-.72-1.7-.81-.23-.08-.4-.12-.56.12-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07s.89 2.4 1.02 2.57c.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.14-1.18-.06-.11-.23-.17-.48-.29z"/></svg> <span>11 2366 2860</span></a>
+            </div>
+        </div>
+
+        
+    </div>
+
+    <!-- Modal: identificarse como consejera -->
+    <div id="consejera-modal" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl p-6 max-w-sm w-full">
+            <h2 class="text-lg font-bold text-gray-800 mb-3">Identificate como Consejera</h2>
+            <input id="consejera-code-input" type="text" placeholder="Ingresa tu código de consejera" autocomplete="off"
+                   class="w-full border rounded-md p-2 mb-2 focus:outline-none focus:ring-2 focus:ring-gray-400">
+            <p id="consejera-error" class="text-red-600 text-sm mb-2 hidden">Código inválido. Contactá al administrador.</p>
+            <div class="flex gap-2 justify-end mt-2">
+                <button id="consejera-cancel" class="px-4 py-2 text-sm rounded-md text-gray-600 hover:bg-gray-100">Cancelar</button>
+                <button id="consejera-submit" class="px-4 py-2 text-sm rounded-md bg-[#ae056c] text-white hover:bg-[#ae056c]">Ingresar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: quiero ser consejera -->
+    <div id="quiero-modal" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl p-6 max-w-sm w-full text-center">
+            <h2 class="text-lg font-bold text-gray-800 mb-3">¡Sumate como Consejera!</h2>
+            <p class="text-sm text-gray-600 mb-4">Contactanos y te ayudamos a empezar.</p>
+            <a id="quiero-contact-link" href="#" target="_blank"
+               class="inline-block px-4 py-2 rounded-md bg-green-600 text-white hover:bg-green-700 text-sm mb-3">
+               Escribinos por WhatsApp
+            </a>
+            <div>
+                <button id="quiero-close" class="text-sm text-gray-500 hover:text-gray-700 mt-2">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: login admin -->
+    <div id="admin-login-modal" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl p-6 max-w-sm w-full">
+            <h2 class="text-lg font-bold text-gray-800 mb-3">🔐 Acceso con Biometría</h2>
+            <input id="admin-password-input" type="hidden" autocomplete="off"
+                   class="w-full border rounded-md p-2 mb-2 focus:outline-none focus:ring-2 focus:ring-gray-400">
+            <p id="admin-login-error" class="text-red-600 text-sm mb-2 hidden">Presioná Ingresar y colocá tu huella incorrecta.</p>
+            <div class="flex gap-2 justify-end mt-2">
+                <button id="admin-login-cancel" class="px-4 py-2 text-sm rounded-md text-gray-600 hover:bg-gray-100">Cancelar</button>
+                <button id="admin-login-submit" class="px-4 py-2 text-sm rounded-md bg-[#ae056c] text-white hover:bg-[#ae056c]">🔐 Ingresar con huella</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: panel admin -->
+    <div id="admin-panel-modal" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50 overflow-y-auto">
+        <div class="bg-white rounded-xl p-6 max-w-lg w-full my-8">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold text-gray-800">Panel de Administrador</h2>
+                <button id="admin-panel-close" class="text-gray-400 hover:text-gray-700 text-xl leading-none">&times;</button>
+            </div>
+
+            <h3 class="font-medium text-sm mb-2">Códigos de Consejera</h3>
+            <div class="flex gap-2 mb-2">
+                <input id="new-code-name" placeholder="Nombre (opcional)" class="flex-1 border rounded-md p-2 text-sm">
+                <input id="new-code-value" placeholder="Código" class="w-28 border rounded-md p-2 text-sm">
+                <button id="add-code-btn" class="px-3 py-2 bg-[#ae056c] text-white rounded-md text-sm hover:bg-[#ae056c] shrink-0">Agregar</button>
+            </div>
+            <div id="codes-list" class="max-h-48 overflow-y-auto border rounded-md p-2 text-sm space-y-1 mb-6"></div>
+
+            <h3 class="font-medium text-sm mb-2">Link de contacto (botón "Quiero ser Consejera")</h3>
+            <div class="flex gap-2">
+                <input id="contact-link-input" placeholder="https://wa.me/549..." class="flex-1 border rounded-md p-2 text-sm">
+                <button id="save-contact-link-btn" class="px-3 py-2 bg-[#ae056c] text-white rounded-md text-sm hover:bg-[#ae056c] shrink-0">Guardar</button>
+            </div>
+            <p id="admin-save-msg" class="text-xs text-green-600 mt-2 hidden">Guardado ✓</p>
+        </div>
+    </div>
+
+    <script>
+        // ============ CONFIGURACIÓN ============
+        // Admin auth via biometric (no password)
+        const CONSEJERA_REDIRECT_URL = "https://bit.ly/4f4xf0K";
+        const DEFAULT_CONTACT_LINK = "https://wa.me/5491123662860";
+        // Base44 API (funciona cuando hay créditos de integración disponibles)
+        const BASE44_API = "https://lumi-1ad46b59.base44.app/functions/gestionConsejeras";
+        // Datos embebidos de la base de datos (backup cuando no hay créditos)
+        const DEFAULT_CODES = [{ codigo: "1173733800", nombre: "Paola Galeano", active: true }];
+
+        let consejeraCodes = DEFAULT_CODES.slice();
+        let contactLink = DEFAULT_CONTACT_LINK;
+        
+        // Fetch consejeras from Base44 API (works on any device when credits available)
+        const _esCodigoInterno = cod => { const k = String(cod || '').toUpperCase(); return k.indexOf('WASENT-') === 0 || k.indexOf('ENTREGADO-') === 0; };
+        async function fetchConsejerasFromCloud() {
+            try {
+                const resp = await fetch(BASE44_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'getAll' }) });
+                if (!resp.ok) return null;
+                const data = await resp.json();
+                if (!data.ok || !data.consejeras) return null;
+                return data.consejeras.filter(c => !_esCodigoInterno(c.codigo)).map(c => ({ codigo: c.codigo, nombre: c.nombre, active: c.activo !== false }));
+            } catch(e) { return null; }
+        }
+        
+        // Save a consejera to cloud DB
+        async function saveConsejeraToCloud(code, name) {
+            try {
+                await fetch(BASE44_API, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'create', codigo: code, nombre: name })
+                });
+            } catch(e) { console.log('Error saving to Base44:', e); }
+        }
+        
+        // Delete a consejera from cloud DB
+        async function deleteConsejeraFromCloud(code) {
+            try {
+                await fetch(BASE44_API, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'deleteByCodigo', codigo: code })
+                });
+            } catch(e) { console.log('Error deleting from Base44:', e); }
+        }
+        
+        // Load consejeras: first try cloud, then localStorage, then defaults
+        (async function() {
+            const cloudCodes = await fetchConsejerasFromCloud();
+            if (cloudCodes && cloudCodes.length > 0) {
+                consejeraCodes = cloudCodes;
+            } else if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ action: 'consejera-get-codes' }, '*');
+            }
+        })();
+        
+        // Listen for parent responses (fallback to localStorage)
+        window.addEventListener('message', function(e) {
+            if (e.data && e.data.action === 'consejera-codes-response') {
+                if (e.data.codes && e.data.codes.length > 0) {
+                    consejeraCodes = e.data.codes;
+                }
+                if (e.data.contactLink) {
+                    contactLink = e.data.contactLink;
+                }
+                if (typeof renderCodesList === 'function') renderCodesList();
+                if (typeof updateContactLinkUI === 'function') updateContactLinkUI();
+            }
+        });
+
+        // ============ BOTÓN SOY CONSEJERA ============
+        const consejeraModal = document.getElementById('consejera-modal');
+        const consejeraCodeInput = document.getElementById('consejera-code-input');
+        const consejeraError = document.getElementById('consejera-error');
+
+        document.getElementById('btn-consejera').addEventListener('click', () => {
+            consejeraCodeInput.value = '';
+            consejeraError.classList.add('hidden');
+            consejeraModal.classList.remove('hidden');
+            consejeraModal.classList.add('flex');
+            consejeraCodeInput.focus();
+        });
+
+        document.getElementById('consejera-cancel').addEventListener('click', () => {
+            consejeraModal.classList.add('hidden');
+            consejeraModal.classList.remove('flex');
+        });
+
+        async function submitConsejeraCode() {
+            const value = consejeraCodeInput.value.trim().toLowerCase();
+            if (!value) return;
+            // Try cloud (Base44 API) first, then local consejeraCodes
+            const cloudCodes = await fetchConsejerasFromCloud();
+            const allCodes = (cloudCodes && cloudCodes.length > 0) ? cloudCodes : consejeraCodes;
+            const consejera = allCodes.find(c => c.active !== false && (String(c.codigo).trim().toLowerCase() === value || String(c.nombre || '').trim().toLowerCase() === value));
+            if (consejera) {
+                consejeraModal.classList.add('hidden');
+                consejeraModal.classList.remove('flex');
+                const consejeraName = consejera.nombre || 'Consejera';
+                const matchedCode = String(consejera.codigo).trim();
+                // Guardar el nombre para mostrarlo en las secciones
+                localStorage.setItem('monique_consejera_name', consejeraName);
+                localStorage.setItem('monique_consejera_code', matchedCode);
+                try {
+                    fetch('https://lyra-b6170567.base44.app/functions/registrarIngreso', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ codigo: matchedCode, nombre: consejeraName, origen: 'login' })
+                    }).catch(function(){});
+                } catch(e) {}
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ action: 'goto', target: 'buscador', consejeraCode: matchedCode, consejeraName: consejeraName }, '*');
+                } else {
+                    window.location.href = 'buscador_monique.html?code=' + encodeURIComponent(matchedCode) + '&name=' + encodeURIComponent(consejeraName);
+                }
+            } else {
+                consejeraError.classList.remove('hidden');
+            }
+        }
+        document.getElementById('consejera-submit').addEventListener('click', submitConsejeraCode);
+        consejeraCodeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitConsejeraCode(); });
+
+        // ============ BOTÓN COMPRAR EN CUOTAS ============
+        var _btnCuotas = document.getElementById('btn-cuotas'); if (_btnCuotas) _btnCuotas.addEventListener('click', () => {
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ action: 'goto', target: 'cuotas' }, '*');
+            }
+        });
+
+        // ============ BOTÓN QUIERO SER CONSEJERA ============
+        const quieroModal = document.getElementById('quiero-modal');
+        document.getElementById('btn-quiero-consejera').addEventListener('click', () => {
+            window.parent.postMessage({ action: 'goto', target: 'registro' }, '*');
+        });
+        document.getElementById('quiero-close').addEventListener('click', () => {
+            quieroModal.classList.add('hidden');
+            quieroModal.classList.remove('flex');
+        });
+
+        // ============ PANEL DE ADMINISTRADOR ============
+        const adminBtn = document.getElementById('admin-btn');
+        const adminLoginModal = document.getElementById('admin-login-modal');
+        const adminPasswordInput = document.getElementById('admin-password-input');
+        const adminLoginError = document.getElementById('admin-login-error');
+        const adminPanelModal = document.getElementById('admin-panel-modal');
+        const codesListEl = document.getElementById('codes-list');
+        const contactLinkInput = document.getElementById('contact-link-input');
+        const adminSaveMsg = document.getElementById('admin-save-msg');
+
+        
+        // Listen for parent commands to open admin codes modal
+        window.addEventListener('message', function(e) {
+            if (e.data && e.data.action === 'open-admin-codes') {
+                const m = document.getElementById('admin-login-modal');
+                if (m) { m.classList.remove('hidden'); m.style.display = 'flex'; }
+            }
+            if (e.data && e.data.action === 'open-pedidos') {
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ action: 'goto-admin-pedidos' }, '*');
+                }
+            }
+        });
+
+        if (adminBtn) adminBtn.addEventListener('click', () => {
+            adminPasswordInput.value = '';
+            adminLoginError.classList.add('hidden');
+            adminLoginModal.classList.remove('hidden');
+            adminLoginModal.classList.add('flex');
+            adminPasswordInput.focus();
+        });
+
+        document.getElementById('admin-login-cancel').addEventListener('click', () => {
+            adminLoginModal.classList.add('hidden');
+            adminLoginModal.classList.remove('flex');
+        });
+
+        async function tryAdminLogin() {
+            var reqId = 'home_admin_' + Date.now();
+            window.parent.postMessage({ action: 'biometric-auth-request', opType: 'gestion_consejeras', opLabel: 'Gestionar códigos de consejera', opDetails: 'Acceder a la gestión de códigos de consejera.', requestId: reqId }, '*');
+            var handler = function(e) {
+                if (e.data && e.data.action === 'biometric-auth-response' && e.data.requestId === reqId) {
+                    window.removeEventListener('message', handler);
+                    if (e.data.authorized) {
+                        adminLoginModal.classList.add('hidden');
+                        adminLoginModal.classList.remove('flex');
+                        openAdminPanel();
+                    } else {
+                        alert('Biometría no autorizada.');
+                    }
+                }
+            };
+            window.addEventListener('message', handler);
+        }
+        document.getElementById('admin-login-submit').addEventListener('click', tryAdminLogin);
+        adminPasswordInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') tryAdminLogin(); });
+
+        function openAdminPanel() {
+            contactLinkInput.value = contactLink;
+            renderCodesList();
+            adminPanelModal.classList.remove('hidden');
+            adminPanelModal.classList.add('flex');
+        }
+        document.getElementById('admin-panel-close').addEventListener('click', () => {
+            adminPanelModal.classList.add('hidden');
+            adminPanelModal.classList.remove('flex');
+        });
+
+        function renderCodesList() {
+            if (consejeraCodes.length === 0) {
+                codesListEl.innerHTML = '<p class="text-gray-400">No hay códigos cargados.</p>';
+                return;
+            }
+            codesListEl.innerHTML = consejeraCodes.map((c, i) => `
+                <div class="flex justify-between items-center border-b last:border-0 py-1">
+                    <span><span class="font-mono font-medium">${c.codigo}</span>${c.nombre ? ' — ' + c.nombre : ''}</span>
+                    <button data-idx="${i}" class="remove-code-btn text-red-500 hover:text-red-700 text-xs">Eliminar</button>
+                </div>
+            `).join('');
+            codesListEl.querySelectorAll('.remove-code-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.dataset.idx);
+                    const removedCode = consejeraCodes[idx] ? consejeraCodes[idx].codigo : '';
+                    consejeraCodes.splice(idx, 1);
+                    localStorage.setItem('monique_consejera_codes', JSON.stringify(consejeraCodes));
+                    if (removedCode) deleteConsejeraFromCloud(removedCode);
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ action: 'consejera-save-codes', codes: consejeraCodes }, '*');
+            }
+                    renderCodesList();
+                });
+            });
+        }
+
+        document.getElementById('add-code-btn').addEventListener('click', () => {
+            const codigo = document.getElementById('new-code-value').value.trim();
+            const nombre = document.getElementById('new-code-name').value.trim();
+            // Sync to cloud
+            saveConsejeraToCloud(codigo, nombre);
+            if (!codigo) return;
+            consejeraCodes.push({ codigo, nombre });
+            localStorage.setItem('monique_consejera_codes', JSON.stringify(consejeraCodes));
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ action: 'consejera-save-codes', codes: consejeraCodes }, '*');
+            }
+            document.getElementById('new-code-value').value = '';
+            document.getElementById('new-code-name').value = '';
+            renderCodesList();
+        });
+
+        document.getElementById('save-contact-link-btn').addEventListener('click', () => {
+            const val = contactLinkInput.value.trim();
+            if (!val) return;
+            contactLink = val;
+            localStorage.setItem('monique_consejera_contact_link', contactLink);
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ action: 'consejera-save-link', contactLink: contactLink }, '*');
+            }
+            adminSaveMsg.classList.remove('hidden');
+            setTimeout(() => adminSaveMsg.classList.add('hidden'), 2000);
+        });
+    
+        // ============ BOTÓN SOY CLIENTA (unificado) ============
+        document.getElementById('btn-clienta').addEventListener('click', (e) => {
+            e.preventDefault();
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ action: 'goto', target: 'catalogo' }, '*');
+            } else {
+                window.location.href = 'monique_catalogo.html';
+            }
+        });
+
+        // ============ BOTÓN ADMINISTRACIÓN: CARGAR PDF (unificado) ============
+        var _pdfBtn = document.getElementById('admin-pdf-btn'); if (_pdfBtn) _pdfBtn.addEventListener('click', () => {
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ action: 'goto-admin' }, '*');
+            } else {
+                alert('Esta función solo está disponible dentro de la página unificada.');
+            }
+        });
+
+        // ============ BOTÓN PANEL DE PEDIDOS ============
+        var _pedBtn = document.getElementById('admin-pedidos-btn'); if (_pedBtn) _pedBtn.addEventListener('click', () => {
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ action: 'goto-admin-pedidos' }, '*');
+            } else {
+                alert('Esta función solo está disponible dentro de la página unificada.');
+            }
+        });
+
+        // ============ REPORTE DE ERRORES AL PADRE ============
+        window.addEventListener('error', function (e) {
+            try {
+                window.parent.postMessage({ action: 'app-error', source: 'inicio', message: (e && e.message) || 'Error desconocido' }, '*');
+            } catch (_) {}
+        });
+    </script>
+<script>
+  // v113: el catalogo en PDF vive en Google Drive (archivo de la campana)
+  function descargarCatalogoPDF(ev){
+    if (ev) ev.preventDefault();
+    var url = 'https://drive.google.com/file/d/1Dpg9eR77kgvueB47AXpTm-dc72QPnSdA/view';
+    try {
+      var w = window.open(url, '_blank');
+      if (!w) { (window.top || window).location.href = url; }
+    } catch(e) {
+      try { (window.top || window).location.href = url; } catch(e2) { window.location.href = url; }
+    }
+    return false;
+  }
+</script>
+
+<script>
+(function(){
+  var taps = 0, timer = null;
+  function bind(){
+    var img = document.querySelector('img[alt="Monique - Grupo Afrodita"]');
+    if (!img) return false;
+    img.style.cursor = 'pointer';
+    img.addEventListener('click', function(){
+      taps++;
+      clearTimeout(timer);
+      timer = setTimeout(function(){ taps = 0; }, 450);
+      if (taps >= 2) {
+        taps = 0; clearTimeout(timer);
+        try { window.parent.postMessage({ action: 'admin-login-request' }, '*'); } catch(e){}
+      }
+    });
+    return true;
+  }
+  if (!bind()) { document.addEventListener('DOMContentLoaded', bind); }
+})();
+</script>
+<script>try{var _n="home";var _b=function(){try{parent.postMessage({action:"mq-alive",name:_n},"*");}catch(e){}};_b();setInterval(_b,2500);document.addEventListener("visibilitychange",_b);}catch(e){}</script></body>
+</html>
