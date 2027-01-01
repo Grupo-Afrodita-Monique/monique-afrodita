@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ae056c">
+<title>Monique · Grupo Afrodita · Tienda</title>
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Monique">
+<meta name="description" content="Perfumes, maquillaje y cuidado personal con entrega inmediata. Catálogo Enero 2027.">
+<style>
+:root{--fu:#ae056c;--fu-o:#7d0450;--fu-c:#fce4f2;--or:#d4af37;--or-c:#f3d98b;--nx:#1b1420;--tx:#2a2230;--gr:#6b6273;--bg:#fff8fc;--ln:#f0dbe8}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:96px;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+img{display:block;max-width:100%}
+.serif{font-family:Georgia,"Times New Roman",serif}
+
+/* ---------- barra superior ---------- */
+.top{position:sticky;top:0;z-index:40;background:rgba(255,248,252,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln)}
+.top-in{max-width:760px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.logo{flex:1;min-width:0;line-height:1}
+.logo b{display:block;font-family:Georgia,serif;font-size:1.5rem;letter-spacing:.09em;color:var(--fu-o)}
+.logo span{display:block;font-size:.52rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gr);margin-top:3px}
+.ib{flex-shrink:0;border:1px solid var(--ln);background:#fff;border-radius:12px;padding:9px 11px;font-size:.74rem;font-weight:800;color:var(--fu-o);display:flex;align-items:center;gap:6px}
+.buscar{max-width:760px;margin:0 auto;padding:0 14px 10px}
+.buscar input{width:100%;border:1px solid var(--ln);background:#fff;border-radius:14px;padding:12px 14px 12px 40px;font-size:.92rem;color:var(--tx);outline:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23ae056c' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.3-4.3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:13px 50%}
+.buscar input:focus{border-color:var(--fu);box-shadow:0 0 0 3px rgba(174,5,108,.12)}
+
+.wrap{max-width:760px;margin:0 auto;padding:0 14px}
+
+/* ---------- portada ---------- */
+.hero{margin-top:14px;border-radius:22px;overflow:hidden;position:relative;color:#fff;background:linear-gradient(135deg,#1c1030 0%,#3b0a52 42%,#ae056c 100%);border:1px solid rgba(243,217,139,.45);box-shadow:0 16px 36px rgba(59,10,82,.3)}
+.hero-in{padding:22px 18px 18px;position:relative;z-index:2}
+.hero small{font-size:.62rem;letter-spacing:.26em;text-transform:uppercase;color:var(--or-c)}
+.hero h1{font-family:Georgia,serif;font-weight:400;font-size:1.85rem;line-height:1.05;margin:8px 0 10px;letter-spacing:.01em}
+.hero h1 i{color:var(--or-c);font-style:italic}
+.hero p{font-size:.84rem;line-height:1.5;color:rgba(255,255,255,.88);max-width:30ch}
+.hero-fotos{display:flex;gap:8px;margin-top:16px}
+.hero-fotos img{flex:1;min-width:0;aspect-ratio:3/4;object-fit:cover;border-radius:14px;border:1px solid rgba(243,217,139,.5)}
+.wa-hero{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;background:#22c55e;color:#fff;text-decoration:none;font-weight:800;font-size:.86rem;padding:13px;border-radius:13px;box-shadow:0 8px 20px rgba(34,197,94,.35)}
+.chips{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.chip{font-size:.66rem;font-weight:700;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(243,217,139,.4);color:#fff}
+
+/* ---------- categorias ---------- */
+.cats{display:flex;gap:8px;overflow-x:auto;padding:14px 14px 6px;margin:0 -14px;scrollbar-width:none;scroll-snap-type:x proximity}
+.cats::-webkit-scrollbar{display:none}
+.cat{flex-shrink:0;scroll-snap-align:start;border:1px solid var(--ln);background:#fff;color:var(--tx);border-radius:999px;padding:10px 15px;font-size:.78rem;font-weight:700;white-space:nowrap}
+.cat.on{background:var(--fu);border-color:var(--fu);color:#fff;box-shadow:0 6px 14px rgba(174,5,108,.3)}
+
+/* ---------- sorteo ---------- */
+.sorteo{display:block;width:100%;text-align:left;margin-top:14px;border-radius:18px;overflow:hidden;color:#fff;border:1px solid rgba(243,217,139,.6);background:linear-gradient(135deg,#1c1030,#3b0a52 50%,#ae056c);box-shadow:0 10px 24px rgba(59,10,82,.28)}
+.sorteo .sf{aspect-ratio:640/337;position:relative;background:#2a1240}
+.sorteo .sf img{width:100%;height:100%;object-fit:cover}
+.sorteo .sf::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(28,16,48,.92))}
+.sorteo .st{padding:0 15px 15px;margin-top:-6px;position:relative}
+.sorteo .t1{font-size:.58rem;letter-spacing:.22em;text-transform:uppercase;color:var(--or-c)}
+.sorteo h3{font-family:Georgia,serif;font-weight:400;font-size:1.2rem;line-height:1.15;margin-top:4px}
+.sorteo h3 b{color:var(--or-c);font-weight:400}
+.sorteo .sm{display:inline-block;margin-top:10px;padding:9px 13px;border-radius:11px;font-size:.72rem;font-weight:800;background:linear-gradient(135deg,var(--or-c),var(--or));color:#3d2a06}
+
+/* ---------- productos ---------- */
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;margin:22px 0 10px}
+.sec-h h2{font-family:Georgia,serif;font-weight:400;font-size:1.3rem;color:var(--nx)}
+.sec-h span{font-size:.72rem;color:var(--gr)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.card{background:#fff;border:1px solid var(--ln);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 14px rgba(120,10,70,.06)}
+.ph{position:relative;aspect-ratio:3/4;background:linear-gradient(135deg,#fdf2f8,#fce7f3);display:flex;align-items:center;justify-content:center}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph .sf{font-family:Georgia,serif;font-size:1.6rem;letter-spacing:.08em;color:#e6a9cb}
+.tag{position:absolute;top:8px;left:8px;background:var(--fu);color:#fff;font-size:.56rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:4px 8px;border-radius:999px}
+.ci{padding:10px 11px 12px;display:flex;flex-direction:column;flex:1}
+.ck{font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gr);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cn{font-size:.8rem;font-weight:700;line-height:1.25;color:var(--nx);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
+.cp{font-size:1.1rem;font-weight:800;color:var(--fu-o);margin-top:6px}
+.add{margin-top:9px;width:100%;border:none;border-radius:11px;padding:11px;font-size:.78rem;font-weight:800;background:var(--fu);color:#fff;box-shadow:0 5px 12px rgba(174,5,108,.28);transition:transform .12s,background .2s}
+.add:active{transform:scale(.97)}
+.add.ok{background:#16a34a}
+.qty{margin-top:9px;display:none;align-items:center;justify-content:space-between;border:1.5px solid var(--fu);border-radius:11px;overflow:hidden}
+.qty button{border:none;background:var(--fu-c);color:var(--fu-o);width:38px;height:38px;font-size:1.15rem;font-weight:800}
+.qty span{font-weight:800;color:var(--fu-o);font-size:.92rem}
+.card.en .add{display:none}.card.en .qty{display:flex}
+.vacio{text-align:center;color:var(--gr);padding:40px 10px;font-size:.9rem}
+.mas{display:block;margin:16px auto 0;border:1.5px solid var(--fu);background:#fff;color:var(--fu-o);border-radius:14px;padding:13px 26px;font-size:.86rem;font-weight:800}
+
+/* ---------- barra del pedido (abajo) ---------- */
+.pbar{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:1px solid var(--ln);box-shadow:0 -8px 24px rgba(120,10,70,.16);padding:10px 14px calc(10px + env(safe-area-inset-bottom));transform:translateY(115%);transition:transform .28s ease}
+.pbar.v{transform:translateY(0)}
+.pbar-in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.pbar .i{flex:1;min-width:0;line-height:1.15}
+.pbar .c{font-size:.72rem;color:var(--gr);font-weight:600}
+.pbar .t{font-size:1.4rem;font-weight:800;color:var(--nx)}
+.pbar .a{font-size:.66rem;color:#16a34a;font-weight:800;display:none}
+.pbar .a.on{display:block}
+.pbar .b{border:none;border-radius:13px;padding:15px 22px;background:var(--fu);color:#fff;font-size:.95rem;font-weight:800;display:flex;align-items:center;gap:8px;box-shadow:0 6px 16px rgba(174,5,108,.36)}
+.pbar .b i{font-style:normal;background:#fff;color:var(--fu);border-radius:999px;min-width:22px;height:22px;padding:0 6px;font-size:.78rem;display:flex;align-items:center;justify-content:center}
+.pbar.pulso{animation:pl .45s ease}
+@keyframes pl{0%{transform:translateY(0)}35%{transform:translateY(-9px)}100%{transform:translateY(0)}}
+
+/* ---------- hojas (pedido / ficha / sorteo) ---------- */
+.ov{position:fixed;inset:0;z-index:70;background:rgba(20,8,28,.6);display:none;align-items:flex-end;justify-content:center}
+.ov.a{display:flex}
+.hoja{background:#fff;width:100%;max-width:560px;max-height:92dvh;border-radius:22px 22px 0 0;display:flex;flex-direction:column;animation:sube .26s ease}
+@keyframes sube{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.hoja-h{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 10px}
+.hoja-h h3{font-family:Georgia,serif;font-weight:400;font-size:1.3rem;color:var(--nx)}
+.x{border:none;background:var(--fu-c);color:var(--fu-o);width:36px;height:36px;border-radius:50%;font-size:1.05rem;font-weight:800}
+.hoja-b{overflow-y:auto;padding:0 18px 12px;flex:1}
+.hoja-f{padding:12px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--ln)}
+.it{display:flex;gap:11px;padding:11px 0;border-bottom:1px solid var(--ln);align-items:center}
+.it .im{width:56px;height:70px;border-radius:10px;overflow:hidden;background:var(--fu-c);flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#e6a9cb;font-family:Georgia,serif}
+.it .im img{width:100%;height:100%;object-fit:cover}
+.it .d{flex:1;min-width:0}
+.it .d b{display:block;font-size:.8rem;line-height:1.25;color:var(--nx)}
+.it .d small{color:var(--gr);font-size:.68rem}
+.it .d .pr{font-weight:800;color:var(--fu-o);font-size:.92rem;margin-top:3px}
+.mini{display:flex;align-items:center;border:1.5px solid var(--ln);border-radius:10px;overflow:hidden}
+.mini button{border:none;background:#fff;width:32px;height:32px;font-size:1rem;font-weight:800;color:var(--fu-o)}
+.mini span{min-width:24px;text-align:center;font-weight:800;font-size:.84rem}
+.tot{display:flex;justify-content:space-between;font-size:.86rem;padding:5px 0;color:var(--gr)}
+.tot.g{font-size:1.12rem;color:var(--nx);font-weight:800;padding-top:9px}
+.tot.s{color:var(--fu-o);font-weight:800}
+.lbl{display:block;font-size:.72rem;font-weight:800;color:var(--gr);margin:12px 0 5px;text-transform:uppercase;letter-spacing:.08em}
+.inp{width:100%;border:1.5px solid var(--ln);border-radius:12px;padding:13px;font-size:.95rem;outline:none;color:var(--tx)}
+.inp:focus{border-color:var(--fu)}
+.pagos{display:grid;gap:9px;margin-top:6px}
+.pago{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--ln);background:#fff;border-radius:14px;padding:13px}
+.pago.on{border-color:var(--fu);background:var(--fu-c)}
+.pago .e{font-size:1.5rem}
+.pago b{display:block;font-size:.88rem;color:var(--nx)}
+.pago small{color:var(--gr);font-size:.7rem}
+.go{width:100%;border:none;border-radius:14px;padding:16px;background:var(--fu);color:#fff;font-size:1rem;font-weight:800;box-shadow:0 8px 18px rgba(174,5,108,.36);margin-top:4px}
+.go:disabled{opacity:.55}
+.link{display:block;text-align:center;margin-top:10px;color:var(--gr);font-size:.78rem;background:none;border:none;width:100%}
+.ok-box{text-align:center;padding:26px 8px}
+.ok-box .e{font-size:3rem}
+.ok-box h4{font-family:Georgia,serif;font-weight:400;font-size:1.35rem;margin:8px 0 6px;color:var(--nx)}
+.ok-box p{font-size:.84rem;color:var(--gr);line-height:1.5}
+.tr{background:var(--fu-c);border-radius:14px;padding:13px;margin-top:12px;font-size:.82rem;line-height:1.55;text-align:left;color:var(--nx)}
+.tr b{color:var(--fu-o)}
+.wa{display:block;text-align:center;text-decoration:none;margin-top:12px;border-radius:14px;padding:15px;background:#22c55e;color:#fff;font-weight:800;font-size:.95rem}
+.visor img{width:100%;border-radius:14px}
+.nota{font-size:.66rem;color:var(--gr);text-align:center;margin:10px 0 4px}
+.foot{margin:28px 0 8px;text-align:center;font-size:.7rem;color:var(--gr);line-height:1.6}
+.foot a{color:var(--fu-o);font-weight:700;text-decoration:none}
+.ficha-img{aspect-ratio:1/1;background:linear-gradient(135deg,#fdf2f8,#fce7f3);margin:0 -18px;display:flex;align-items:center;justify-content:center}
+.ficha-img img{width:100%;height:100%;object-fit:contain}
+.ficha h4{font-size:1.02rem;color:var(--nx);margin-top:14px;line-height:1.3}
+.ficha .p{font-size:1.5rem;font-weight:800;color:var(--fu-o);margin:6px 0}
+.ficha .k{font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gr)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="logo"><b>MONIQUE</b><span>Grupo Afrodita</span></div>
+    <a class="ib" id="pdf" href="https://drive.google.com/file/d/16CJ4cjogCRqOQCPDxKCNR7N_8g5KmfFR/view?usp=drivesdk" target="_blank" rel="noopener">📄 Catálogo PDF</a>
+  </div>
+  <div class="buscar"><input id="q" type="search" placeholder="Buscar perfume, labial, crema o código" autocomplete="off" enterkeyhint="search"></div>
+</header>
+
+<main class="wrap">
+  <section class="hero" id="hero">
+    <div class="hero-in">
+      <small>Catálogo Enero 2027</small>
+      <h1>Tu belleza, <i>tu estilo</i>, tu momento</h1>
+      <p>Perfumes, maquillaje y cuidado personal con entrega inmediata.</p>
+      <div class="hero-fotos" id="hero-fotos"></div>
+      <a class="wa-hero" id="wa-hero" href="#" target="_blank" rel="noopener">💬 Consultar por WhatsApp</a>
+      <div class="chips"><span class="chip">🚚 Entrega inmediata</span><span class="chip">💳 Seña del 50%</span><span class="chip">🎁 Sorteos todo el año</span></div>
+    </div>
+  </section>
+
+  <button class="sorteo" id="sorteo" type="button">
+    <div class="sf"><picture><source type="image/webp" srcset="../img/webp/sorteo-auto.webp"><img src="../img/sorteo-auto.jpg" alt="Sorteo 40 aniversario Monique" loading="lazy" width="640" height="337"></picture></div>
+    <div class="st">
+      <div class="t1">40 Aniversario · Sorteos todo el año</div>
+      <h3>Con tu compra de <b>$40.000 o más</b> participás por <b>40 premios</b></h3>
+      <span class="sm">Ver premios y fechas →</span>
+    </div>
+  </button>
+
+  <nav class="cats" id="cats" aria-label="Categorías"></nav>
+
+  <div class="sec-h"><h2 id="tit">Todos los productos</h2><span id="cnt"></span></div>
+  <div class="grid" id="grid"></div>
+  <button class="mas" id="mas" style="display:none">Ver más productos</button>
+  <p class="vacio" id="vacio" style="display:none">No encontramos productos con esa búsqueda.</p>
+
+  <p class="foot">Bases y condiciones del sorteo en <a href="https://www.moniquearnold.com.ar" target="_blank" rel="noopener">www.moniquearnold.com.ar</a><br>
+  <a href="https://www.moniquearnold.com.ar/catalogo/catalogo_enero_2027/1" target="_blank" rel="noopener">Ver catálogo oficial de enero</a></p>
+</main>
+
+<!-- barra del pedido -->
+<div class="pbar" id="pbar" role="region" aria-label="Tu pedido">
+  <div class="pbar-in">
+    <div class="i"><div class="c" id="pb-c">0 productos</div><div class="t" id="pb-t">$0</div><div class="a" id="pb-a">✓ Agregado a tu pedido</div></div>
+    <button class="b" id="pb-b" type="button"><span>Ver mi pedido</span><i id="pb-n">0</i></button>
+  </div>
+</div>
+
+<!-- hoja: pedido + pago -->
+<div class="ov" id="ov-ped"><div class="hoja">
+  <div class="hoja-h"><h3 id="ped-tit">Tu pedido</h3><button class="x" data-cerrar="ov-ped" aria-label="Cerrar">✕</button></div>
+  <div class="hoja-b" id="ped-b"></div>
+  <div class="hoja-f" id="ped-f"></div>
+</div></div>
+
+<!-- hoja: ficha -->
+<div class="ov" id="ov-fic"><div class="hoja">
+  <div class="hoja-h"><h3>Producto</h3><button class="x" data-cerrar="ov-fic" aria-label="Cerrar">✕</button></div>
+  <div class="hoja-b ficha" id="fic-b"></div>
+  <div class="hoja-f" id="fic-f"></div>
+</div></div>
+
+<!-- hoja: sorteo -->
+<div class="ov" id="ov-sor"><div class="hoja">
+  <div class="hoja-h"><h3>Sorteos 40 aniversario</h3><button class="x" data-cerrar="ov-sor" aria-label="Cerrar">✕</button></div>
+  <div class="hoja-b visor"><picture><source type="image/webp" srcset="../img/webp/sorteo-40.webp"><img src="../img/sorteo-40.jpg" alt="Premios y fechas de los sorteos" loading="lazy"></picture><p class="nota">Bases y condiciones en www.moniquearnold.com.ar</p></div>
+</div></div>
+
+<script>
+(function(){
+'use strict';
+/* ===================== CONFIGURACION (los mismos datos que usa la app de siempre) ===================== */
+var CFG = {
+  WA_TIENDA: '5491123662860',                 // WhatsApp de la tienda: recibe cada pedido
+  CREAR_PEDIDO: 'https://solene-956d9b5b.base44.app/functions/crearPedido',   // guarda el pedido
+  MP_LINK_FN:  'https://superagent-648475d4.base44.app/functions/mpLink',     // arma el link de Mercado Pago
+  MP_FIJO:     'https://link.mercadopago.com.ar/indumentariapg',              // respaldo si falla el anterior
+  RECARGO_MP:  0.10,                           // Mercado Pago suma 10% a la seña
+  SENA:        0.50,                           // se paga el 50% ahora y el resto al entregar
+  ALIAS: 'paolamonique', TITULAR: 'Paola Galeano', CUIT: '27-32977640-4',
+  CAMPANIA: '01-enero-2027',
+  CLAVE_PEDIDO: 'monique_tienda_pedido'        // la tienda guarda SU pedido aparte (no toca el de la app)
+};
+var PAGINA = 24;
+
+/* ===================== utilidades ===================== */
+function $(id){return document.getElementById(id);}
+function plata(n){try{return '$'+Math.round(n).toLocaleString('es-AR');}catch(e){return '$'+Math.round(n);}}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function foto(p){
+  if(!p.f) return '';
+  return p.w
+    ? '<picture><source type="image/webp" srcset="../img/webp/'+p.c+'.webp"><img src="../img/'+p.c+'.jpg" alt="'+esc(p.n)+'" loading="lazy" decoding="async"></picture>'
+    : '<img src="../img/'+p.c+'.jpg" alt="'+esc(p.n)+'" loading="lazy" decoding="async">';
+}
+
+/* ===================== categorias (agrupan las ~79 del catalogo en pocas y claras) ===================== */
+var GRUPOS = [
+  {n:'Todo',         t:'Todos los productos', re:null},
+  {n:'Fragancias mujer',   t:'Fragancias femeninas',  re:/FRAGANCIAS FEMENINAS|VIOLETTE|HOMENAJES FEM/},
+  {n:'Fragancias hombre',  t:'Fragancias masculinas', re:/FRAGANCIAS MASCULINAS|BLACK FIRE|HOMENAJES MASC/},
+  {n:'Unisex y niños',     t:'Fragancias unisex e infantiles', re:/FRAGANCIAS UNISEX|HOMENAJES UNISEX|FRAGANCIAS CHICOS/},
+  {n:'Maquillaje',   t:'Maquillaje', re:/ESMALTES|DELINEADORES|LABIALES|VINYL|SOMBRAS|TINT|MASCARAS|COVER|BESO|BASE|POLVO|RUBOR|CORRECTOR|ILUMINADOR|PRIMER|CEJAS|BRONCEADOR/},
+  {n:'Cuidado facial',t:'Cuidado facial', re:/LIMPIEZA|ESTIMULACION|HUMECTACION|NUTRICION|COSMECEUTICA|BABA CARACOL|SOLARES|REVOLUCION|AGE PROTECT|DETOX|SKIN|PHOTO-LIFT|S\.O\.S|EMBLICA|ACIDO|VITAMINA|CONTORNO/},
+  {n:'Cuerpo',       t:'Cuidado del cuerpo', re:/CUERPO|CREMA PARA MANOS|CREMAS CORPORALES|PIES|DESODORANTE|JABON/},
+  {n:'Cabello',      t:'Cuidado capilar', re:/CAPILARES|KERATINA/},
+  {n:'Bijou',        t:'Bijou', re:/BIJOU/},
+  {n:'Ofertas',      t:'Ofertas y combos', re:/OFERTA/}
+];
+var PROD=[], filtrado=[], grupo=0, pagina=1, busca='';
+var pedido = cargar();
+function cargar(){try{var c=JSON.parse(localStorage.getItem(CFG.CLAVE_PEDIDO)||'[]');return Array.isArray(c)?c:[];}catch(e){return [];}}
+function guardar(){try{localStorage.setItem(CFG.CLAVE_PEDIDO,JSON.stringify(pedido));}catch(e){}}
+function porCod(c){for(var i=0;i<PROD.length;i++) if(PROD[i].c===String(c)) return PROD[i]; return null;}
+function cantDe(c){for(var i=0;i<pedido.length;i++) if(pedido[i].c===String(c)) return pedido[i].q; return 0;}
+
+/* ===================== categorias + filtrado ===================== */
+function pintarCats(){
+  var h='';
+  GRUPOS.forEach(function(g,i){h+='<button class="cat'+(i===grupo?' on':'')+'" data-g="'+i+'" type="button">'+esc(g.n)+'</button>';});
+  $('cats').innerHTML=h;
+}
+function filtrar(){
+  var g=GRUPOS[grupo], q=norm(busca).trim();
+  filtrado=PROD.filter(function(p){
+    if(g.re && !g.re.test(p.k.toUpperCase())) return false;
+    if(q && norm(p.n).indexOf(q)<0 && p.c.toLowerCase().indexOf(q)<0) return false;
+    return true;
+  });
+  // con fotos primero (se ve mas vendible), luego por nombre
+  filtrado.sort(function(a,b){ if(a.f!==b.f) return b.f-a.f; return a.n.localeCompare(b.n,'es'); });
+  pagina=1;
+  var limpio = (grupo===0 && !q);
+  $('hero').style.display = limpio ? '' : 'none';      // al filtrar: directo a los productos
+  $('sorteo').style.display = limpio ? '' : 'none';
+  $('tit').textContent = q ? 'Resultados' : g.t;
+  pintar();
+}
+function tarjeta(p){
+  var q=cantDe(p.c);
+  return '<article class="card'+(q?' en':'')+'" data-c="'+p.c+'">'
+   +'<div class="ph" data-ver="'+p.c+'">'+(p.f?foto(p):'<span class="sf">M</span>')+(/OFERTA/i.test(p.k)?'<span class="tag">Oferta</span>':'')+'</div>'
+   +'<div class="ci"><div class="ck">'+esc(p.k.toLowerCase())+'</div><div class="cn" data-ver="'+p.c+'">'+esc(p.n)+'</div><div class="cp">'+plata(p.p)+'</div>'
+   +'<button class="add" data-add="'+p.c+'" type="button">Agregar al pedido</button>'
+   +'<div class="qty"><button data-menos="'+p.c+'" type="button" aria-label="Quitar uno">−</button><span>'+(q||1)+'</span><button data-mas="'+p.c+'" type="button" aria-label="Sumar uno">+</button></div>'
+   +'</div></article>';
+}
+function pintar(){
+  var n=pagina*PAGINA, h='';
+  filtrado.slice(0,n).forEach(function(p){h+=tarjeta(p);});
+  $('grid').innerHTML=h;
+  $('cnt').textContent=filtrado.length+(filtrado.length===1?' producto':' productos');
+  $('mas').style.display = filtrado.length>n ? '' : 'none';
+  $('vacio').style.display = filtrado.length ? 'none':'';
+}
+
+/* ===================== pedido ===================== */
+var tAviso=null, ultimoN=-1;
+function totales(){
+  var n=0,t=0; pedido.forEach(function(x){n+=x.q; t+=x.p*x.q;}); return {n:n,t:t};
+}
+function actualizarBarra(avisar){
+  var T=totales(), b=$('pbar');
+  $('pb-c').textContent=T.n+(T.n===1?' producto':' productos');
+  $('pb-t').textContent=plata(T.t); $('pb-n').textContent=T.n;
+  b.classList.toggle('v',T.n>0);
+  document.body.style.paddingBottom = T.n>0 ? '110px':'24px';
+  if(avisar && T.n>ultimoN && ultimoN>=0){
+    var a=$('pb-a'); a.classList.add('on'); b.classList.remove('pulso'); void b.offsetWidth; b.classList.add('pulso');
+    clearTimeout(tAviso); tAviso=setTimeout(function(){a.classList.remove('on');},1800);
+    try{ if(navigator.vibrate) navigator.vibrate(25);}catch(e){}
+  }
+  ultimoN=T.n;
+}
+function poner(c,delta){
+  var p=porCod(c); if(!p) return;
+  var ex=null; pedido.forEach(function(x){if(x.c===p.c) ex=x;});
+  if(ex){ ex.q+=delta; if(ex.q<=0) pedido=pedido.filter(function(x){return x!==ex;}); }
+  else if(delta>0){ pedido.push({c:p.c,n:p.n,p:p.p,q:delta}); }
+  guardar(); actualizarBarra(true);
+  var tj=document.querySelector('.card[data-c="'+p.c+'"]');
+  if(tj){ var q=cantDe(p.c); tj.classList.toggle('en',q>0); var s=tj.querySelector('.qty span'); if(s) s.textContent=q||1; }
+  if($('ov-ped').classList.contains('a')) pintarPedido();
+}
+
+/* ===================== hoja del pedido y pago ===================== */
+var medio='transferencia';
+function pintarPedido(){
+  var T=totales();
+  $('ped-tit').textContent='Tu pedido';
+  if(!T.n){ $('ped-b').innerHTML='<p class="vacio">Tu pedido está vacío. Agregá productos para empezar.</p>'; $('ped-f').innerHTML=''; return; }
+  var h=''; pedido.forEach(function(x){
+    var p=porCod(x.c)||{c:x.c,n:x.n,p:x.p,f:0,w:0};
+    h+='<div class="it"><div class="im">'+(p.f?foto(p):'M')+'</div><div class="d"><b>'+esc(x.n)+'</b><small>Cód. '+esc(x.c)+'</small><div class="pr">'+plata(x.p*x.q)+'</div></div>'
+      +'<div class="mini"><button data-menos="'+x.c+'" type="button">−</button><span>'+x.q+'</span><button data-mas="'+x.c+'" type="button">+</button></div></div>';
+  });
+  $('ped-b').innerHTML=h;
+  var sena=Math.round(T.t*CFG.SENA), saldo=T.t-sena;
+  var f='<div class="tot"><span>Total del pedido</span><span>'+plata(T.t)+'</span></div>'
+       +'<div class="tot s"><span>Seña ahora (50%)</span><span>'+plata(sena)+'</span></div>'
+       +'<div class="tot"><span>Saldo al entregar</span><span>'+plata(saldo)+'</span></div>'
+       +'<button class="go" id="ir-pago" type="button">Continuar con el pago</button>'
+       +'<button class="link" data-vaciar="1" type="button">Vaciar pedido</button>';
+  $('ped-f').innerHTML=f;
+}
+function pintarPago(){
+  var T=totales(), sena=Math.round(T.t*CFG.SENA), saldo=T.t-sena, recargo=Math.round(sena*CFG.RECARGO_MP);
+  $('ped-tit').textContent='Datos y pago';
+  var prev = leerDatos();
+  var h='<label class="lbl" for="d-nom">Tu nombre</label><input class="inp" id="d-nom" autocomplete="name" placeholder="Nombre y apellido" value="'+esc(prev.nom)+'">'
+       +'<label class="lbl" for="d-wa">Tu WhatsApp (te enviamos el comprobante)</label><input class="inp" id="d-wa" type="tel" inputmode="tel" autocomplete="tel" placeholder="11 2345 6789" value="'+esc(prev.wa)+'">'
+       +'<span class="lbl">Cómo querés pagar la seña</span><div class="pagos">'
+       +'<button class="pago on" data-medio="transferencia" type="button"><span class="e">🏦</span><span><b>Transferencia · '+plata(sena)+'</b><small>Sin recargo</small></span></button>'
+       +'<button class="pago" data-medio="mp" type="button"><span class="e">💳</span><span><b>Mercado Pago · '+plata(sena+recargo)+'</b><small>Incluye 10% de recargo</small></span></button></div>';
+  $('ped-b').innerHTML=h; medio='transferencia';
+  $('ped-f').innerHTML='<div class="tot g"><span>Total</span><span>'+plata(T.t)+'</span></div>'
+    +'<button class="go" id="confirmar" type="button">Confirmar pedido</button>'
+    +'<button class="link" id="volver" type="button">← Volver al pedido</button>';
+}
+function leerDatos(){try{return JSON.parse(localStorage.getItem('monique_tienda_datos')||'{"nom":"","wa":""}');}catch(e){return {nom:'',wa:''};}}
+function waNormal(w){
+  w=String(w).replace(/[^0-9]/g,''); if(w.charAt(0)==='0') w=w.slice(1);
+  if(w.indexOf('54')===0) return w;
+  if(w.charAt(0)==='9' && w.length===11) return '54'+w;
+  return '549'+w.replace(/^9/,'');
+}
+function confirmar(){
+  var nom=$('d-nom').value.trim(), waRaw=$('d-wa').value;
+  if(!nom){ alert('Necesitás ingresar tu nombre para registrar el pedido.'); $('d-nom').focus(); return; }
+  if(waRaw.replace(/[^0-9]/g,'').length<8){ alert('Necesitás ingresar tu WhatsApp para enviarte el comprobante del pedido.'); $('d-wa').focus(); return; }
+  try{localStorage.setItem('monique_tienda_datos',JSON.stringify({nom:nom,wa:waRaw}));}catch(e){}
+  var waCli=waNormal(waRaw), T=totales(), sena=Math.round(T.t*CFG.SENA), saldo=T.t-sena;
+  var mp=(medio==='mp'), senaPago=mp ? sena+Math.round(sena*CFG.RECARGO_MP) : sena;
+  var items=pedido.map(function(x){return {cod:x.c,descripcion:x.n,cantidad:x.q,precio_unitario:x.p,subtotal:x.p*x.q};});
+  var msg='*NUEVO PEDIDO CONFIRMADO*\n*Cliente:* '+nom+'\n*Método de pago:* '+(mp?'MercadoPago Link (+10%)':'Transferencia')
+    +'\n*Cargado desde:* tienda nueva\n*Total:* '+plata(T.t)+'\n*Seña (50%):* '+plata(senaPago)+'\n*Saldo (50% al entregar):* '+plata(saldo)+'\n\n*Productos:*\n';
+  pedido.forEach(function(x,i){msg+=(i+1)+'. '+x.n+' (Cód: '+x.c+') x'+x.q+' = '+plata(x.p*x.q)+'\n';});
+  var btn=$('confirmar'); btn.disabled=true; btn.textContent='Guardando tu pedido…';
+  // ventana abierta en el mismo toque (si no, el celular bloquea el pago)
+  var ventana=null; if(mp){ try{ventana=window.open('','_blank');}catch(e){} }
+  var ya=false;
+  function exito(guardado){
+    if(ya) return; ya=true;
+    pantallaExito(nom,waCli,msg,senaPago,mp,guardado,ventana);
+  }
+  fetch(CFG.CREAR_PEDIDO,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      tipo:'cliente',nombre:nom,items:items,total:T.t,deposito:sena,saldo:saldo,campaign:CFG.CAMPANIA,
+      mensaje_whatsapp:msg,metodo_pago:mp?'MercadoPago':'Transferencia'})})
+    .then(function(r){return r.json();})
+    .then(function(d){ exito(!(d&&d.success===false)); })
+    .catch(function(){ exito(false); });
+  // si el servidor tarda, no dejamos al cliente esperando: seguimos igual
+  setTimeout(function(){ exito(false); },9000);
+}
+function pantallaExito(nom,waCli,msg,senaPago,mp,guardado,ventana){
+  $('ped-tit').textContent='¡Pedido enviado!';
+  var waTienda='https://wa.me/'+CFG.WA_TIENDA+'?text='+encodeURIComponent(msg);
+  var waCopia ='https://wa.me/'+waCli+'?text='+encodeURIComponent(msg);
+  var h='<div class="ok-box"><div class="e">✅</div><h4>Gracias, '+esc(nom.split(' ')[0])+'</h4>'
+    +'<p>'+(guardado?'Tu pedido quedó registrado.':'Tu pedido está listo para enviar por WhatsApp.')+' Enviá el mensaje a la tienda para confirmarlo.</p></div>';
+  if(!mp){
+    h+='<div class="tr"><b>Transferí la seña de '+plata(senaPago)+'</b><br>Alias: <b>'+CFG.ALIAS+'</b><br>Titular: '+CFG.TITULAR+'<br>CUIT: '+CFG.CUIT+'<br>Después mandanos el comprobante por WhatsApp.</div>';
+  } else {
+    h+='<div class="tr"><b>Seña con Mercado Pago: '+plata(senaPago)+'</b><br>Se abre el pago en otra pestaña. Si no se abrió, tocá el botón de abajo.</div>'
+      +'<button class="go" id="pagar-mp" type="button" style="margin-top:12px">💳 Pagar '+plata(senaPago)+' con Mercado Pago</button>';
+  }
+  h+='<a class="wa" href="'+waTienda+'" target="_blank" rel="noopener">💬 Enviar pedido a la tienda</a>'
+    +'<a class="link" href="'+waCopia+'" target="_blank" rel="noopener">Recibir una copia en mi WhatsApp</a>';
+  $('ped-b').innerHTML=h;
+  $('ped-f').innerHTML='<button class="go" id="fin" type="button" style="background:#1f2937;box-shadow:none">Listo</button>';
+  pedido=[]; guardar(); actualizarBarra(false);
+  document.querySelectorAll('.card.en').forEach(function(c){c.classList.remove('en');});
+  if(mp){ abrirMP(senaPago,nom,ventana); }
+}
+function abrirMP(monto,nombre,ventana){
+  var fijo=CFG.MP_FIJO+(CFG.MP_FIJO.indexOf('?')>=0?'&':'?')+'amount='+monto;
+  function ir(u){ try{ if(ventana&&!ventana.closed){ventana.location.href=u;return;} }catch(e){} window.location.href=u; }
+  fetch(CFG.MP_LINK_FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:monto,nombre:nombre||'',descripcion:'Seña pedido Monique'})})
+    .then(function(r){return r.json();}).then(function(d){ window._mpUrl=(d&&d.ok&&d.init_point)?d.init_point:fijo; ir(window._mpUrl); })
+    .catch(function(){ window._mpUrl=fijo; ir(fijo); });
+}
+
+/* ===================== ficha ===================== */
+function ficha(c){
+  var p=porCod(c); if(!p) return;
+  $('fic-b').innerHTML='<div class="ficha-img">'+(p.f?foto(p):'<span class="serif" style="font-size:3rem;color:#e6a9cb">M</span>')+'</div>'
+    +'<h4>'+esc(p.n)+'</h4><div class="p">'+plata(p.p)+'</div><div class="k">Cód. '+esc(p.c)+' · '+esc(p.k.toLowerCase())+'</div>';
+  $('fic-f').innerHTML='<button class="go" data-add="'+p.c+'" data-cerrar-fic="1" type="button">Agregar al pedido</button>';
+  abrir('ov-fic');
+}
+function abrir(id){ $(id).classList.add('a'); document.body.style.overflow='hidden'; }
+function cerrar(id){ $(id).classList.remove('a'); if(!document.querySelector('.ov.a')) document.body.style.overflow=''; }
+
+/* ===================== eventos ===================== */
+document.addEventListener('click',function(e){
+  var t=e.target, el;
+  if((el=t.closest('[data-add]'))){
+    var c=el.getAttribute('data-add'); poner(c,1);
+    if(el.classList.contains('add')){ el.classList.add('ok'); el.textContent='✓ Agregado'; setTimeout(function(){el.classList.remove('ok');el.textContent='Agregar al pedido';},900); }
+    if(el.hasAttribute('data-cerrar-fic')) cerrar('ov-fic');
+    return;
+  }
+  if((el=t.closest('[data-mas]'))){ poner(el.getAttribute('data-mas'),1); return; }
+  if((el=t.closest('[data-menos]'))){ poner(el.getAttribute('data-menos'),-1); return; }
+  if((el=t.closest('[data-ver]'))){ ficha(el.getAttribute('data-ver')); return; }
+  if((el=t.closest('[data-g]'))){ grupo=+el.getAttribute('data-g'); pintarCats(); filtrar(); window.scrollTo({top:0,behavior:'smooth'}); return; }
+  if((el=t.closest('[data-cerrar]'))){ cerrar(el.getAttribute('data-cerrar')); return; }
+  if(t.classList.contains('ov')){ cerrar(t.id); return; }
+  if((el=t.closest('[data-medio]'))){ medio=el.getAttribute('data-medio'); document.querySelectorAll('.pago').forEach(function(b){b.classList.toggle('on',b===el);}); return; }
+  if(t.closest('[data-vaciar]')){ if(confirm('¿Vaciar todo el pedido?')){ pedido=[]; guardar(); actualizarBarra(false); document.querySelectorAll('.card.en').forEach(function(c){c.classList.remove('en');}); cerrar('ov-ped'); } return; }
+  var id=t.id||(t.closest('button')||{}).id;
+  if(id==='mas'){ pagina++; pintar(); }
+  else if(id==='pb-b'||t.closest('#pb-b')){ pintarPedido(); abrir('ov-ped'); }
+  else if(id==='ir-pago'){ pintarPago(); }
+  else if(id==='volver'){ pintarPedido(); }
+  else if(id==='confirmar'){ confirmar(); }
+  else if(id==='fin'){ cerrar('ov-ped'); }
+  else if(id==='pagar-mp'){ window.open(window._mpUrl||CFG.MP_FIJO,'_blank'); }
+  else if(t.closest('#sorteo')){ abrir('ov-sor'); }
+});
+var tq=null;
+$('q').addEventListener('input',function(){ clearTimeout(tq); var v=this.value; tq=setTimeout(function(){busca=v; filtrar();},180); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ document.querySelectorAll('.ov.a').forEach(function(o){cerrar(o.id);}); } });
+window.addEventListener('storage',function(e){ if(e.key===CFG.CLAVE_PEDIDO){ pedido=cargar(); actualizarBarra(true); filtrar(); } });
+
+/* ===================== PWA ===================== */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
+
+/* ===================== arranque ===================== */
+fetch('productos.json?v=1').then(function(r){return r.json();}).then(function(d){
+  PROD=d;
+  // fotos de la portada: tres productos reales con foto
+  var fav=['1229','153','3415'], h='';
+  fav.forEach(function(c){var p=porCod(c); if(p&&p.f) h+='<picture><source type="image/webp" srcset="../img/webp/'+c+'.webp"><img src="../img/'+c+'.jpg" alt="'+esc(p.n)+'" loading="eager" decoding="async"></picture>';});
+  $('hero-fotos').innerHTML=h;
+  var waH=$('wa-hero');
+  if(waH) waH.href='https://wa.me/'+CFG.WA_TIENDA+'?text='+encodeURIComponent('¡Hola Monique! Quiero hacer una consulta sobre el catálogo de enero.');
+  pintarCats(); filtrar(); actualizarBarra(false);
+  // enlaces directos: tienda/?cat=2  y  tienda/?producto=1229
+  try{ var u=new URLSearchParams(location.search); var g=parseInt(u.get('cat'),10); if(g>0&&g<GRUPOS.length){grupo=g;pintarCats();filtrar();} var pr=u.get('producto'); if(pr) ficha(pr); }catch(e){}
+}).catch(function(){ $('vacio').style.display=''; $('vacio').textContent='No se pudo cargar el catálogo. Revisá tu conexión y recargá.'; });
+})();
+</script>
+</body>
+</html>
