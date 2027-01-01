@@ -35,7 +35,7 @@ window.addEventListener('error', function(e){
 (function(){
   // v68: a prueba de bucles. Recarga como MAXIMO 1 vez por sesion.
   // Si el almacenamiento esta bloqueado (navegadores in-app), NO recarga nunca.
-  var SITE_VERSION = 'sv-2026-12-31-v244-boton-escaner';
+  var SITE_VERSION = 'sv-2027-01-01-v246-escaner-directo';
   try { localStorage.setItem('monique_site_version', SITE_VERSION); } catch(e) {}
   return; // v84: sin recarga de cache-bust; el servidor ya envia no-store
   var key = 'monique_site_version';
@@ -263,6 +263,29 @@ window.addEventListener('error', function(e){
     setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 700);
   }
   window.mqIntroEntrar = entrar;
+  // v246: si la portada pidio el escaner (?escaner=1), se entra sin esperar y se abre el menu de modos
+  try {
+    if (/[?&]escaner=1(&|$)/.test(location.search)) {
+      window.__mqPedirEscaner = true;
+      setTimeout(function () {
+        entrar();
+        var intentos = 0;
+        (function abrir() {
+          intentos++;
+          try {
+            if (typeof pedirModoScan === 'function' && document.getElementById('modo-scan')) {
+              try { _unlockScannerAudio(); } catch (e0) {}
+              pedirModoScan();
+              // limpiar la marca para que al recargar no se vuelva a abrir
+              try { history.replaceState(null, '', location.pathname); } catch (e1) {}
+              return;
+            }
+          } catch (e2) {}
+          if (intentos < 40) setTimeout(abrir, 250);
+        })();
+      }, 400);
+    }
+  } catch (e) {}
   // v202: el boton ya esta habilitado desde el arranque; la cuenta solo mantiene la pantalla
   el.classList.add('listo');
   document.getElementById('mq-intro-btn').addEventListener('click', entrar);

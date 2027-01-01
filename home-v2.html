@@ -720,7 +720,9 @@ window.addEventListener('load', function(){
         return false;
       }
     } catch (e) {}
-    window.location.href = './';
+    // v246: fuera de la app (pagina suelta) se entra a la app ya pidiendo el escaner,
+    // asi no queda en la pantalla de bienvenida: entra y abre el menu solo
+    window.location.href = './?escaner=1';
     return false;
   }
   function descargarCatalogoPDF(ev){
