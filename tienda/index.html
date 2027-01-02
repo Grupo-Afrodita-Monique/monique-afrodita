@@ -704,6 +704,7 @@ function pantallaAdmin(){
     +'<button class="op" data-esc="stock0" type="button"><span class="e">📦</span><span><b>Stock desde cero</b><small>Conteo de mercadería</small></span></button>'
     +'<button class="op" data-esc="stockmas" type="button"><span class="e">➕</span><span><b>Agregar stock</b><small>Sumar unidades</small></span></button>'
     +'<button class="op" data-extra="1" type="button"><span class="e">🛒</span><span><b>Producto de entrega inmediata</b><small>Cargar manual o por escaneo</small></span></button>'
+    +'<button class="op" data-ei-list="1" type="button"><span class="e">📋</span><span><b>Listado de entrega inmediata</b><small>Ver todo lo cargado</small></span></button>'
     +'</div>'
     +'<div style="margin:16px 0 8px;font-size:.78rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--gr)">Módulos de la app</div>'
     +'<div class="ops">'
@@ -953,6 +954,57 @@ function pintarExtras(){
   }
   sec.innerHTML=h;
 }
+function filasEI(){
+  var filas=[], vistos={};
+  (typeof EXTRAS!=='undefined'?EXTRAS:[]).forEach(function(x){
+    vistos[String(x.c)]=1;
+    filas.push({c:String(x.c), n:x.n||'(sin nombre)', q:Number(x.stock)||1, o:'tienda'});
+  });
+  Object.keys(STOCK||{}).forEach(function(c){
+    var q=Number(STOCK[c])||0;
+    if(q>0 && !vistos[String(c)]){
+      var p=porCod(c);
+      filas.push({c:String(c), n:(p?p.n:'(sin descripción en el catálogo)'), q:q, o:'stock'});
+    }
+  });
+  filas.sort(function(a,b){ return a.n.localeCompare(b.n,'es'); });
+  return filas;
+}
+function listadoEI(){
+  var prev=document.getElementById('ei-listado'); if(prev) prev.parentNode.removeChild(prev);
+  var filas=filasEI();
+  var unidades=filas.reduce(function(a,f){return a+f.q;},0);
+  var d=document.createElement('div');
+  d.id='ei-listado';
+  d.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(20,10,20,.55);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto';
+  var cuerpo = filas.length
+    ? filas.map(function(f){
+        return '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f4e8ef;font-size:.82rem">'
+          +'<span style="font-family:ui-monospace,monospace;color:#8b7f8a;min-width:46px">'+esc(f.c)+'</span>'
+          +'<span style="flex:1;line-height:1.25">'+esc(f.n)+'</span>'
+          +'<b style="min-width:26px;text-align:right">'+f.q+'</b></div>';
+      }).join('')
+    : '<p style="font-size:.85rem;color:#8b7f8a;padding:14px 0">Todavía no hay nada cargado en entrega inmediata.</p>';
+  d.innerHTML='<div style="width:100%;max-width:400px;background:#fff;border-radius:18px;padding:18px;font-family:inherit;color:#241a26">'
+    +'<div style="font-weight:800;font-size:1rem">Entrega inmediata</div>'
+    +'<div style="font-size:.76rem;color:#8b7f8a;margin:3px 0 10px">'+filas.length+' producto'+(filas.length===1?'':'s')+' · '+unidades+' unidad'+(unidades===1?'':'es')+'</div>'
+    +'<div style="max-height:56vh;overflow-y:auto">'+cuerpo+'</div>'
+    +'<div style="display:flex;gap:8px;margin-top:14px">'
+      +'<button id="ei-l-copiar" type="button" style="flex:1;padding:12px;border-radius:12px;border:1px solid #eadfe7;background:#fff;font-weight:700">Copiar lista</button>'
+      +'<button id="ei-l-cerrar" type="button" style="flex:1;padding:12px;border-radius:12px;border:none;background:#ae056c;color:#fff;font-weight:800">Cerrar</button>'
+    +'</div></div>';
+  document.body.appendChild(d);
+  document.getElementById('ei-l-cerrar').onclick=function(){ d.parentNode.removeChild(d); };
+  document.getElementById('ei-l-copiar').onclick=function(){
+    var txt='ENTREGA INMEDIATA ('+filas.length+' productos, '+unidades+' unidades)\n'
+      + filas.map(function(f){ return f.c+'  '+f.n+'  x'+f.q; }).join('\n');
+    try{
+      navigator.clipboard.writeText(txt).then(function(){
+        var b=document.getElementById('ei-l-copiar'); b.textContent='✓ Copiada';
+      }).catch(function(){ alert(txt); });
+    }catch(e){ alert(txt); }
+  };
+}
 function abrirFormExtra(){
   var prev=document.getElementById('ei-form'); if(prev) prev.parentNode.removeChild(prev);
   var d=document.createElement('div');
@@ -1029,6 +1081,7 @@ document.addEventListener('click',function(e){
   var t=e.target;
   if(t.closest&&t.closest('[data-ei-del]')){ e.preventDefault(); borrarExtra(t.closest('[data-ei-del]').getAttribute('data-ei-del')); return; }
   if(t.closest&&t.closest('[data-extra]')){ e.preventDefault(); abrirFormExtra(); return; }
+  if(t.closest&&t.closest('[data-ei-list]')){ e.preventDefault(); listadoEI(); return; }
 });
 
 /* ===================== arranque ===================== */
