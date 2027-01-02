@@ -1083,6 +1083,14 @@ function abrirFormExtra(cod){
     +'<button id="ei-guardar" type="button" style="flex:1;padding:13px;border-radius:12px;border:none;background:#ae056c;color:#fff;font-weight:800">Guardar</button>'
     +'</div></div>';
   document.body.appendChild(d);
+  var pcManual=false;
+  document.getElementById('ei-pc').oninput=function(){ pcManual=true; };
+  document.getElementById('ei-pre').oninput=function(){
+    if(pcManual) return;
+    var v=parseFloat(String(this.value||'').replace(',','.'));
+    var pc=document.getElementById('ei-pc');
+    if(v>0){ pc.value=Math.round(v*0.75); } else { pc.value=''; }
+  };
   document.getElementById('ei-cerrar').onclick=function(){ d.parentNode.removeChild(d); };
   document.getElementById('ei-cam').onclick=function(){ camaraExtra(); };
   document.getElementById('ei-guardar').onclick=function(){ guardarExtra(); };
@@ -1091,7 +1099,7 @@ function abrirFormExtra(cod){
   function tomarFoto(e){
     var f=e.target.files&&e.target.files[0]; if(!f) return;
     achicarFoto(f,function(dataUrl){
-      if(!dataUrl){ var m=document.getElementById('ei-msg'); if(m) m.textContent='No se pudo leer la imagen'; return; }
+      if(!dataUrl){ var m=document.getElementById('ei-msg'); if(m) m.textContent='No se pudo achicar la foto, probá con otra'; return; }
       fotoEI=dataUrl;
       var prev=document.getElementById('ei-foto-prev');
       if(prev) prev.innerHTML='<img src="'+dataUrl+'" style="width:100%;height:100%;object-fit:cover">';
@@ -1115,11 +1123,21 @@ function achicarFoto(file, cb){
     lector.onload=function(){
       var img=new Image();
       img.onload=function(){
-        var max=620, w=img.width, hh=img.height;
-        if(w>max||hh>max){ if(w>=hh){ hh=Math.round(hh*max/w); w=max; } else { w=Math.round(w*max/hh); hh=max; } }
-        var c=document.createElement('canvas'); c.width=w; c.height=hh;
-        c.getContext('2d').drawImage(img,0,0,w,hh);
-        try{ cb(c.toDataURL('image/jpeg',0.72)); }catch(e){ cb(''); }
+        // el campo de la foto aguanta hasta 16 KB: bajo tamaño y calidad hasta entrar
+        var plan=[[560,0.68],[480,0.60],[420,0.52],[360,0.46],[300,0.40],[240,0.34]];
+        var limite=14000;
+        function probar(i){
+          if(i>=plan.length){ cb(''); return; }
+          var max=plan[i][0], q=plan[i][1];
+          var w=img.width, hh=img.height;
+          if(w>max||hh>max){ if(w>=hh){ hh=Math.round(hh*max/w); w=max; } else { w=Math.round(w*max/hh); hh=max; } }
+          var c=document.createElement('canvas'); c.width=w; c.height=hh;
+          var ctx=c.getContext('2d'); ctx.drawImage(img,0,0,w,hh);
+          var url;
+          try{ url=c.toDataURL('image/jpeg',q); }catch(e){ cb(''); return; }
+          if(url.length<=limite){ cb(url); } else { probar(i+1); }
+        }
+        probar(0);
       };
       img.onerror=function(){ cb(''); };
       img.src=String(lector.result||'');
@@ -1127,6 +1145,7 @@ function achicarFoto(file, cb){
     lector.readAsDataURL(file);
   }catch(e){ cb(''); }
 }
+
 var camExtra=null;
 function camaraExtra(){
   var box=document.getElementById('ei-cam-box');
