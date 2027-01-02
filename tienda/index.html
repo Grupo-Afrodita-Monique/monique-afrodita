@@ -30,7 +30,9 @@ img{display:block;max-width:100%}
 .logo span{display:block;font-size:.52rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gr);margin-top:3px}
 .ib{flex-shrink:0;border:1px solid var(--ln);background:#fff;border-radius:12px;padding:9px 11px;font-size:.74rem;font-weight:800;color:var(--fu-o);display:flex;align-items:center;gap:6px}
 .buscar{max-width:760px;margin:0 auto;padding:0 14px 10px}
-.buscar input{width:100%;border:1px solid var(--ln);background:#fff;border-radius:14px;padding:12px 14px 12px 40px;font-size:.92rem;color:var(--tx);outline:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23ae056c' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.3-4.3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:13px 50%}
+.bwrap{position:relative}
+#q-cam{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:none;border-radius:11px;background:var(--fu);color:#fff;font-size:1.02rem;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(174,5,108,.25)}
+.buscar input{width:100%;border:1px solid var(--ln);background:#fff;border-radius:14px;padding:12px 56px 12px 40px;font-size:.92rem;color:var(--tx);outline:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23ae056c' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.3-4.3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:13px 50%}
 .buscar input:focus{border-color:var(--fu);box-shadow:0 0 0 3px rgba(174,5,108,.12)}
 
 .wrap{max-width:760px;margin:0 auto;padding:0 14px}
@@ -74,6 +76,8 @@ img{display:block;max-width:100%}
 .ph{position:relative;aspect-ratio:3/4;background:linear-gradient(135deg,#fdf2f8,#fce7f3);display:flex;align-items:center;justify-content:center}
 .ph img{width:100%;height:100%;object-fit:cover}
 .ph .sf{font-family:Georgia,serif;font-size:1.6rem;letter-spacing:.08em;color:#e6a9cb}
+.tag.disp{left:auto;right:8px;background:#1b8a3a}
+.disp-line{display:inline-block;margin-top:6px;background:#e8f5e9;color:#1b8a3a;font-size:.68rem;font-weight:800;padding:3px 9px;border-radius:999px}
 .tag{position:absolute;top:8px;left:8px;background:var(--fu);color:#fff;font-size:.56rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:4px 8px;border-radius:999px}
 .ci{padding:10px 11px 12px;display:flex;flex-direction:column;flex:1}
 .ck{font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gr);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -208,7 +212,7 @@ img{display:block;max-width:100%}
     <a class="ib" id="pdf" href="https://drive.google.com/file/d/16CJ4cjogCRqOQCPDxKCNR7N_8g5KmfFR/view?usp=drivesdk" target="_blank" rel="noopener">📄 Catálogo PDF</a>
     <div id="sesion-cons" style="display:none"></div>
   </div>
-  <div class="buscar"><input id="q" type="search" placeholder="Buscar perfume, labial, crema o código" autocomplete="off" enterkeyhint="search"></div>
+  <div class="buscar"><div class="bwrap"><input id="q" type="search" placeholder="Buscar perfume, labial, crema o código" autocomplete="off" enterkeyhint="search"><button id="q-cam" type="button" aria-label="Escanear código" title="Escanear código">📷</button></div></div>
 </header>
 
 <main class="wrap">
@@ -308,7 +312,8 @@ var CFG = {
   SENA:        0.50,                           // se paga el 50% ahora y el resto al entregar
   ALIAS: 'paolamonique', TITULAR: 'Paola Galeano', CUIT: '27-32977640-4',
   CAMPANIA: '01-enero-2027',
-  CLAVE_PEDIDO: 'monique_tienda_pedido'        // la tienda guarda SU pedido aparte (no toca el de la app)
+  CLAVE_PEDIDO: 'monique_tienda_pedido',       // la tienda guarda SU pedido aparte (no toca el de la app)
+  STOCK_URL: 'https://solene-3c64045a.base44.app/functions/stockSync'   // entrega inmediata: codigo -> unidades
 };
 var PAGINA = 24;
 
@@ -370,6 +375,23 @@ var pedido = cargar();
 function cargar(){try{var c=JSON.parse(localStorage.getItem(clavePedido())||'[]');return Array.isArray(c)?c:[];}catch(e){return [];}}
 function guardar(){try{localStorage.setItem(clavePedido(),JSON.stringify(pedido));}catch(e){}}
 function porCod(c){for(var i=0;i<PROD.length;i++) if(PROD[i].c===String(c)) return PROD[i]; return null;}
+/* entrega inmediata: lo que tiene stock figura como Disponible y solo eso se vende */
+var STOCK={};
+function dispDe(c){ return STOCK[String(c)]||0; }
+function cargarStock(){
+  return fetch(CFG.STOCK_URL,{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+    var s=(d&&d.stock)||{}, m={};
+    Object.keys(s).forEach(function(k){ var v=parseInt(s[k],10)||0; if(v>0) m[String(k)]=v; });
+    STOCK=m;
+    try{ localStorage.setItem('monique_tienda_stock',JSON.stringify(m)); }catch(e){}
+    try{ filtrar(); }catch(e){}
+    return m;
+  }).catch(function(){
+    try{ STOCK=JSON.parse(localStorage.getItem('monique_tienda_stock')||'{}')||{}; }catch(e){ STOCK={}; }
+    try{ filtrar(); }catch(e){}
+    return STOCK;
+  });
+}
 function cantDe(c){for(var i=0;i<pedido.length;i++) if(pedido[i].c===String(c)) return pedido[i].q; return 0;}
 /* precio segun quien esta logueado: la consejera paga el precio preferencial */
 function precioDe(p){ if(!p) return 0; var c=consActual(); if(c && p.pc) return p.pc; return p.p; }
@@ -422,7 +444,7 @@ function filtrar(){
 function tarjeta(p){
   var q=cantDe(p.c);
   return '<article class="card'+(q?' en':'')+'" data-c="'+p.c+'">'
-   +'<div class="ph" data-ver="'+p.c+'">'+(p.f?foto(p):'<span class="sf">M</span>')+(/OFERTA/i.test(p.k)?'<span class="tag">Oferta</span>':'')+'</div>'
+   +'<div class="ph" data-ver="'+p.c+'">'+(p.f?foto(p):'<span class="sf">M</span>')+(/OFERTA/i.test(p.k)?'<span class="tag">Oferta</span>':'')+(dispDe(p.c)?'<span class="tag disp">Disponible</span>':'')+'</div>'
    +'<div class="ci"><div class="ck">'+esc(p.k.toLowerCase())+'</div><div class="cn" data-ver="'+p.c+'">'+esc(p.n)+'</div><div class="cp">'+precioHtml(p)+'</div>'
    +'<button class="add" data-add="'+p.c+'" type="button">Agregar al pedido</button>'
    +'<div class="qty"><button data-menos="'+p.c+'" type="button" aria-label="Quitar uno">−</button><span>'+(q||1)+'</span><button data-mas="'+p.c+'" type="button" aria-label="Sumar uno">+</button></div>'
@@ -582,7 +604,8 @@ function abrirMP(monto,nombre,ventana,esCons){
 function ficha(c){
   var p=porCod(c); if(!p) return;
   $('fic-b').innerHTML='<div class="ficha-img">'+(p.f?foto(p):'<span class="serif" style="font-size:3rem;color:#e6a9cb">M</span>')+'</div>'
-    +'<h4>'+esc(p.n)+'</h4><div class="p">'+plata(precioDe(p))+'</div><div class="k">Cód. '+esc(p.c)+' · '+esc(p.k.toLowerCase())+'</div>';
+    +'<h4>'+esc(p.n)+'</h4><div class="p">'+plata(precioDe(p))+'</div><div class="k">Cód. '+esc(p.c)+' · '+esc(p.k.toLowerCase())+'</div>'
+    +(dispDe(p.c)?'<div class="disp-line">Disponible · entrega inmediata ('+dispDe(p.c)+')</div>':'');
   $('fic-f').innerHTML='<button class="go" data-add="'+p.c+'" data-cerrar-fic="1" type="button">Agregar al pedido</button>';
   abrir('ov-fic');
 }
@@ -638,13 +661,9 @@ function pantallaConsejera(){
     return;
   }
   $('cons-b').innerHTML='<div class="saluda"><b>Hola, '+esc(c.nombre)+' 👋</b><button class="salir-top" id="cons-salir" type="button">Cerrar sesión</button></div>'
-    +'<div class="ops">'
-    +'<button class="op" data-esc="consulta" type="button"><span class="e">🔎</span><span><b>Consultar precio</b><small>Escaneá o escribí un código</small></span></button>'
-    +'<button class="op" data-esc="venta" type="button"><span class="e">💰</span><span><b>Venta</b><small>Cargá productos al pedido</small></span></button>'
-    +'<button class="op" data-esc="stock0" type="button"><span class="e">📦</span><span><b>Stock desde cero</b><small>Contá lo que tenés</small></span></button>'
-    +'<button class="op" data-esc="stockmas" type="button"><span class="e">➕</span><span><b>Agregar stock</b><small>Sumá unidades a un código</small></span></button>'
-    +'</div>'
-    +'<button class="go" data-mod="../buscador.html" type="button" style="margin-top:12px;padding:12px">🔎 Abrir buscador de precios</button>'
+    +'<p style="font-size:.86rem;color:var(--gr);line-height:1.5;margin:14px 0 0">Para escanear usá la cámara 📷 de la barra de búsqueda: te muestra el producto y su precio.</p>'
+    +'<p style="font-size:.82rem;color:var(--gr);line-height:1.5;margin:6px 0 0">Las demás funciones del escáner (venta, stock) son solo de administración.</p>'
+    +'<button class="go" data-mod="../buscador.html" type="button" style="margin-top:14px;padding:12px">🔎 Abrir buscador de precios</button>'
     +'<button class="volver" data-home="1" type="button">🏠 Ir al inicio</button>';
 }
 
@@ -665,7 +684,7 @@ function pantallaAdmin(){
   $('adm-b').innerHTML='<div class="saluda marino" style="color:#f3d98b;background:linear-gradient(145deg,#22346b,#101c42)">Panel de administración</div>'
     +'<div class="ops">'
     +'<button class="op" data-esc="consulta" type="button"><span class="e">🔎</span><span><b>Consulta Escáner</b><small>Buscar por código</small></span></button>'
-    +'<button class="op" data-esc="venta" type="button"><span class="e">💰</span><span><b>Venta</b><small>Cargar productos al pedido</small></span></button>'
+    +'<button class="op" data-esc="venta" type="button"><span class="e">💰</span><span><b>Venta</b><small>Solo entrega inmediata</small></span></button>'
     +'<button class="op" data-esc="stock0" type="button"><span class="e">📦</span><span><b>Stock desde cero</b><small>Conteo de mercadería</small></span></button>'
     +'<button class="op" data-esc="stockmas" type="button"><span class="e">➕</span><span><b>Agregar stock</b><small>Sumar unidades</small></span></button>'
     +'</div>'
@@ -686,7 +705,7 @@ function pantallaEscaner(modo){
   escModo=modo||'consulta';
   $('esc-tit').textContent=TIT_ESC[escModo]||'Escáner';
   var txt={consulta:'Escaneá o escribí el código y te muestro el producto y el precio.',
-           venta:'Cargá el código y la cantidad: se suma al pedido.',
+           venta:'Venta de entrega inmediata: solo los productos que figuran Disponible en el catálogo.',
            stock0:'Contá lo que tenés. Se guarda el conteo de este dispositivo.',
            stockmas:'Sumá unidades al stock de un código.'}[escModo];
   $('esc-b').innerHTML='<p style="font-size:.84rem;color:var(--gr);line-height:1.5">'+txt+'</p>'
@@ -696,6 +715,11 @@ function pantallaEscaner(modo){
     +'<div id="esc-cam" style="display:none;margin-top:10px"></div>'
     +'<div id="esc-res"></div>'
     +'<button class="volver" data-cerrar="ov-esc" type="button">← Volver</button>';
+}
+function abrirEscanerRapido(){
+  pantallaEscaner('consulta');
+  abrir('ov-esc');
+  setTimeout(function(){ try{ abrirCamara(); }catch(e){} },260);
 }
 function buscarCodigo(){
   var cod=($('esc-cod').value||'').replace(/[^0-9A-Za-z]/g,'');
@@ -743,8 +767,18 @@ function sumarCodigo(){
   var p=porCod(cod);
   if(!p){ $('esc-res').innerHTML='<div class="res">No encontré el código <b>'+esc(cod)+'</b>.</div>'; return; }
   if(escModo==='venta'){
+    var disp=dispDe(p.c);
+    if(!disp){
+      $('esc-res').innerHTML='<div class="res">⛔ <b>'+esc(p.n)+'</b><br>No está en entrega inmediata.<br><span style="color:var(--gr);font-size:.76rem">Solo se vende lo que figura como Disponible en el catálogo.</span></div>';
+      return;
+    }
+    var ya=cantDe(p.c);
+    if(ya+cant>disp){
+      $('esc-res').innerHTML='<div class="res">⛔ <b>'+esc(p.n)+'</b><br>Disponible: '+disp+' unidad'+(disp===1?'':'es')+(ya?' (ya tenés '+ya+' en el pedido)':'')+'.<br><span style="color:var(--gr);font-size:.76rem">Bajá la cantidad o cargá stock.</span></div>';
+      return;
+    }
     poner(p.c,cant);
-    $('esc-res').innerHTML='<div class="res">✅ <b>'+esc(p.n)+'</b> x'+cant+' = '+plata(p.p*cant)+'<br><span style="color:var(--gr);font-size:.76rem">Ya está en el pedido.</span></div>';
+    $('esc-res').innerHTML='<div class="res">✅ <b>'+esc(p.n)+'</b> x'+cant+' = '+plata(precioDe(p)*cant)+'<br><span style="color:var(--gr);font-size:.76rem">Ya está en el pedido · quedan '+(disp-ya-cant)+' disponibles.</span></div>';
     return;
   }
   var K=escModo==='stock0'?'monique_tienda_stock_conteo':'monique_tienda_stock_altas';
@@ -779,6 +813,7 @@ document.addEventListener('click',function(e){
   if((el=t.closest('[data-home]'))){ irHome(); return; }
   if(id==='nv-home'||t.closest('#nv-home')){ irHome(); return; }
   if(id==='sesion-salir'){ salirCons(); irHome(); return; }
+  if(id==='q-cam'){ abrirEscanerRapido(); return; }
   if(id==='nv-cart'||t.closest('#nv-cart')){ pintarPedido(); abrir('ov-ped'); return; }
   if(id==='nv-cons'||t.closest('#nv-cons')){ pantallaConsejera(); abrir('ov-cons'); return; }
   if(id==='cons-ir'){ validarCodigo($('cons-cod').value).then(function(c){ if(c){ guardarCons(c); pantallaConsejera(); } else { $('cons-msg').textContent='Ese código no está habilitado. Revisalo o pedíselo a la tienda.'; } }); return; }
@@ -816,7 +851,7 @@ window.addEventListener('storage',function(e){ if(e.key===clavePedido()){ pedido
 /* ===================== PWA ===================== */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js?v=5', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('./sw.js?v=6', { updateViaCache: 'none' }).then(function (reg) {
       try { reg.update(); } catch (e) {}
     }).catch(function () {});
   });
@@ -876,7 +911,7 @@ fetch('productos.json?v=1').then(function(r){return r.json();}).then(function(d)
   $('hero-fotos').innerHTML=h;
   var waH=$('wa-hero');
   if(waH) waH.href='https://wa.me/'+CFG.WA_TIENDA+'?text='+encodeURIComponent('¡Hola Monique! Quiero hacer una consulta sobre el catálogo de enero.');
-  pintarCats(); pintarSesionCons(); filtrar(); actualizarBarra(false);
+  pintarCats(); pintarSesionCons(); filtrar(); actualizarBarra(false); cargarStock();
   // enlaces directos: tienda/?cat=2  y  tienda/?producto=1229
   try{ var u=new URLSearchParams(location.search); var g=parseInt(u.get('cat'),10); if(g>0&&g<GRUPOS.length){grupo=g;pintarCats();filtrar();} var pr=u.get('producto'); if(pr) ficha(pr); }catch(e){}
 }).catch(function(){ $('vacio').style.display=''; $('vacio').textContent='No se pudo cargar el catálogo. Revisá tu conexión y recargá.'; });
