@@ -79,6 +79,7 @@ img{display:block;max-width:100%}
 .tag.disp{left:auto;right:8px;background:#1b8a3a}
 .disp-line{display:inline-block;margin-top:6px;background:#e8f5e9;color:#1b8a3a;font-size:.68rem;font-weight:800;padding:3px 9px;border-radius:999px}
 .tag{position:absolute;top:8px;left:8px;background:var(--fu);color:#fff;font-size:.56rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:4px 8px;border-radius:999px}
+.tag.ei{top:auto;bottom:8px;left:8px;background:linear-gradient(135deg,#d4af37,#f7e6a3);color:#4a3608;border:1px solid #c9a227;box-shadow:0 3px 10px rgba(120,90,0,.3);font-size:.53rem;letter-spacing:.06em}
 .ci{padding:10px 11px 12px;display:flex;flex-direction:column;flex:1}
 .ck{font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gr);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cn{font-size:.8rem;font-weight:700;line-height:1.25;color:var(--nx);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
@@ -461,7 +462,7 @@ function tarjeta(p){
   var q=cantDe(p.c);
   var marco = p.ei ? ' style="border:2px solid #d4af37;box-shadow:0 6px 20px rgba(212,175,55,.25);background:linear-gradient(180deg,#fffdf3,#fff)"' : '';
   return '<article class="card'+(q?' en':'')+'" data-c="'+p.c+'"'+marco+'>'
-   +'<div class="ph" data-ver="'+p.c+'">'+(p.fotoUrl?'<img src="'+p.fotoUrl+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">':(p.f?foto(p):'<span class="sf">M</span>'))+(/OFERTA/i.test(p.k)?'<span class="tag">Oferta</span>':'')+(dispDe(p.c)?'<span class="tag disp">Disponible</span>':'')+'</div>'
+   +'<div class="ph" data-ver="'+p.c+'">'+(p.fotoUrl?'<img src="'+p.fotoUrl+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">':(p.f?foto(p):'<span class="sf">M</span>'))+(/OFERTA/i.test(p.k)?'<span class="tag">Oferta</span>':'')+(dispDe(p.c)?'<span class="tag disp">Disponible</span>':'')+(p.ei?'<span class="tag ei">⚡ Entrega inmediata</span>':'')+'</div>'
    +'<div class="ci"><div class="ck">'+esc(p.k.toLowerCase())+'</div><div class="cn" data-ver="'+p.c+'">'+esc(p.n)+'</div><div class="cp">'+precioHtml(p)+'</div>'
    +'<button class="add" data-add="'+p.c+'" type="button">Agregar al pedido</button>'
    +'<div class="qty"><button data-menos="'+p.c+'" type="button" aria-label="Quitar uno">−</button><span>'+(q||1)+'</span><button data-mas="'+p.c+'" type="button" aria-label="Sumar uno">+</button></div>'
@@ -721,6 +722,7 @@ function pantallaAdmin(){
     +'<button class="op" data-esc="stockmas" type="button"><span class="e">➕</span><span><b>Agregar stock</b><small>Sumar unidades</small></span></button>'
     +'<button class="op" data-extra="1" type="button"><span class="e">🛒</span><span><b>Producto de entrega inmediata</b><small>Cargar manual o por escaneo</small></span></button>'
     +'<button class="op" data-ei-list="1" type="button"><span class="e">📋</span><span><b>Listado de entrega inmediata</b><small>Ver todo lo cargado</small></span></button>'
+    +'<button class="op" data-ei-faltan="1" type="button"><span class="e">📷</span><span><b>Faltantes de foto</b><small>Los que no tienen foto propia</small></span></button>'
     +'<button class="op" data-ei-zero="1" type="button"><span class="e">🧹</span><span><b>Poner entrega inmediata en cero</b><small>Borrar todo lo cargado</small></span></button>'
     +'</div>'
     +'<div style="margin:16px 0 8px;font-size:.78rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--gr)">Módulos de la app</div>'
@@ -907,12 +909,42 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ document.
 window.addEventListener('storage',function(e){ if(e.key===clavePedido()){ pedido=cargar(); actualizarBarra(true); filtrar(); } });
 
 /* ===================== PWA ===================== */
+var APP_VERSION = '2027-01-02-2';
+/* Si el telefono tiene guardada una version vieja, se actualiza sola una vez. */
+function chequearVersion(){
+  fetch('version.txt?x='+Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) {
+    v = String(v || '').trim();
+    if (!v || v === APP_VERSION) return;
+    var k = 'monique_tienda_ver';
+    var ya = null; try { ya = sessionStorage.getItem(k); } catch (e) {}
+    if (ya === v) return;                      // ya intentamos con esta version: no entramos en loop
+    try { sessionStorage.setItem(k, v); } catch (e) {}
+    location.reload();
+  }).catch(function () {});
+}
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js?v=8', { updateViaCache: 'none' }).then(function (reg) {
-      try { reg.update(); } catch (e) {}
-    }).catch(function () {});
+  var habiaControl = !!navigator.serviceWorker.controller;
+  var recargando = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!habiaControl || recargando) return;   // la primera instalacion no recarga
+    recargando = true;
+    var k = 'monique_tienda_ctrl';
+    var ya = null; try { ya = sessionStorage.getItem(k); } catch (e) {}
+    if (ya === '1') return;
+    try { sessionStorage.setItem(k, '1'); } catch (e) {}
+    location.reload();
   });
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js?v=9', { updateViaCache: 'none' }).then(function (reg) {
+      try { reg.update(); } catch (e) {}
+      setTimeout(chequearVersion, 1200);
+    }).catch(function () { chequearVersion(); });
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') chequearVersion();
+  });
+} else {
+  window.addEventListener('load', function () { setTimeout(chequearVersion, 1200); });
 }
 
 /* ===================== red de seguridad ===================== */
@@ -976,11 +1008,64 @@ function cargarExtras(){
 function aplicarExtras(){
   PROD=PROD.filter(function(p){return !p.ei;});
   EXTRAS.forEach(function(x){
-    PROD.push({c:String(x.c),n:x.n,p:Number(x.p)||0,pc:Number(x.pc)||0,k:x.k||'ENTREGA INMEDIATA',f:0,fotoUrl:(x.foto||''),g:-1,ei:true,stock:Number(x.stock)||1});
-    STOCK[String(x.c)]=Number(x.stock)||1;
+    var cod=String(x.c), base=null;
+    for(var i=0;i<PROD.length;i++){ if(PROD[i].c===cod){ base=PROD[i]; break; } }
+    if(base){
+      // ya esta en el catalogo de enero: se usa ESA tarjeta (con su foto) y se marca entrega inmediata.
+      // antes se agregaba otra tarjeta igual pero sin foto, y el producto salia duplicado.
+      base.ei=true;
+      if(Number(x.p)) base.p=Number(x.p);
+      if(Number(x.pc)) base.pc=Number(x.pc);
+      base.stock=Number(x.stock)||1;
+      if(x.foto && !base.f && !base.fotoUrl) base.fotoUrl=x.foto;   // foto propia, solo si el catalogo no tiene
+    } else {
+      PROD.push({c:cod,n:x.n,p:Number(x.p)||0,pc:Number(x.pc)||0,k:x.k||'ENTREGA INMEDIATA',f:0,fotoUrl:(x.foto||''),g:-1,ei:true,stock:Number(x.stock)||1});
+    }
+    STOCK[cod]=Number(x.stock)||1;
   });
   try{ pintarExtras(); }catch(e){}
   try{ filtrar(); }catch(e){}
+}
+function admVolver(){ return '<button class="volver" data-adm-back="1" type="button">← Volver al panel</button>'; }
+function admTitulo(t){ return '<div class="saluda marino" style="color:#f3d98b;background:linear-gradient(145deg,#22346b,#101c42)">'+esc(t)+'</div>'; }
+function listadoEI(){
+  var h=admTitulo('Entrega inmediata · '+EXTRAS.length);
+  if(!EXTRAS.length){
+    $('adm-b').innerHTML=h+'<p style="font-size:.86rem;color:var(--gr);line-height:1.5;margin:12px 0">Todavía no hay productos cargados.</p>'+admVolver();
+    return;
+  }
+  h+='<div style="border:2px solid #d4af37;border-radius:16px;padding:10px;background:linear-gradient(180deg,#fffdf4,#fff9fb);margin:12px 0">'
+    +EXTRAS.map(function(x){
+      var st=Number(x.stock)||0;
+      return '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f4e8ef;font-size:.8rem">'
+        +'<span style="flex:1"><b>'+esc(x.c)+'</b> · '+esc(x.n)
+        +'<br><span style="color:var(--gr);font-size:.74rem">'+plata(x.p)+' · '+st+' unidad'+(st===1?'':'es')+(x.foto?' · con foto propia':' · sin foto propia')+'</span></span>'
+        +'<button data-ei-edit="'+esc(x.c)+'" type="button" style="border:none;background:#eef2ff;color:#3b4a8b;border-radius:8px;padding:6px 9px;font-weight:700">✏️</button>'
+        +'<button data-ei-del="'+esc(x.c)+'" type="button" style="border:none;background:#fde8f2;color:#ae056c;border-radius:8px;padding:6px 9px;font-weight:700">🗑</button></div>';
+    }).join('')
+    +'</div>'+admVolver();
+  $('adm-b').innerHTML=h;
+}
+function listaFaltantes(){
+  var faltan=EXTRAS.filter(function(x){ return !x.foto; });
+  var h=admTitulo('Faltantes de foto · '+faltan.length+' de '+EXTRAS.length);
+  h+='<p style="font-size:.84rem;color:var(--gr);line-height:1.5;margin:10px 0 4px">'
+    +(faltan.length? 'Estos productos de entrega inmediata no tienen foto propia. Se ven con la foto del catálogo de enero; si querés la tuya, tocá ✏️ y cargala.'
+                    : 'Todos los productos de entrega inmediata ya tienen su foto propia.')
+    +'</p>';
+  if(faltan.length){
+    h+='<div style="border:2px solid #d4af37;border-radius:16px;padding:10px;background:linear-gradient(180deg,#fffdf4,#fff9fb);margin:10px 0">'
+      +faltan.map(function(x){
+        var st=Number(x.stock)||0;
+        return '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f4e8ef;font-size:.8rem">'
+          +'<span style="flex:1"><b>'+esc(x.c)+'</b> · '+esc(x.n)
+          +'<br><span style="color:var(--gr);font-size:.74rem">'+plata(x.p)+' · '+st+' unidad'+(st===1?'':'es')+'</span></span>'
+          +'<button data-ei-edit="'+esc(x.c)+'" type="button" style="border:none;background:#fdf3d6;color:#8a6d09;border-radius:8px;padding:7px 10px;font-weight:800;font-size:.76rem">📷 Cargar foto</button></div>';
+      }).join('')
+      +'</div>';
+  }
+  h+=admVolver();
+  $('adm-b').innerHTML=h;
 }
 function pintarExtras(){
   // los productos de entrega inmediata van mezclados en el catalogo, con la tarjeta en dorado.
@@ -1178,6 +1263,8 @@ document.addEventListener('click',function(e){
   if(t.closest&&t.closest('[data-extra]')){ e.preventDefault(); abrirFormExtra(); return; }
   if(t.closest&&t.closest('[data-ei-list]')){ e.preventDefault(); listadoEI(); return; }
   if(t.closest&&t.closest('[data-ei-zero]')){ e.preventDefault(); ponerCeroEI(); return; }
+  if(t.closest&&t.closest('[data-ei-faltan]')){ e.preventDefault(); listaFaltantes(); return; }
+  if(t.closest&&t.closest('[data-adm-back]')){ e.preventDefault(); pantallaAdmin(); return; }
   if(t.closest&&t.closest('[data-ei-edit]')){ e.preventDefault(); abrirFormExtra(t.closest('[data-ei-edit]').getAttribute('data-ei-edit')); return; }
 });
 
