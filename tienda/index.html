@@ -381,16 +381,15 @@ function cargar(){try{var c=JSON.parse(localStorage.getItem(clavePedido())||'[]'
 function guardar(){try{localStorage.setItem(clavePedido(),JSON.stringify(pedido));}catch(e){}}
 function porCod(c){for(var i=0;i<PROD.length;i++) if(PROD[i].c===String(c)) return PROD[i]; return null;}
 /* entrega inmediata: lo que tiene stock figura como Disponible y solo eso se vende */
-var STOCK={};
+var STOCK={};        // stock compartido (stockSync)
+var STOCK_EI={};     // stock de la lista de entrega inmediata que carga administracion
 /* precios de entrega inmediata: en el catalogo figuran a 27.900, pero si se vende
    desde entrega inmediata (el producto esta Disponible) valen 33.200 */
 var PRECIO_EI={'325':33200,'415':33200,'330':33200,'329':33200};
-function dispDe(c){ return STOCK[String(c)]||0; }
+function dispDe(c){ return STOCK_EI[String(c)]||STOCK[String(c)]||0; }
 function cargarStock(){
   return fetch(CFG.STOCK_URL,{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
     var s=(d&&d.stock)||{}, m={};
-    // se conserva lo que ya marcó la lista de entrega inmediata y se suma el stock compartido
-    Object.keys(STOCK||{}).forEach(function(k){ var v=parseInt(STOCK[k],10)||0; if(v>0) m[String(k)]=v; });
     Object.keys(s).forEach(function(k){ var v=parseInt(s[k],10)||0; if(v>0) m[String(k)]=v; });
     STOCK=m;
     try{ localStorage.setItem('monique_tienda_stock',JSON.stringify(m)); }catch(e){}
@@ -913,7 +912,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ document.
 window.addEventListener('storage',function(e){ if(e.key===clavePedido()){ pedido=cargar(); actualizarBarra(true); filtrar(); } });
 
 /* ===================== PWA ===================== */
-var APP_VERSION = '2027-01-02-5';
+var APP_VERSION = '2027-01-02-6';
 /* Si el telefono tiene guardada una version vieja, se actualiza sola una vez. */
 function chequearVersion(){
   fetch('version.txt?x='+Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) {
@@ -1011,6 +1010,7 @@ function cargarExtras(){
 }
 function aplicarExtras(){
   PROD=PROD.filter(function(p){return !p.ei;});
+  STOCK_EI={};
   EXTRAS.forEach(function(x){
     var cod=String(x.c), base=null;
     for(var i=0;i<PROD.length;i++){ if(PROD[i].c===cod){ base=PROD[i]; break; } }
@@ -1025,7 +1025,7 @@ function aplicarExtras(){
     } else {
       PROD.push({c:cod,n:x.n,p:Number(x.p)||0,pc:Number(x.pc)||0,k:x.k||'ENTREGA INMEDIATA',f:0,fotoUrl:(x.foto||''),g:-1,ei:true,stock:Number(x.stock)||1});
     }
-    STOCK[cod]=Number(x.stock)||1;
+    STOCK_EI[cod]=Number(x.stock)||1;
   });
   try{ pintarExtras(); }catch(e){}
   try{ filtrar(); }catch(e){}
@@ -1253,7 +1253,9 @@ function ponerCeroEI(){
     .catch(function(){ errores++; })
     .then(function(){
       // 2) poner en cero el stock compartido de lo que tenga unidades
-      var codigos=Object.keys(STOCK||{}).filter(function(c){ return (Number(STOCK[c])||0)>0; });
+      var codigos={}; Object.keys(STOCK||{}).forEach(function(c){ if((Number(STOCK[c])||0)>0) codigos[c]=1; });
+      Object.keys(STOCK_EI||{}).forEach(function(c){ if((Number(STOCK_EI[c])||0)>0) codigos[c]=1; });
+      codigos=Object.keys(codigos);
       if(!codigos.length){ pendientes=1; fin(); return; }
       pendientes=codigos.length;
       codigos.forEach(function(c){
