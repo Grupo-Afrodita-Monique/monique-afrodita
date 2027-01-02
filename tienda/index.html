@@ -311,7 +311,7 @@ var CFG = {
   CREAR_PEDIDO: 'https://solene-956d9b5b.base44.app/functions/crearPedido',   // guarda el pedido
   MP_LINK_FN:  'https://superagent-648475d4.base44.app/functions/mpLink',     // arma el link de Mercado Pago
   MP_FIJO:     'https://link.mercadopago.com.ar/indumentariapg',              // respaldo si falla el anterior
-  RECARGO_MP:  0.10,                           // Mercado Pago suma 10% a la seña
+  RECARGO_MP:  0,                              // sin recargo: se paga el 50% igual por transferencia o Mercado Pago
   SENA:        0.50,                           // se paga el 50% ahora y el resto al entregar
   ALIAS: 'paolamonique', TITULAR: 'Paola Galeano', CUIT: '27-32977640-4',
   CAMPANIA: '01-enero-2027',
@@ -552,14 +552,14 @@ function pintarPedido(){
 }
 function pintarPago(){
   var T=totales(), sena=Math.round(T.t*CFG.SENA), saldo=T.t-sena;
-  var esCons=!!consActual(), monto=esCons?T.t:sena, recargo=Math.round(monto*CFG.RECARGO_MP);
+  var esCons=!!consActual(), monto=esCons?T.t:sena, recargo=0;
   $('ped-tit').textContent='Datos y pago';
   var prev = leerDatos();
   var h='<label class="lbl" for="d-nom">Tu nombre</label><input class="inp" id="d-nom" autocomplete="name" placeholder="Nombre y apellido" value="'+esc(prev.nom)+'">'
        +'<label class="lbl" for="d-wa">Tu WhatsApp (te enviamos el comprobante)</label><input class="inp" id="d-wa" type="tel" inputmode="tel" autocomplete="tel" placeholder="11 2345 6789" value="'+esc(prev.wa)+'">'
        +'<span class="lbl">'+(esCons?'Cómo querés pagar el total':'Cómo querés pagar la seña')+'</span><div class="pagos">'
-       +'<button class="pago on" data-medio="transferencia" type="button"><span class="e">🏦</span><span><b>Transferencia · '+plata(monto)+'</b><small>Sin recargo</small></span></button>'
-       +'<button class="pago" data-medio="mp" type="button"><span class="e">💳</span><span><b>Mercado Pago · '+plata(monto+recargo)+'</b><small>Incluye 10% de recargo</small></span></button></div>';
+       +'<button class="pago on" data-medio="transferencia" type="button"><span class="e">🏦</span><span><b>Transferencia · '+plata(monto)+'</b><small>Alias o CBU, sin costo</small></span></button>'
+       +'<button class="pago" data-medio="mp" type="button"><span class="e">💳</span><span><b>Mercado Pago · '+plata(monto)+'</b><small>Mismo precio, con tarjeta o dinero en cuenta</small></span></button></div>';
   $('ped-b').innerHTML=h; medio='transferencia';
   $('ped-f').innerHTML='<div class="tot g"><span>'+(esCons?'Total a pagar':'Total')+'</span><span>'+plata(T.t)+'</span></div>'
     +'<button class="go" id="confirmar" type="button">Confirmar pedido</button>'
@@ -580,9 +580,9 @@ function confirmar(){
   var cons=consActual();
   var waCli=waNormal(waRaw), T=totales(), sena=Math.round(T.t*CFG.SENA);
   var monto=cons?T.t:sena, saldo=T.t-monto;
-  var mp=(medio==='mp'), montoPago=mp ? monto+Math.round(monto*CFG.RECARGO_MP) : monto;
+  var mp=(medio==='mp'), montoPago=monto;   // mismo monto por cualquier medio
   var items=pedido.map(function(x){var pu=precioItem(x);return {cod:x.c,descripcion:x.n,cantidad:x.q,precio_unitario:pu,subtotal:pu*x.q};});
-  var msg='*NUEVO PEDIDO CONFIRMADO*\n*Cliente:* '+nom+'\n*Método de pago:* '+(mp?'MercadoPago Link (+10%)':'Transferencia')
+  var msg='*NUEVO PEDIDO CONFIRMADO*\n*Cliente:* '+nom+'\n*Método de pago:* '+(mp?'Mercado Pago':'Transferencia')
     +'\n*Cargado desde:* tienda nueva'+(cons?'\n*Consejera:* '+cons.nombre+' (cód. '+cons.codigo+')':'')
     +'\n*Total:* '+plata(T.t)
     +(cons ? '\n*Total a pagar (precio consejera):* '+plata(montoPago)
