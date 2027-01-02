@@ -443,7 +443,7 @@ function filtrar(){
   var _esCons=!!consActual();
   filtrado=PROD.filter(function(p){
     if(p.t==='m' && !_esCons) return false;   // miscelaneos y muestras: solo con sesion de consejera
-    if(p.ei) return false;   // entrega inmediata: tiene su propia seccion arriba
+    // entrega inmediata: se mezcla en el orden normal, pero con la tarjeta en dorado
     if(grupo>0 && p.g!==grupo) return false;
     if(q && norm(p.n).indexOf(q)<0 && p.c.toLowerCase().indexOf(q)<0) return false;
     return true;
@@ -459,7 +459,8 @@ function filtrar(){
 }
 function tarjeta(p){
   var q=cantDe(p.c);
-  return '<article class="card'+(q?' en':'')+'" data-c="'+p.c+'">'
+  var marco = p.ei ? ' style="border:2px solid #d4af37;box-shadow:0 6px 20px rgba(212,175,55,.25);background:linear-gradient(180deg,#fffdf3,#fff)"' : '';
+  return '<article class="card'+(q?' en':'')+'" data-c="'+p.c+'"'+marco+'>'
    +'<div class="ph" data-ver="'+p.c+'">'+(p.fotoUrl?'<img src="'+p.fotoUrl+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">':(p.f?foto(p):'<span class="sf">M</span>'))+(/OFERTA/i.test(p.k)?'<span class="tag">Oferta</span>':'')+(dispDe(p.c)?'<span class="tag disp">Disponible</span>':'')+'</div>'
    +'<div class="ci"><div class="ck">'+esc(p.k.toLowerCase())+'</div><div class="cn" data-ver="'+p.c+'">'+esc(p.n)+'</div><div class="cp">'+precioHtml(p)+'</div>'
    +'<button class="add" data-add="'+p.c+'" type="button">Agregar al pedido</button>'
@@ -982,94 +983,22 @@ function aplicarExtras(){
   try{ filtrar(); }catch(e){}
 }
 function pintarExtras(){
+  // los productos de entrega inmediata van mezclados en el catalogo, con la tarjeta en dorado.
+  // aca solo queda, para administracion, la lista con lapiz y tachito.
   var sec=document.getElementById('ei-sec'); if(!sec) return;
-  if(!EXTRAS.length){ sec.innerHTML=''; return; }
-  var admin=!!sesionAdmin;
-  var h='<div style="border:2px solid #d4af37;border-radius:18px;padding:12px 12px 6px;background:linear-gradient(180deg,#fffdf4,#fff9fb);box-shadow:0 4px 18px rgba(212,175,55,.18);margin:16px 0">'
-    +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">'
-    +'<span style="font-size:.78rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#a8820f">⭐ Entrega inmediata</span>'
-    +'<span style="font-size:.7rem;color:#a8820f;opacity:.85">'+EXTRAS.length+' producto'+(EXTRAS.length===1?'':'s')+'</span></div>'
-    +'<div class="grid">';
-  EXTRAS.forEach(function(x){
-    var p=porCod(x.c)||{c:x.c,n:x.n,p:x.p,pc:x.pc,k:x.k,f:0};
-    h+=tarjeta(p);
-  });
-  h+='</div>';
-  if(admin){
-    h+='<div style="margin-top:6px">'+EXTRAS.map(function(x){
-      return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f0e3ec;font-size:.8rem">'
+  if(!EXTRAS.length || !sesionAdmin){ sec.innerHTML=''; return; }
+  var h='<div style="border:2px solid #d4af37;border-radius:16px;padding:12px;background:linear-gradient(180deg,#fffdf4,#fff9fb);margin:14px 0">'
+    +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">'
+    +'<span style="font-size:.76rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#a8820f">⭐ Entrega inmediata · '+EXTRAS.length+'</span></div>'
+    +EXTRAS.map(function(x){
+      return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f4e8ef;font-size:.8rem">'
         +'<span style="flex:1">'+esc(x.c)+' · '+esc(x.n)+'</span><b>'+plata(x.p)+'</b>'
         +'<button data-ei-edit="'+esc(x.c)+'" type="button" style="border:none;background:#eef2ff;color:#3b4a8b;border-radius:8px;padding:4px 9px;font-weight:700">✏️</button>'
         +'<button data-ei-del="'+esc(x.c)+'" type="button" style="border:none;background:#fde8f2;color:#ae056c;border-radius:8px;padding:4px 9px;font-weight:700">🗑</button></div>';
-    }).join('')+'</div>';
-  }
-  h+='</div>';
+    }).join('')
+    +'</div>';
   sec.innerHTML=h;
 }
-function filasEI(){
-  var filas=[], vistos={};
-  (typeof EXTRAS!=='undefined'?EXTRAS:[]).forEach(function(x){
-    vistos[String(x.c)]=1;
-    filas.push({c:String(x.c), n:x.n||'(sin nombre)', q:Number(x.stock)||1, o:'tienda', foto:(x.foto||'')});
-  });
-  Object.keys(STOCK||{}).forEach(function(c){
-    var q=Number(STOCK[c])||0;
-    if(q>0 && !vistos[String(c)]){
-      var p=porCod(c);
-      filas.push({c:String(c), n:(p?p.n:'(sin descripción en el catálogo)'), q:q, o:'stock'});
-    }
-  });
-  filas.sort(function(a,b){ return a.n.localeCompare(b.n,'es'); });
-  return filas;
-}
-function miniaturaEI(f){
-  if(f && f.foto) return '<img src="'+f.foto+'" style="width:36px;height:36px;object-fit:cover;border-radius:8px;flex:none">';
-  var p=porCod(f?f.c:'');
-  if(p && p.f){
-    var src=(p.f===2)?'./fotos/'+p.c+'.jpg':'../img/'+p.c+'.jpg';
-    return '<img src="'+src+'" style="width:36px;height:36px;object-fit:cover;border-radius:8px;flex:none" onerror="this.style.display=\'none\'">';
-  }
-  return '<div style="width:36px;height:36px;border-radius:8px;background:#f6eef3;display:flex;align-items:center;justify-content:center;font-weight:800;color:#c9b6c3;flex:none">M</div>';
-}
-function listadoEI(){
-  var prev=document.getElementById('ei-listado'); if(prev) prev.parentNode.removeChild(prev);
-  var filas=filasEI();
-  var unidades=filas.reduce(function(a,f){return a+f.q;},0);
-  var d=document.createElement('div');
-  d.id='ei-listado';
-  d.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(20,10,20,.55);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto';
-  var cuerpo = filas.length
-    ? filas.map(function(f){
-        return '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f4e8ef;font-size:.82rem">'
-          +miniaturaEI(f)
-          +'<span style="font-family:ui-monospace,monospace;color:#8b7f8a;min-width:46px">'+esc(f.c)+'</span>'
-          +'<span style="flex:1;line-height:1.25">'+esc(f.n)+'</span>'
-          +'<b style="min-width:26px;text-align:right">'+f.q+'</b>'
-          +(f.o==='tienda'?'<button data-ei-edit="'+esc(f.c)+'" type="button" style="border:none;background:#eef2ff;color:#3b4a8b;border-radius:8px;padding:3px 8px;font-weight:700;margin-left:6px">✏️</button>':'')
-          +'</div>';
-      }).join('')
-    : '<p style="font-size:.85rem;color:#8b7f8a;padding:14px 0">Todavía no hay nada cargado en entrega inmediata.</p>';
-  d.innerHTML='<div style="width:100%;max-width:400px;background:#fff;border-radius:18px;padding:18px;font-family:inherit;color:#241a26">'
-    +'<div style="font-weight:800;font-size:1rem">Entrega inmediata</div>'
-    +'<div style="font-size:.76rem;color:#8b7f8a;margin:3px 0 10px">'+filas.length+' producto'+(filas.length===1?'':'s')+' · '+unidades+' unidad'+(unidades===1?'':'es')+'</div>'
-    +'<div style="max-height:56vh;overflow-y:auto">'+cuerpo+'</div>'
-    +'<div style="display:flex;gap:8px;margin-top:14px">'
-      +'<button id="ei-l-copiar" type="button" style="flex:1;padding:12px;border-radius:12px;border:1px solid #eadfe7;background:#fff;font-weight:700">Copiar lista</button>'
-      +'<button id="ei-l-cerrar" type="button" style="flex:1;padding:12px;border-radius:12px;border:none;background:#ae056c;color:#fff;font-weight:800">Cerrar</button>'
-    +'</div></div>';
-  document.body.appendChild(d);
-  document.getElementById('ei-l-cerrar').onclick=function(){ d.parentNode.removeChild(d); };
-  document.getElementById('ei-l-copiar').onclick=function(){
-    var txt='ENTREGA INMEDIATA ('+filas.length+' productos, '+unidades+' unidades)\n'
-      + filas.map(function(f){ return f.c+'  '+f.n+'  x'+f.q; }).join('\n');
-    try{
-      navigator.clipboard.writeText(txt).then(function(){
-        var b=document.getElementById('ei-l-copiar'); b.textContent='✓ Copiada';
-      }).catch(function(){ alert(txt); });
-    }catch(e){ alert(txt); }
-  };
-}
-var editandoEI=null, fotoEI='';
 function abrirFormExtra(cod){
   var prev=document.getElementById('ei-form'); if(prev) prev.parentNode.removeChild(prev);
   var ex=null;
