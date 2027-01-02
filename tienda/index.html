@@ -377,6 +377,9 @@ function guardar(){try{localStorage.setItem(clavePedido(),JSON.stringify(pedido)
 function porCod(c){for(var i=0;i<PROD.length;i++) if(PROD[i].c===String(c)) return PROD[i]; return null;}
 /* entrega inmediata: lo que tiene stock figura como Disponible y solo eso se vende */
 var STOCK={};
+/* precios de entrega inmediata: en el catalogo figuran a 27.900, pero si se vende
+   desde entrega inmediata (el producto esta Disponible) valen 33.200 */
+var PRECIO_EI={'325':33200,'415':33200,'330':33200,'329':33200};
 function dispDe(c){ return STOCK[String(c)]||0; }
 function cargarStock(){
   return fetch(CFG.STOCK_URL,{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
@@ -394,15 +397,24 @@ function cargarStock(){
 }
 function cantDe(c){for(var i=0;i<pedido.length;i++) if(pedido[i].c===String(c)) return pedido[i].q; return 0;}
 /* precio segun quien esta logueado: la consejera paga el precio preferencial */
-function precioDe(p){ if(!p) return 0; var c=consActual(); if(c && p.pc) return p.pc; return p.p; }
+function precioDe(p){
+  if(!p) return 0;
+  var c=consActual();
+  var ei=PRECIO_EI[String(p.c)];
+  if(ei && dispDe(p.c)) return (c && p.pc) ? p.pc : ei;   // entrega inmediata: 33.200 (la consejera sigue pagando su costo)
+  if(c && p.pc) return p.pc;
+  return p.p;
+}
 function precioItem(x){ var p=porCod(x.c); return p ? precioDe(p) : x.p; }
 function precioHtml(p){
-  if(!consActual() || !p.pc) return plata(p.p);
+  var base=precioDe(p);                        // cliente: 33.200 si es entrega inmediata, si no el del catalogo
+  if(!consActual() || !p.pc) return plata(base);
+  var venta=(PRECIO_EI[String(p.c)] && dispDe(p.c)) ? PRECIO_EI[String(p.c)] : p.p;
   var h='<div style="display:flex;flex-direction:column;gap:3px;align-items:flex-start">'
     +'<span style="font-size:.64rem;font-weight:800;letter-spacing:.05em;color:#6b6273">COSTO</span>'
     +'<span style="font-size:1.02rem;font-weight:800;color:#ae056c">'+plata(p.pc)+'</span>';
-  if(p.p>p.pc) h+='<span style="background:#e8f5e9;color:#2e7d32;font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:999px">Ganás '+plata(p.p-p.pc)+'</span>';
-  h+='<span style="font-size:.7rem;color:#9b93a3;text-decoration:line-through">Revista '+plata(p.p)+'</span></div>';
+  if(venta>p.pc) h+='<span style="background:#e8f5e9;color:#2e7d32;font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:999px">Ganás '+plata(venta-p.pc)+'</span>';
+  h+='<span style="font-size:.7rem;color:#9b93a3;text-decoration:line-through">Revista '+plata(venta)+'</span></div>';
   return h;
 }
 function pintarSesionCons(){
@@ -851,7 +863,7 @@ window.addEventListener('storage',function(e){ if(e.key===clavePedido()){ pedido
 /* ===================== PWA ===================== */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js?v=6', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('./sw.js?v=7', { updateViaCache: 'none' }).then(function (reg) {
       try { reg.update(); } catch (e) {}
     }).catch(function () {});
   });
