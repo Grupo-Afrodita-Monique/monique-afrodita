@@ -460,7 +460,7 @@ function filtrar(){
 function tarjeta(p){
   var q=cantDe(p.c);
   return '<article class="card'+(q?' en':'')+'" data-c="'+p.c+'">'
-   +'<div class="ph" data-ver="'+p.c+'">'+(p.f?foto(p):'<span class="sf">M</span>')+(/OFERTA/i.test(p.k)?'<span class="tag">Oferta</span>':'')+(dispDe(p.c)?'<span class="tag disp">Disponible</span>':'')+'</div>'
+   +'<div class="ph" data-ver="'+p.c+'">'+(p.fotoUrl?'<img src="'+p.fotoUrl+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">':(p.f?foto(p):'<span class="sf">M</span>'))+(/OFERTA/i.test(p.k)?'<span class="tag">Oferta</span>':'')+(dispDe(p.c)?'<span class="tag disp">Disponible</span>':'')+'</div>'
    +'<div class="ci"><div class="ck">'+esc(p.k.toLowerCase())+'</div><div class="cn" data-ver="'+p.c+'">'+esc(p.n)+'</div><div class="cp">'+precioHtml(p)+'</div>'
    +'<button class="add" data-add="'+p.c+'" type="button">Agregar al pedido</button>'
    +'<div class="qty"><button data-menos="'+p.c+'" type="button" aria-label="Quitar uno">−</button><span>'+(q||1)+'</span><button data-mas="'+p.c+'" type="button" aria-label="Sumar uno">+</button></div>'
@@ -705,6 +705,7 @@ function pantallaAdmin(){
     +'<button class="op" data-esc="stockmas" type="button"><span class="e">➕</span><span><b>Agregar stock</b><small>Sumar unidades</small></span></button>'
     +'<button class="op" data-extra="1" type="button"><span class="e">🛒</span><span><b>Producto de entrega inmediata</b><small>Cargar manual o por escaneo</small></span></button>'
     +'<button class="op" data-ei-list="1" type="button"><span class="e">📋</span><span><b>Listado de entrega inmediata</b><small>Ver todo lo cargado</small></span></button>'
+    +'<button class="op" data-ei-zero="1" type="button"><span class="e">🧹</span><span><b>Poner entrega inmediata en cero</b><small>Borrar todo lo cargado</small></span></button>'
     +'</div>'
     +'<div style="margin:16px 0 8px;font-size:.78rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--gr)">Módulos de la app</div>'
     +'<div class="ops">'
@@ -926,7 +927,7 @@ function cargarExtras(){
 function aplicarExtras(){
   PROD=PROD.filter(function(p){return !p.ei;});
   EXTRAS.forEach(function(x){
-    PROD.push({c:String(x.c),n:x.n,p:Number(x.p)||0,pc:Number(x.pc)||0,k:x.k||'ENTREGA INMEDIATA',f:0,g:-1,ei:true,stock:Number(x.stock)||1});
+    PROD.push({c:String(x.c),n:x.n,p:Number(x.p)||0,pc:Number(x.pc)||0,k:x.k||'ENTREGA INMEDIATA',f:0,fotoUrl:(x.foto||''),g:-1,ei:true,stock:Number(x.stock)||1});
     STOCK[String(x.c)]=Number(x.stock)||1;
   });
   try{ pintarExtras(); }catch(e){}
@@ -949,6 +950,7 @@ function pintarExtras(){
     h+='<div style="margin-top:6px">'+EXTRAS.map(function(x){
       return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f0e3ec;font-size:.8rem">'
         +'<span style="flex:1">'+esc(x.c)+' · '+esc(x.n)+'</span><b>'+plata(x.p)+'</b>'
+        +'<button data-ei-edit="'+esc(x.c)+'" type="button" style="border:none;background:#eef2ff;color:#3b4a8b;border-radius:8px;padding:4px 9px;font-weight:700">✏️</button>'
         +'<button data-ei-del="'+esc(x.c)+'" type="button" style="border:none;background:#fde8f2;color:#ae056c;border-radius:8px;padding:4px 9px;font-weight:700">🗑</button></div>';
     }).join('')+'</div>';
   }
@@ -982,7 +984,9 @@ function listadoEI(){
         return '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f4e8ef;font-size:.82rem">'
           +'<span style="font-family:ui-monospace,monospace;color:#8b7f8a;min-width:46px">'+esc(f.c)+'</span>'
           +'<span style="flex:1;line-height:1.25">'+esc(f.n)+'</span>'
-          +'<b style="min-width:26px;text-align:right">'+f.q+'</b></div>';
+          +'<b style="min-width:26px;text-align:right">'+f.q+'</b>'
+          +(f.o==='tienda'?'<button data-ei-edit="'+esc(f.c)+'" type="button" style="border:none;background:#eef2ff;color:#3b4a8b;border-radius:8px;padding:3px 8px;font-weight:700;margin-left:6px">✏️</button>':'')
+          +'</div>';
       }).join('')
     : '<p style="font-size:.85rem;color:#8b7f8a;padding:14px 0">Todavía no hay nada cargado en entrega inmediata.</p>';
   d.innerHTML='<div style="width:100%;max-width:400px;background:#fff;border-radius:18px;padding:18px;font-family:inherit;color:#241a26">'
@@ -1005,24 +1009,38 @@ function listadoEI(){
     }catch(e){ alert(txt); }
   };
 }
-function abrirFormExtra(){
+var editandoEI=null, fotoEI='';
+function abrirFormExtra(cod){
   var prev=document.getElementById('ei-form'); if(prev) prev.parentNode.removeChild(prev);
+  var ex=null;
+  if(cod){ for(var i=0;i<EXTRAS.length;i++){ if(String(EXTRAS[i].c)===String(cod)) ex=EXTRAS[i]; } }
+  editandoEI = ex ? String(ex.c) : null;
+  fotoEI = ex && ex.foto ? ex.foto : '';
   var d=document.createElement('div');
   d.id='ei-form';
   d.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(20,10,20,.55);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto';
   d.innerHTML='<div style="width:100%;max-width:360px;background:#fff;border-radius:18px;padding:18px;font-family:inherit;color:#241a26">'
-    +'<div style="font-weight:800;font-size:1rem;margin-bottom:4px">Producto de entrega inmediata</div>'
-    +'<div style="font-size:.75rem;color:#8b7f8a;margin-bottom:12px">Lo ven todas las consejeras y clientas.</div>'
+    +'<div style="font-weight:800;font-size:1rem;margin-bottom:4px">'+(ex?'Editar producto':'Producto de entrega inmediata')+'</div>'
+    +'<div style="font-size:.75rem;color:#8b7f8a;margin-bottom:12px">'+(ex?'Cambiá lo que necesites, incluida la foto.':'Lo ven todas las consejeras y clientas.')+'</div>'
+    +'<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:8px">'
+      +'<div id="ei-foto-prev" style="width:74px;height:74px;border-radius:12px;background:#f6eef3;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-weight:800;color:#c9b6c3">'
+        +(fotoEI?'<img src="'+fotoEI+'" style="width:100%;height:100%;object-fit:cover">':'M')+'</div>'
+      +'<div style="flex:1">'
+        +'<input id="ei-foto" type="file" accept="image/*" capture="environment" style="display:none">'
+        +'<button id="ei-foto-btn" type="button" style="width:100%;padding:10px;border-radius:11px;border:1px solid #eadfe7;background:#fff;font-weight:700;font-size:.82rem">📷 '+(fotoEI?'Cambiar foto':'Agregar foto')+'</button>'
+        +'<button id="ei-foto-quitar" type="button" style="width:100%;margin-top:6px;padding:7px;border-radius:11px;border:none;background:#fdf1f7;color:#ae056c;font-weight:700;font-size:.74rem;'+(fotoEI?'':'display:none')+'">Quitar foto</button>'
+      +'</div>'
+    +'</div>'
     +'<label style="font-size:.72rem;font-weight:700;color:#8b7f8a">Código</label>'
-    +'<div style="display:flex;gap:6px;margin:3px 0 10px"><input id="ei-cod" inputmode="numeric" placeholder="Escaneá o escribí" style="flex:1;padding:11px;border:1px solid #eadfe7;border-radius:11px;font-size:.95rem">'
-    +'<button id="ei-cam" type="button" style="border:none;background:#fde8f2;color:#ae056c;border-radius:11px;padding:0 12px;font-weight:800">📷</button></div>'
+    +'<div style="display:flex;gap:6px;margin:3px 0 10px"><input id="ei-cod" inputmode="numeric" placeholder="Escaneá o escribí" value="'+(ex?esc(ex.c):'')+'" '+(ex?'readonly style="flex:1;padding:11px;border:1px solid #eadfe7;border-radius:11px;font-size:.95rem;background:#f7f2f5;color:#8b7f8a"':'style="flex:1;padding:11px;border:1px solid #eadfe7;border-radius:11px;font-size:.95rem"')+'>'
+      +'<button id="ei-cam" type="button" style="border:none;background:#fde8f2;color:#ae056c;border-radius:11px;padding:0 12px;font-weight:800;'+(ex?'display:none':'')+'">📷</button></div>'
     +'<div id="ei-cam-box" style="display:none;margin-bottom:10px"></div>'
     +'<label style="font-size:.72rem;font-weight:700;color:#8b7f8a">Nombre</label>'
-    +'<input id="ei-nom" style="width:100%;padding:11px;border:1px solid #eadfe7;border-radius:11px;margin:3px 0 10px;font-size:.95rem">'
+    +'<input id="ei-nom" value="'+(ex?esc(ex.n):'')+'" style="width:100%;padding:11px;border:1px solid #eadfe7;border-radius:11px;margin:3px 0 10px;font-size:.95rem">'
     +'<div style="display:flex;gap:8px">'
-    +'<div style="flex:1"><label style="font-size:.72rem;font-weight:700;color:#8b7f8a">Precio</label><input id="ei-pre" inputmode="decimal" style="width:100%;padding:11px;border:1px solid #eadfe7;border-radius:11px;margin-top:3px;font-size:.95rem"></div>'
-    +'<div style="flex:1"><label style="font-size:.72rem;font-weight:700;color:#8b7f8a">Precio consejera</label><input id="ei-pc" inputmode="decimal" style="width:100%;padding:11px;border:1px solid #eadfe7;border-radius:11px;margin-top:3px;font-size:.95rem"></div>'
-    +'<div style="width:70px"><label style="font-size:.72rem;font-weight:700;color:#8b7f8a">Stock</label><input id="ei-st" inputmode="numeric" value="1" style="width:100%;padding:11px;border:1px solid #eadfe7;border-radius:11px;margin-top:3px;font-size:.95rem"></div>'
+    +'<div style="flex:1"><label style="font-size:.72rem;font-weight:700;color:#8b7f8a">Precio</label><input id="ei-pre" inputmode="decimal" value="'+(ex?ex.p:'')+'" style="width:100%;padding:11px;border:1px solid #eadfe7;border-radius:11px;margin-top:3px;font-size:.95rem"></div>'
+    +'<div style="flex:1"><label style="font-size:.72rem;font-weight:700;color:#8b7f8a">Precio consejera</label><input id="ei-pc" inputmode="decimal" value="'+(ex&&ex.pc?ex.pc:'')+'" style="width:100%;padding:11px;border:1px solid #eadfe7;border-radius:11px;margin-top:3px;font-size:.95rem"></div>'
+    +'<div style="width:70px"><label style="font-size:.72rem;font-weight:700;color:#8b7f8a">Stock</label><input id="ei-st" inputmode="numeric" value="'+(ex?(ex.stock||1):1)+'" style="width:100%;padding:11px;border:1px solid #eadfe7;border-radius:11px;margin-top:3px;font-size:.95rem"></div>'
     +'</div>'
     +'<p id="ei-msg" style="font-size:.78rem;color:#ae056c;min-height:18px;margin:8px 0 0"></p>'
     +'<div style="display:flex;gap:8px;margin-top:6px">'
@@ -1033,7 +1051,42 @@ function abrirFormExtra(){
   document.getElementById('ei-cerrar').onclick=function(){ d.parentNode.removeChild(d); };
   document.getElementById('ei-cam').onclick=function(){ camaraExtra(); };
   document.getElementById('ei-guardar').onclick=function(){ guardarExtra(); };
-  setTimeout(function(){ try{ document.getElementById('ei-cod').focus(); }catch(e){} },120);
+  document.getElementById('ei-foto-btn').onclick=function(){ document.getElementById('ei-foto').click(); };
+  document.getElementById('ei-foto').onchange=function(e){
+    var f=e.target.files&&e.target.files[0]; if(!f) return;
+    achicarFoto(f,function(dataUrl){
+      fotoEI=dataUrl;
+      var prev=document.getElementById('ei-foto-prev');
+      if(prev) prev.innerHTML='<img src="'+dataUrl+'" style="width:100%;height:100%;object-fit:cover">';
+      var q=document.getElementById('ei-foto-quitar'); if(q) q.style.display='';
+      var b=document.getElementById('ei-foto-btn'); if(b) b.textContent='📷 Cambiar foto';
+    });
+  };
+  document.getElementById('ei-foto-quitar').onclick=function(){
+    fotoEI='';
+    var prev=document.getElementById('ei-foto-prev'); if(prev) prev.innerHTML='M';
+    this.style.display='none';
+    var b=document.getElementById('ei-foto-btn'); if(b) b.textContent='📷 Agregar foto';
+  };
+  if(!ex) setTimeout(function(){ try{ document.getElementById('ei-cod').focus(); }catch(e){} },120);
+}
+function achicarFoto(file, cb){
+  try{
+    var lector=new FileReader();
+    lector.onload=function(){
+      var img=new Image();
+      img.onload=function(){
+        var max=620, w=img.width, hh=img.height;
+        if(w>max||hh>max){ if(w>=hh){ hh=Math.round(hh*max/w); w=max; } else { w=Math.round(w*max/hh); hh=max; } }
+        var c=document.createElement('canvas'); c.width=w; c.height=hh;
+        c.getContext('2d').drawImage(img,0,0,w,hh);
+        try{ cb(c.toDataURL('image/jpeg',0.72)); }catch(e){ cb(''); }
+      };
+      img.onerror=function(){ cb(''); };
+      img.src=String(lector.result||'');
+    };
+    lector.readAsDataURL(file);
+  }catch(e){ cb(''); }
 }
 var camExtra=null;
 function camaraExtra(){
@@ -1063,7 +1116,7 @@ function guardarExtra(){
   if(!nom){ msg.textContent='Falta el nombre'; return; }
   if(!(pre>0)){ msg.textContent='Poné un precio'; return; }
   msg.textContent='Guardando…';
-  fetch(CFG.EXTRA_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',clave:CFG.EI_CLAVE,producto:{c:cod,n:nom,p:pre,pc:pc,stock:st}})})
+  fetch(CFG.EXTRA_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',clave:CFG.EI_CLAVE,producto:{c:cod,n:nom,p:pre,pc:pc,stock:st,foto:fotoEI||''}})})
     .then(function(r){return r.json();})
     .then(function(d){
       if(!d||!d.ok){ msg.textContent=(d&&d.error)||'No se pudo guardar'; return; }
@@ -1077,11 +1130,41 @@ function borrarExtra(cod){
   fetch(CFG.EXTRA_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',clave:CFG.EI_CLAVE,codigo:cod})})
     .then(function(r){return r.json();}).then(function(){ cargarExtras(); }).catch(function(){});
 }
+function ponerCeroEI(){
+  var filas=filasEI();
+  var unidades=filas.reduce(function(a,f){return a+f.q;},0);
+  if(!filas.length){ alert('Entrega inmediata ya está en cero.'); return; }
+  if(!confirm('¿Poner entrega inmediata en cero?\n\nSe borran '+filas.length+' productos y '+unidades+' unidades.\nNo se puede deshacer.')) return;
+  var pendientes=filas.length, errores=0;
+  function fin(){
+    pendientes--;
+    if(pendientes>0) return;
+    cargarExtras().then(function(){
+      cargarStock().then(function(){ alert(errores? 'Se puso en cero, con '+errores+' problema(s).' : 'Entrega inmediata quedó en cero.'); });
+    });
+  }
+  // 1) borrar la lista de la tienda
+  fetch(CFG.EXTRA_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'clearAll',clave:CFG.EI_CLAVE})})
+    .then(function(r){return r.json();})
+    .catch(function(){ errores++; })
+    .then(function(){
+      // 2) poner en cero el stock compartido de lo que tenga unidades
+      var codigos=Object.keys(STOCK||{}).filter(function(c){ return (Number(STOCK[c])||0)>0; });
+      if(!codigos.length){ pendientes=1; fin(); return; }
+      pendientes=codigos.length;
+      codigos.forEach(function(c){
+        fetch(CFG.STOCK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:String(c),stock:0})})
+          .then(function(){ fin(); }).catch(function(){ errores++; fin(); });
+      });
+    });
+}
 document.addEventListener('click',function(e){
   var t=e.target;
   if(t.closest&&t.closest('[data-ei-del]')){ e.preventDefault(); borrarExtra(t.closest('[data-ei-del]').getAttribute('data-ei-del')); return; }
   if(t.closest&&t.closest('[data-extra]')){ e.preventDefault(); abrirFormExtra(); return; }
   if(t.closest&&t.closest('[data-ei-list]')){ e.preventDefault(); listadoEI(); return; }
+  if(t.closest&&t.closest('[data-ei-zero]')){ e.preventDefault(); ponerCeroEI(); return; }
+  if(t.closest&&t.closest('[data-ei-edit]')){ e.preventDefault(); abrirFormExtra(t.closest('[data-ei-edit]').getAttribute('data-ei-edit')); return; }
 });
 
 /* ===================== arranque ===================== */
