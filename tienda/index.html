@@ -239,6 +239,7 @@ img{display:block;max-width:100%}
   <nav class="cats" id="cats" aria-label="Categorías"></nav>
 
   <div class="sec-h"><h2 id="tit">Todos los productos</h2><span id="cnt"></span></div>
+  <div id="ei-sec"></div>
   <div class="grid" id="grid"></div>
   <button class="mas" id="mas" style="display:none">Ver más productos</button>
   <p class="vacio" id="vacio" style="display:none">No encontramos productos con esa búsqueda.</p>
@@ -312,6 +313,8 @@ var CFG = {
   SENA:        0.50,                           // se paga el 50% ahora y el resto al entregar
   ALIAS: 'paolamonique', TITULAR: 'Paola Galeano', CUIT: '27-32977640-4',
   CAMPANIA: '01-enero-2027',
+  EXTRA_URL: 'https://lyra-214199ac.base44.app/functions/productosExtra',
+  EI_CLAVE: 'monique-ei-2027',
   CLAVE_PEDIDO: 'monique_tienda_pedido',       // la tienda guarda SU pedido aparte (no toca el de la app)
   STOCK_URL: 'https://solene-3c64045a.base44.app/functions/stockSync'   // entrega inmediata: codigo -> unidades
 };
@@ -440,6 +443,7 @@ function filtrar(){
   var _esCons=!!consActual();
   filtrado=PROD.filter(function(p){
     if(p.t==='m' && !_esCons) return false;   // miscelaneos y muestras: solo con sesion de consejera
+    if(p.ei) return false;   // entrega inmediata: tiene su propia seccion arriba
     if(grupo>0 && p.g!==grupo) return false;
     if(q && norm(p.n).indexOf(q)<0 && p.c.toLowerCase().indexOf(q)<0) return false;
     return true;
@@ -699,6 +703,7 @@ function pantallaAdmin(){
     +'<button class="op" data-esc="venta" type="button"><span class="e">💰</span><span><b>Venta</b><small>Solo entrega inmediata</small></span></button>'
     +'<button class="op" data-esc="stock0" type="button"><span class="e">📦</span><span><b>Stock desde cero</b><small>Conteo de mercadería</small></span></button>'
     +'<button class="op" data-esc="stockmas" type="button"><span class="e">➕</span><span><b>Agregar stock</b><small>Sumar unidades</small></span></button>'
+    +'<button class="op" data-extra="1" type="button"><span class="e">🛒</span><span><b>Producto de entrega inmediata</b><small>Cargar manual o por escaneo</small></span></button>'
     +'</div>'
     +'<div style="margin:16px 0 8px;font-size:.78rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--gr)">Módulos de la app</div>'
     +'<div class="ops">'
@@ -908,6 +913,124 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   }, 9000);
 })();
 
+/* ===================== entrega inmediata compartida ===================== */
+/* Lista que vive en el backend: lo que carga una lo ven todas las consejeras y clientas */
+var EXTRAS=[];
+function cargarExtras(){
+  return fetch(CFG.EXTRA_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'getAll'}),cache:'no-store'})
+    .then(function(r){return r.json();})
+    .then(function(d){ EXTRAS=(d&&d.productos)?d.productos:[]; aplicarExtras(); return EXTRAS; })
+    .catch(function(){ EXTRAS=[]; aplicarExtras(); return []; });
+}
+function aplicarExtras(){
+  PROD=PROD.filter(function(p){return !p.ei;});
+  EXTRAS.forEach(function(x){
+    PROD.push({c:String(x.c),n:x.n,p:Number(x.p)||0,pc:Number(x.pc)||0,k:x.k||'ENTREGA INMEDIATA',f:0,g:-1,ei:true,stock:Number(x.stock)||1});
+    STOCK[String(x.c)]=Number(x.stock)||1;
+  });
+  try{ pintarExtras(); }catch(e){}
+  try{ filtrar(); }catch(e){}
+}
+function pintarExtras(){
+  var sec=document.getElementById('ei-sec'); if(!sec) return;
+  if(!EXTRAS.length){ sec.innerHTML=''; return; }
+  var admin=!!sesionAdmin;
+  var h='<div style="margin:18px 0 8px;display:flex;align-items:center;gap:8px">'
+    +'<span style="font-size:.78rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#ae056c">Entrega inmediata</span>'
+    +'<span style="font-size:.7rem;color:#8b7f8a">'+EXTRAS.length+' producto'+(EXTRAS.length===1?'':'s')+'</span></div>'
+    +'<div class="grid">';
+  EXTRAS.forEach(function(x){
+    var p=porCod(x.c)||{c:x.c,n:x.n,p:x.p,pc:x.pc,k:x.k,f:0};
+    h+=tarjeta(p);
+  });
+  h+='</div>';
+  if(admin){
+    h+='<div style="margin-top:6px">'+EXTRAS.map(function(x){
+      return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f0e3ec;font-size:.8rem">'
+        +'<span style="flex:1">'+esc(x.c)+' · '+esc(x.n)+'</span><b>'+plata(x.p)+'</b>'
+        +'<button data-ei-del="'+esc(x.c)+'" type="button" style="border:none;background:#fde8f2;color:#ae056c;border-radius:8px;padding:4px 9px;font-weight:700">🗑</button></div>';
+    }).join('')+'</div>';
+  }
+  sec.innerHTML=h;
+}
+function abrirFormExtra(){
+  var prev=document.getElementById('ei-form'); if(prev) prev.parentNode.removeChild(prev);
+  var d=document.createElement('div');
+  d.id='ei-form';
+  d.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(20,10,20,.55);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto';
+  d.innerHTML='<div style="width:100%;max-width:360px;background:#fff;border-radius:18px;padding:18px;font-family:inherit;color:#241a26">'
+    +'<div style="font-weight:800;font-size:1rem;margin-bottom:4px">Producto de entrega inmediata</div>'
+    +'<div style="font-size:.75rem;color:#8b7f8a;margin-bottom:12px">Lo ven todas las consejeras y clientas.</div>'
+    +'<label style="font-size:.72rem;font-weight:700;color:#8b7f8a">Código</label>'
+    +'<div style="display:flex;gap:6px;margin:3px 0 10px"><input id="ei-cod" inputmode="numeric" placeholder="Escaneá o escribí" style="flex:1;padding:11px;border:1px solid #eadfe7;border-radius:11px;font-size:.95rem">'
+    +'<button id="ei-cam" type="button" style="border:none;background:#fde8f2;color:#ae056c;border-radius:11px;padding:0 12px;font-weight:800">📷</button></div>'
+    +'<div id="ei-cam-box" style="display:none;margin-bottom:10px"></div>'
+    +'<label style="font-size:.72rem;font-weight:700;color:#8b7f8a">Nombre</label>'
+    +'<input id="ei-nom" style="width:100%;padding:11px;border:1px solid #eadfe7;border-radius:11px;margin:3px 0 10px;font-size:.95rem">'
+    +'<div style="display:flex;gap:8px">'
+    +'<div style="flex:1"><label style="font-size:.72rem;font-weight:700;color:#8b7f8a">Precio</label><input id="ei-pre" inputmode="decimal" style="width:100%;padding:11px;border:1px solid #eadfe7;border-radius:11px;margin-top:3px;font-size:.95rem"></div>'
+    +'<div style="flex:1"><label style="font-size:.72rem;font-weight:700;color:#8b7f8a">Precio consejera</label><input id="ei-pc" inputmode="decimal" style="width:100%;padding:11px;border:1px solid #eadfe7;border-radius:11px;margin-top:3px;font-size:.95rem"></div>'
+    +'<div style="width:70px"><label style="font-size:.72rem;font-weight:700;color:#8b7f8a">Stock</label><input id="ei-st" inputmode="numeric" value="1" style="width:100%;padding:11px;border:1px solid #eadfe7;border-radius:11px;margin-top:3px;font-size:.95rem"></div>'
+    +'</div>'
+    +'<p id="ei-msg" style="font-size:.78rem;color:#ae056c;min-height:18px;margin:8px 0 0"></p>'
+    +'<div style="display:flex;gap:8px;margin-top:6px">'
+    +'<button id="ei-cerrar" type="button" style="flex:1;padding:13px;border-radius:12px;border:1px solid #eadfe7;background:#fff;font-weight:700">Cancelar</button>'
+    +'<button id="ei-guardar" type="button" style="flex:1;padding:13px;border-radius:12px;border:none;background:#ae056c;color:#fff;font-weight:800">Guardar</button>'
+    +'</div></div>';
+  document.body.appendChild(d);
+  document.getElementById('ei-cerrar').onclick=function(){ d.parentNode.removeChild(d); };
+  document.getElementById('ei-cam').onclick=function(){ camaraExtra(); };
+  document.getElementById('ei-guardar').onclick=function(){ guardarExtra(); };
+  setTimeout(function(){ try{ document.getElementById('ei-cod').focus(); }catch(e){} },120);
+}
+var camExtra=null;
+function camaraExtra(){
+  var box=document.getElementById('ei-cam-box');
+  if(!window.Html5Qrcode){ box.style.display='block'; box.innerHTML='<p style="font-size:.78rem;color:#8b7f8a">No se pudo cargar el lector.</p>'; return; }
+  box.style.display='block';
+  box.innerHTML='<div id="ei-cam-reader" style="border-radius:12px;overflow:hidden"></div>';
+  try{
+    camExtra=new Html5Qrcode('ei-cam-reader');
+    camExtra.start({facingMode:'environment'},{fps:10,qrbox:{width:230,height:230}},function(txt){
+      var cod=String(txt||'').replace(/[^0-9]/g,'')||String(txt||'');
+      var inp=document.getElementById('ei-cod'); if(inp) inp.value=cod;
+      try{ camExtra.stop(); }catch(e){}
+      box.style.display='none';
+      var n=document.getElementById('ei-nom'); if(n&&!n.value) n.focus();
+    },function(){}).catch(function(){ box.innerHTML='<p style="font-size:.78rem;color:#8b7f8a">No pudimos abrir la cámara.</p>'; });
+  }catch(e){ box.innerHTML='<p style="font-size:.78rem;color:#8b7f8a">No pudimos abrir la cámara.</p>'; }
+}
+function guardarExtra(){
+  var cod=(document.getElementById('ei-cod').value||'').trim();
+  var nom=(document.getElementById('ei-nom').value||'').trim();
+  var pre=parseFloat((document.getElementById('ei-pre').value||'').replace(',','.'));
+  var pc=parseFloat((document.getElementById('ei-pc').value||'').replace(',','.'))||0;
+  var st=parseInt(document.getElementById('ei-st').value||'1',10)||1;
+  var msg=document.getElementById('ei-msg');
+  if(!cod){ msg.textContent='Falta el código'; return; }
+  if(!nom){ msg.textContent='Falta el nombre'; return; }
+  if(!(pre>0)){ msg.textContent='Poné un precio'; return; }
+  msg.textContent='Guardando…';
+  fetch(CFG.EXTRA_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',clave:CFG.EI_CLAVE,producto:{c:cod,n:nom,p:pre,pc:pc,stock:st}})})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(!d||!d.ok){ msg.textContent=(d&&d.error)||'No se pudo guardar'; return; }
+      var f=document.getElementById('ei-form'); if(f) f.parentNode.removeChild(f);
+      cargarExtras();
+    })
+    .catch(function(){ msg.textContent='Sin conexión, probá de nuevo'; });
+}
+function borrarExtra(cod){
+  if(!confirm('¿Borrar '+cod+' de entrega inmediata?')) return;
+  fetch(CFG.EXTRA_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',clave:CFG.EI_CLAVE,codigo:cod})})
+    .then(function(r){return r.json();}).then(function(){ cargarExtras(); }).catch(function(){});
+}
+document.addEventListener('click',function(e){
+  var t=e.target;
+  if(t.closest&&t.closest('[data-ei-del]')){ e.preventDefault(); borrarExtra(t.closest('[data-ei-del]').getAttribute('data-ei-del')); return; }
+  if(t.closest&&t.closest('[data-extra]')){ e.preventDefault(); abrirFormExtra(); return; }
+});
+
 /* ===================== arranque ===================== */
 fetch('productos.json?v=1').then(function(r){return r.json();}).then(function(d){
   PROD=d;
@@ -917,6 +1040,7 @@ fetch('productos.json?v=1').then(function(r){return r.json();}).then(function(d)
     p.g=otros;
     for(var i=1;i<GRUPOS.length-1;i++){ if(GRUPOS[i].re && GRUPOS[i].re.test(p.k.toUpperCase())){ p.g=i; break; } }
   });
+  try{ cargarExtras(); }catch(e){}
   // fotos de la portada: tres productos reales con foto
   var fav=['1229','153','3415'], h='';
   fav.forEach(function(c){var p=porCod(c); if(p&&p.f) h+='<picture><source type="image/webp" srcset="../img/webp/'+c+'.webp"><img src="../img/'+c+'.jpg" alt="'+esc(p.n)+'" loading="eager" decoding="async"></picture>';});
