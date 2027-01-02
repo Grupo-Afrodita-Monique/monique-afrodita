@@ -1,10 +1,10 @@
-// Monique · Tienda — service worker v7
-// Red primero (siempre muestra lo último). El caché es solo respaldo sin internet.
-// v2: no guarda fotos (eran cientos y llenaban el teléfono), solo borra SUS cachés,
-//     y NUNCA devuelve un error de navegación: eso era lo que dejaba la pantalla negra.
-var CACHE = 'monique-tienda-v13';
+// Monique · Tienda — service worker v8
+// Red primero, caché como respaldo. Con tiempo máximo de espera: si la red se cuelga,
+// muestra lo guardado en vez de dejar la pantalla en negro.
+var CACHE = 'monique-tienda-v14';
 var PREFIJO = 'monique-tienda-';
 var SHELL = ['./', './index.html', './manifest.json', './productos.json', './icon-192.png', './icon-512.png'];
+var ESPERA = 6000;
 
 var AVISO = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">' +
   '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Monique</title><style>' +
@@ -20,6 +20,20 @@ function avisoHtml() {
   return new Response(AVISO, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }
 
+function conEspera(promesa, ms) {
+  return new Promise(function (resolver, rechazar) {
+    var listo = false;
+    var t = setTimeout(function () { if (!listo) { listo = true; rechazar(new Error('sin respuesta')); } }, ms);
+    promesa.then(function (v) {
+      if (listo) return;
+      listo = true; clearTimeout(t); resolver(v);
+    }, function (e) {
+      if (listo) return;
+      listo = true; clearTimeout(t); rechazar(e);
+    });
+  });
+}
+
 self.addEventListener('install', function (e) {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function (c) {
@@ -32,13 +46,15 @@ self.addEventListener('install', function (e) {
 self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
-      // Solo borra los cachés de la TIENDA. Antes borraba también los de la app base
-      // y la base borraba los de la tienda: se rompían entre ellas.
       return Promise.all(keys.filter(function (k) {
         return k.indexOf(PREFIJO) === 0 && k !== CACHE;
       }).map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
   );
+});
+
+self.addEventListener('message', function (e) {
+  if (e.data === 'skipWaiting') self.skipWaiting();
 });
 
 self.addEventListener('fetch', function (e) {
@@ -49,22 +65,19 @@ self.addEventListener('fetch', function (e) {
 
   var esNavegacion = (req.mode === 'navigate');
   var esImagen = (req.destination === 'image');
+  var espera = esNavegacion ? ESPERA : 12000;
 
   e.respondWith(
-    fetch(req).then(function (res) {
-      // Las fotos NO se guardan: son 415 y el caché crecía sin límite hasta romper el teléfono.
+    conEspera(fetch(req), espera).then(function (res) {
       if (res && res.ok && !esImagen && /\.(html|json|js|css)$/.test(url.pathname)) {
         var copia = res.clone();
-        caches.open(CACHE).then(function (c) {
-          c.put(req, copia).catch(function () {});
-        }).catch(function () {});
+        caches.open(CACHE).then(function (c) { c.put(req, copia).catch(function () {}); }).catch(function () {});
       }
       return res;
     }).catch(function () {
       return caches.match(req, { ignoreSearch: true }).then(function (hit) {
         if (hit) return hit;
         if (esNavegacion) {
-          // El start_url lleva ?pwa=1 y el caché guarda ./index.html: por eso no lo encontraba.
           return caches.match('./index.html', { ignoreSearch: true }).then(function (shell) {
             return shell || avisoHtml();
           });
