@@ -1,7 +1,7 @@
 // Monique · Tienda — service worker v8
 // Red primero, caché como respaldo. Con tiempo máximo de espera: si la red se cuelga,
 // muestra lo guardado en vez de dejar la pantalla en negro.
-var CACHE = 'monique-tienda-v20';
+var CACHE = 'monique-tienda-v21';
 var PREFIJO = 'monique-tienda-';
 var SHELL = ['./', './index.html', './manifest.json', './productos.json', './icon-192.png', './icon-512.png', './ei-sello.png'];
 var ESPERA = 6000;

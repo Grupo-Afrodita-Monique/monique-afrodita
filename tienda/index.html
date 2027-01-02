@@ -338,8 +338,8 @@ function foto(p){
 /* ===================== categorias (agrupan las ~79 del catalogo en pocas y claras) ===================== */
 var GRUPOS = [
   {n:'Todo',              t:'Todos los productos', re:null},
-  {n:'Fragancias mujer',  t:'Fragancias femeninas', re:/FEMENINAS|VIOLETTE|LOVE PINK|BLACK FIRE|EXTRACTOS FEM/},
-  {n:'Fragancias hombre', t:'Fragancias masculinas', re:/MASCULINAS|EXTRACTOS MASC/},
+  {n:'Fragancias mujer',  t:'Fragancias femeninas', re:/FEMENINAS|VIOLETTE|LOVE PINK|EXTRACTOS FEM/},
+  {n:'Fragancias hombre', t:'Fragancias masculinas', re:/MASCULINAS|EXTRACTOS MASC|BLACK FIRE|FIRE ADVENTURE/},
   {n:'Unisex y niños',    t:'Fragancias unisex e infantiles', re:/UNISEX|CHICOS|BEBE/},
   {n:'Maquillaje',        t:'Maquillaje', re:/ESMALTES|DELINEADORES|LABIAL|VINYL|SOMBRAS|TINT|MASCARA|COVER|BESO|FACE|FIX|MAQUILLAJE|MANICURIA|DEPILACION/},
   {n:'Cuidado facial',    t:'Cuidado facial', re:/LIMPIEZA|ESTIMULACION|HUMECTACION|NUTRICION|COSMECEUTICA|BABA|SOLARES|REVOLUCION|AGE PROTECT|DETOX|SKIN|PHOTO|PDRN|AZELAICO|ALMENDRAS|EMULSION FRUTAL|GREEN SPA|JUIRA|NIA/},
@@ -350,6 +350,20 @@ var GRUPOS = [
   {n:'Ofertas',           t:'Ofertas y combos', re:/OFERTA/},
   {n:'Otros',             t:'Otros productos', re:/^$/}
 ];
+/* Rubro de los productos de entrega inmediata que NO estan en el catalogo de enero.
+   Verificado uno por uno: si un codigo no esta aca, no se le inventa la categoria. */
+var RUBRO_EXTRA={
+  '1039':'FRAGANCIAS CHICOS',        // PERF.NENE DIBU (infantil)
+  '2971':'FRAGANCIAS FEMENINAS',     // SOY AMOR (femenino)
+  '1141':'FRAGANCIAS MASCULINAS',    // PERF.MASC. CABALA + ROSA NEGRA
+  '703' :'FRAGANCIAS MASCULINAS',    // Perf.Masc.Fire Adventure
+  '1514':'FRAGANCIAS FEMENINAS'      // PERF.FEM. VIOLET CLASICO + VIOLET PLATA
+};
+function grupoDe(k){
+  var kk=String(k||'').toUpperCase();
+  for(var i=1;i<GRUPOS.length-1;i++){ if(GRUPOS[i].re && GRUPOS[i].re.test(kk)) return i; }
+  return GRUPOS.length-1;   // Otros
+}
 var PROD=[], filtrado=[], grupo=0, pagina=1, busca='';
 /* v4: cada consejera tiene su propio carrito y el cliente sin sesion tiene el suyo.
    Antes todos compartian una sola clave y por eso aparecia el pedido de otra persona. */
@@ -452,7 +466,7 @@ function filtrar(){
     return true;
   });
   // con fotos primero (se ve mas vendible), luego por nombre
-  filtrado.sort(function(a,b){ if(a.f!==b.f) return b.f-a.f; return a.n.localeCompare(b.n,'es'); });
+  filtrado.sort(function(a,b){ var fa=(a.f||a.fotoUrl)?1:0, fb=(b.f||b.fotoUrl)?1:0; if(fa!==fb) return fb-fa; return a.n.localeCompare(b.n,'es'); });
   pagina=1;
   var limpio = (grupo===0 && !q);
   $('hero').style.display = limpio ? '' : 'none';      // al filtrar: directo a los productos
@@ -912,7 +926,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ document.
 window.addEventListener('storage',function(e){ if(e.key===clavePedido()){ pedido=cargar(); actualizarBarra(true); filtrar(); } });
 
 /* ===================== PWA ===================== */
-var APP_VERSION = '2027-01-02-6';
+var APP_VERSION = '2027-01-02-7';
 /* Si el telefono tiene guardada una version vieja, se actualiza sola una vez. */
 function chequearVersion(){
   fetch('version.txt?x='+Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) {
@@ -1023,7 +1037,8 @@ function aplicarExtras(){
       base.stock=Number(x.stock)||1;
       if(x.foto && !base.f && !base.fotoUrl) base.fotoUrl=x.foto;   // foto propia, solo si el catalogo no tiene
     } else {
-      PROD.push({c:cod,n:x.n,p:Number(x.p)||0,pc:Number(x.pc)||0,k:x.k||'ENTREGA INMEDIATA',f:0,fotoUrl:(x.foto||''),g:-1,ei:true,stock:Number(x.stock)||1});
+      var rubro=RUBRO_EXTRA[cod]||x.k||'ENTREGA INMEDIATA';
+      PROD.push({c:cod,n:x.n,p:Number(x.p)||0,pc:Number(x.pc)||0,k:rubro,f:0,fotoUrl:(x.foto||''),g:grupoDe(rubro),ei:true,stock:Number(x.stock)||1});
     }
     STOCK_EI[cod]=Number(x.stock)||1;
   });
@@ -1279,11 +1294,7 @@ document.addEventListener('click',function(e){
 fetch('productos.json?v=1').then(function(r){return r.json();}).then(function(d){
   PROD=d;
   // cada producto queda en UN grupo (el primero que lo reconoce); los que no entran van a Otros
-  var otros=GRUPOS.length-1;
-  PROD.forEach(function(p){
-    p.g=otros;
-    for(var i=1;i<GRUPOS.length-1;i++){ if(GRUPOS[i].re && GRUPOS[i].re.test(p.k.toUpperCase())){ p.g=i; break; } }
-  });
+  PROD.forEach(function(p){ p.g=grupoDe(p.k); });
   try{ cargarExtras(); }catch(e){}
   // fotos de la portada: tres productos reales con foto
   var fav=['1229','153','3415'], h='';
