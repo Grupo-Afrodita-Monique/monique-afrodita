@@ -2,7 +2,7 @@
 // Red primero (siempre muestra lo último). El caché es solo respaldo sin internet.
 // v2: no guarda fotos (eran cientos y llenaban el teléfono), solo borra SUS cachés,
 //     y NUNCA devuelve un error de navegación: eso era lo que dejaba la pantalla negra.
-var CACHE = 'monique-tienda-v10';
+var CACHE = 'monique-tienda-v11';
 var PREFIJO = 'monique-tienda-';
 var SHELL = ['./', './index.html', './manifest.json', './productos.json', './icon-192.png', './icon-512.png'];
 
