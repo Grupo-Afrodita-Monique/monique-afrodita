@@ -79,7 +79,8 @@ img{display:block;max-width:100%}
 .tag.disp{left:auto;right:8px;background:#1b8a3a}
 .disp-line{display:inline-block;margin-top:6px;background:#e8f5e9;color:#1b8a3a;font-size:.68rem;font-weight:800;padding:3px 9px;border-radius:999px}
 .tag{position:absolute;top:8px;left:8px;background:var(--fu);color:#fff;font-size:.56rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:4px 8px;border-radius:999px}
-.tag.ei{top:auto;bottom:8px;left:8px;background:linear-gradient(135deg,#d4af37,#f7e6a3);color:#4a3608;border:1px solid #c9a227;box-shadow:0 3px 10px rgba(120,90,0,.3);font-size:.53rem;letter-spacing:.06em}
+.ph img.tag.ei{position:absolute;top:6px;right:6px;left:auto;bottom:auto;width:40%;max-width:68px;min-width:44px;height:auto;object-fit:contain;background:none;border:none;border-radius:0;padding:0;z-index:3;pointer-events:none;filter:drop-shadow(0 3px 8px rgba(90,60,0,.38))}
+.tag.disp.abajo{top:auto;bottom:8px;left:8px;right:auto}
 .ci{padding:10px 11px 12px;display:flex;flex-direction:column;flex:1}
 .ck{font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gr);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cn{font-size:.8rem;font-weight:700;line-height:1.25;color:var(--nx);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
@@ -462,7 +463,7 @@ function tarjeta(p){
   var q=cantDe(p.c);
   var marco = p.ei ? ' style="border:2px solid #d4af37;box-shadow:0 6px 20px rgba(212,175,55,.25);background:linear-gradient(180deg,#fffdf3,#fff)"' : '';
   return '<article class="card'+(q?' en':'')+'" data-c="'+p.c+'"'+marco+'>'
-   +'<div class="ph" data-ver="'+p.c+'">'+(p.fotoUrl?'<img src="'+p.fotoUrl+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">':(p.f?foto(p):'<span class="sf">M</span>'))+(/OFERTA/i.test(p.k)?'<span class="tag">Oferta</span>':'')+(dispDe(p.c)?'<span class="tag disp">Disponible</span>':'')+(p.ei?'<span class="tag ei">⚡ Entrega inmediata</span>':'')+'</div>'
+   +'<div class="ph" data-ver="'+p.c+'">'+(p.fotoUrl?'<img src="'+p.fotoUrl+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">':(p.f?foto(p):'<span class="sf">M</span>'))+(/OFERTA/i.test(p.k)?'<span class="tag">Oferta</span>':'')+(dispDe(p.c)?'<span class="tag disp'+(p.ei?' abajo':'')+'">Disponible</span>':'')+(p.ei?'<img class="tag ei" src="ei-sello.png" alt="Entrega inmediata" title="Entrega inmediata">':'')+'</div>'
    +'<div class="ci"><div class="ck">'+esc(p.k.toLowerCase())+'</div><div class="cn" data-ver="'+p.c+'">'+esc(p.n)+'</div><div class="cp">'+precioHtml(p)+'</div>'
    +'<button class="add" data-add="'+p.c+'" type="button">Agregar al pedido</button>'
    +'<div class="qty"><button data-menos="'+p.c+'" type="button" aria-label="Quitar uno">−</button><span>'+(q||1)+'</span><button data-mas="'+p.c+'" type="button" aria-label="Sumar uno">+</button></div>'
@@ -909,7 +910,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ document.
 window.addEventListener('storage',function(e){ if(e.key===clavePedido()){ pedido=cargar(); actualizarBarra(true); filtrar(); } });
 
 /* ===================== PWA ===================== */
-var APP_VERSION = '2027-01-02-3';
+var APP_VERSION = '2027-01-02-4';
 /* Si el telefono tiene guardada una version vieja, se actualiza sola una vez. */
 function chequearVersion(){
   fetch('version.txt?x='+Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) {
