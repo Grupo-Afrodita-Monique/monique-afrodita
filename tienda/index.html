@@ -389,6 +389,8 @@ function dispDe(c){ return STOCK[String(c)]||0; }
 function cargarStock(){
   return fetch(CFG.STOCK_URL,{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
     var s=(d&&d.stock)||{}, m={};
+    // se conserva lo que ya marcó la lista de entrega inmediata y se suma el stock compartido
+    Object.keys(STOCK||{}).forEach(function(k){ var v=parseInt(STOCK[k],10)||0; if(v>0) m[String(k)]=v; });
     Object.keys(s).forEach(function(k){ var v=parseInt(s[k],10)||0; if(v>0) m[String(k)]=v; });
     STOCK=m;
     try{ localStorage.setItem('monique_tienda_stock',JSON.stringify(m)); }catch(e){}
@@ -461,9 +463,10 @@ function filtrar(){
 }
 function tarjeta(p){
   var q=cantDe(p.c);
-  var marco = p.ei ? ' style="border:2px solid #d4af37;box-shadow:0 6px 20px rgba(212,175,55,.25);background:linear-gradient(180deg,#fffdf3,#fff)"' : '';
+  var ei = dispDe(p.c)>0 || !!p.ei;   // entrega inmediata: una sola condición para el marco, el sticker y Disponible
+  var marco = ei ? ' style="border:2px solid #d4af37;box-shadow:0 6px 20px rgba(212,175,55,.25);background:linear-gradient(180deg,#fffdf3,#fff)"' : '';
   return '<article class="card'+(q?' en':'')+'" data-c="'+p.c+'"'+marco+'>'
-   +'<div class="ph" data-ver="'+p.c+'">'+(p.fotoUrl?'<img src="'+p.fotoUrl+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">':(p.f?foto(p):'<span class="sf">M</span>'))+(/OFERTA/i.test(p.k)?'<span class="tag">Oferta</span>':'')+(dispDe(p.c)?'<span class="tag disp'+(p.ei?' abajo':'')+'">Disponible</span>':'')+(p.ei?'<img class="tag ei" src="ei-sello.png" alt="Entrega inmediata" title="Entrega inmediata">':'')+'</div>'
+   +'<div class="ph" data-ver="'+p.c+'">'+(p.fotoUrl?'<img src="'+p.fotoUrl+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">':(p.f?foto(p):'<span class="sf">M</span>'))+(/OFERTA/i.test(p.k)?'<span class="tag">Oferta</span>':'')+(dispDe(p.c)?'<span class="tag disp'+(ei?' abajo':'')+'">Disponible</span>':'')+(ei?'<img class="tag ei" src="ei-sello.png?v=2" alt="Entrega inmediata" title="Entrega inmediata">':'')+'</div>'
    +'<div class="ci"><div class="ck">'+esc(p.k.toLowerCase())+'</div><div class="cn" data-ver="'+p.c+'">'+esc(p.n)+'</div><div class="cp">'+precioHtml(p)+'</div>'
    +'<button class="add" data-add="'+p.c+'" type="button">Agregar al pedido</button>'
    +'<div class="qty"><button data-menos="'+p.c+'" type="button" aria-label="Quitar uno">−</button><span>'+(q||1)+'</span><button data-mas="'+p.c+'" type="button" aria-label="Sumar uno">+</button></div>'
@@ -910,7 +913,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ document.
 window.addEventListener('storage',function(e){ if(e.key===clavePedido()){ pedido=cargar(); actualizarBarra(true); filtrar(); } });
 
 /* ===================== PWA ===================== */
-var APP_VERSION = '2027-01-02-4';
+var APP_VERSION = '2027-01-02-5';
 /* Si el telefono tiene guardada una version vieja, se actualiza sola una vez. */
 function chequearVersion(){
   fetch('version.txt?x='+Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) {
