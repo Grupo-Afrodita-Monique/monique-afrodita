@@ -909,7 +909,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ document.
 window.addEventListener('storage',function(e){ if(e.key===clavePedido()){ pedido=cargar(); actualizarBarra(true); filtrar(); } });
 
 /* ===================== PWA ===================== */
-var APP_VERSION = '2027-01-02-2';
+var APP_VERSION = '2027-01-02-3';
 /* Si el telefono tiene guardada una version vieja, se actualiza sola una vez. */
 function chequearVersion(){
   fetch('version.txt?x='+Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) {
@@ -1084,6 +1084,7 @@ function pintarExtras(){
     +'</div>';
   sec.innerHTML=h;
 }
+var editandoEI=null, fotoEI='';   // antes se usaban sin declarar: en modo estricto eso cortaba el formulario
 function abrirFormExtra(cod){
   var prev=document.getElementById('ei-form'); if(prev) prev.parentNode.removeChild(prev);
   var ex=null;
