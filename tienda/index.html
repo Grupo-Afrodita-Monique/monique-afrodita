@@ -344,8 +344,10 @@ var PROD=[], filtrado=[], grupo=0, pagina=1, busca='';
 /* v4: cada consejera tiene su propio carrito y el cliente sin sesion tiene el suyo.
    Antes todos compartian una sola clave y por eso aparecia el pedido de otra persona. */
 var CLAVE_CARRITO_V2='monique_tienda_carrito_v2';
+var CLAVE_CONS_LIT='monique_tienda_consejera';
+function consDeDisco(){ try{ return JSON.parse(localStorage.getItem(CLAVE_CONS_LIT)||'null'); }catch(e){ return null; } }
 function clavePedido(){
-  var c=null; try{ c=consActual(); }catch(e){}
+  var c=consDeDisco();
   var cod=(c&&c.codigo)?String(c.codigo).replace(/[^0-9A-Za-z]/g,''):'';
   return cod ? (CFG.CLAVE_PEDIDO+'_cons_'+cod) : (CFG.CLAVE_PEDIDO+'_invitado');
 }
@@ -355,7 +357,7 @@ function migrarCarrito(){
     var viejo=localStorage.getItem(CFG.CLAVE_PEDIDO);
     if(viejo){
       var arr=[]; try{ arr=JSON.parse(viejo)||[]; }catch(e){ arr=[]; }
-      var c=null; try{ c=consActual(); }catch(e){}
+      var c=consDeDisco();
       if(c&&c.codigo&&Array.isArray(arr)&&arr.length){ localStorage.setItem(clavePedido(),JSON.stringify(arr)); }
       else { localStorage.setItem(CFG.CLAVE_PEDIDO+'_viejo',viejo); }  // queda guardado por las dudas, no se muestra
       localStorage.removeItem(CFG.CLAVE_PEDIDO);
@@ -593,7 +595,7 @@ var CODES_RESPALDO=[{codigo:'1173733800',nombre:'Paola Galeano'}];
 var CLAVE_CONS='monique_tienda_consejera';
 var CLAVE_ADMIN='monique_tienda_admin_clave';
 
-function consActual(){ try{ return JSON.parse(localStorage.getItem(CLAVE_CONS)||'null'); }catch(e){ return null; } }
+function consActual(){ return consDeDisco(); }
 function cambiarCarrito(){
   pedido=cargar(); actualizarBarra(false);
   document.querySelectorAll('.card.en').forEach(function(c){c.classList.remove('en');});
@@ -814,7 +816,7 @@ window.addEventListener('storage',function(e){ if(e.key===clavePedido()){ pedido
 /* ===================== PWA ===================== */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js?v=4', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('./sw.js?v=5', { updateViaCache: 'none' }).then(function (reg) {
       try { reg.update(); } catch (e) {}
     }).catch(function () {});
   });
