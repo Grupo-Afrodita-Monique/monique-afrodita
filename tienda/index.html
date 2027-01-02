@@ -1026,8 +1026,10 @@ function abrirFormExtra(cod){
       +'<div id="ei-foto-prev" style="width:74px;height:74px;border-radius:12px;background:#f6eef3;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-weight:800;color:#c9b6c3">'
         +(fotoEI?'<img src="'+fotoEI+'" style="width:100%;height:100%;object-fit:cover">':'M')+'</div>'
       +'<div style="flex:1">'
-        +'<input id="ei-foto" type="file" accept="image/*" capture="environment" style="display:none">'
-        +'<button id="ei-foto-btn" type="button" style="width:100%;padding:10px;border-radius:11px;border:1px solid #eadfe7;background:#fff;font-weight:700;font-size:.82rem">📷 '+(fotoEI?'Cambiar foto':'Agregar foto')+'</button>'
+        +'<input id="ei-foto-cam" type="file" accept="image/*" capture="environment" style="display:none">'
+        +'<input id="ei-foto-gal" type="file" accept="image/*" style="display:none">'
+        +'<button id="ei-foto-btn" type="button" style="width:100%;padding:10px;border-radius:11px;border:1px solid #eadfe7;background:#fff;font-weight:700;font-size:.82rem">📷 Sacar foto</button>'
+        +'<button id="ei-gal-btn" type="button" style="width:100%;margin-top:6px;padding:10px;border-radius:11px;border:1px solid #eadfe7;background:#fff;font-weight:700;font-size:.82rem">🖼 Elegir de galería</button>'
         +'<button id="ei-foto-quitar" type="button" style="width:100%;margin-top:6px;padding:7px;border-radius:11px;border:none;background:#fdf1f7;color:#ae056c;font-weight:700;font-size:.74rem;'+(fotoEI?'':'display:none')+'">Quitar foto</button>'
       +'</div>'
     +'</div>'
@@ -1051,22 +1053,26 @@ function abrirFormExtra(cod){
   document.getElementById('ei-cerrar').onclick=function(){ d.parentNode.removeChild(d); };
   document.getElementById('ei-cam').onclick=function(){ camaraExtra(); };
   document.getElementById('ei-guardar').onclick=function(){ guardarExtra(); };
-  document.getElementById('ei-foto-btn').onclick=function(){ document.getElementById('ei-foto').click(); };
-  document.getElementById('ei-foto').onchange=function(e){
+  document.getElementById('ei-foto-btn').onclick=function(){ document.getElementById('ei-foto-cam').click(); };
+  document.getElementById('ei-gal-btn').onclick=function(){ document.getElementById('ei-foto-gal').click(); };
+  function tomarFoto(e){
     var f=e.target.files&&e.target.files[0]; if(!f) return;
     achicarFoto(f,function(dataUrl){
+      if(!dataUrl){ var m=document.getElementById('ei-msg'); if(m) m.textContent='No se pudo leer la imagen'; return; }
       fotoEI=dataUrl;
       var prev=document.getElementById('ei-foto-prev');
       if(prev) prev.innerHTML='<img src="'+dataUrl+'" style="width:100%;height:100%;object-fit:cover">';
       var q=document.getElementById('ei-foto-quitar'); if(q) q.style.display='';
-      var b=document.getElementById('ei-foto-btn'); if(b) b.textContent='📷 Cambiar foto';
     });
-  };
+    try{ e.target.value=''; }catch(err){}
+  }
+  document.getElementById('ei-foto-cam').onchange=tomarFoto;
+  document.getElementById('ei-foto-gal').onchange=tomarFoto;
   document.getElementById('ei-foto-quitar').onclick=function(){
     fotoEI='';
     var prev=document.getElementById('ei-foto-prev'); if(prev) prev.innerHTML='M';
     this.style.display='none';
-    var b=document.getElementById('ei-foto-btn'); if(b) b.textContent='📷 Agregar foto';
+    var b=document.getElementById('ei-foto-btn'); if(b) b.textContent='📷 Sacar foto';
   };
   if(!ex) setTimeout(function(){ try{ document.getElementById('ei-cod').focus(); }catch(e){} },120);
 }
